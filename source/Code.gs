@@ -1,0 +1,257 @@
+/**
+ * Earth Focus – Livelihood patch report (web app)
+ * Ye file "Livelihood Patch Report" Google Sheet ke Apps Script me paste karein.
+ * Sheet ko sirf PADHTA hai – kuch nahi likhta.
+ */
+const MAIN_ID = '1he8LkjjbKGaef5sXrxEfNCbtmt1RcGnQrWI4EoI9VIA';      // Livelihood Patch Report
+const SUMMARY_ID = '1bnB-P9VqyCYV6YnbHGgAdbTRvRVY1xc7AOE21RH8CVM';   // Summary Patch Sheet (survival)
+const BASELINE_ID = '1CEGeXX0Rf9Z_fASEb41PNr4m-cixQMGKvliQa0lL5yA';  // EFF Baseline Survey (Household tab)
+// Patch workbook IDs (kharch). Naya patch aaye to yahan jodein: 'CODE': ['spreadsheetId', 'Tab ka naam'].
+const WORKBOOKS = {
+  A1:['13onLM736xG4v7P4jjcdx7a_5gZbtfAk0PsR0rG4x1NA','Expenses'], A2:['1fuhrj-J5rlEVn16ExINwvZQJvfGUmw12EjholJ36vS0','Expenses'],
+  B1:['11mqRQFtdZ2G1G2ly5IptKcBeasDwmlpzuwoTcZGyHu8','Expenses'], B2:['1-M_tQZC1JPCk7kwtLtjWFN4Ed4dvA8xs8H1D1fzjbnA','Expenses'],
+  BH:['1j35GWT7S8eVzR0l2npS7b6iaMoMyP6n992JdeYANwaI','Expenses'], BH1:['1bk67Vq0wtc_BN9nnx3-vtiKWDkVcBOkfzgoQhTJpT5k','Expenses'],
+  BK1:['1Z9q25Ao3EzJtTSDqcilGN_bn-uscpi2C8R1f2u3pPSY','Expenses'], BP1:['1pBbC0UtGvGsX7ivKeHMLbDg8_crzNAsYi5bzz6N0Gds','Expenses'],
+  BP2:['1x_NzydoOsieJ7XQIrz1EJjH3nCdAkwJvBhlX3G0mX1A','Expenses'], BP3:['14Y__vtB9XYv9lg1PjUuMECFaCUOwRhXayYgY1l9WWK4','Expenses'],
+  CG1:['1sHVYD4V4Q0NMVIefGq8xlgBUTC4UVKqIpFVvzniArFE','Expenses'], CH:['1necCeql5tHFvQoK-nu4ljOaEjhV9LOrc25x3xohctII','Patch Expenses'],
+  DD1:['1Ay9aCrfr1HKc_7p2CNH8RkCRMZoJ-wz9ap0QovCDfkU','Expenses'], DG1:['1pAlxqEhb6UUsU4ciPPbE0d00zsYestxxosiNwhzr2KY','Expenses'],
+  DG2:['1uoKogozSzn0jHrXKqDjP_zs5K9MHLS1BKtlgEXGT3aQ','Expenses'], DH1:['1TGC0Fmz2KS_B0mtxc0Z31BJr3-QTTFno9Ys2-JzIJvg','Expenses'],
+  DH2:['1wWtpFzzQHIKwzP1qJBkWLragVVGhzE8AMcjF0Vh9tjM','Expenses'], GK1:['1ht0dpCDeKkoMbzhKBfGVi_0C47OVA91oLTvJaKtK2Kg','Expenses'],
+  GK2:['1tDSPWhLON6LHWHh9uIV9xTcfpaRw9aDRPq8389jwNUc','Expenses'], HT1:['1l-ETZEG8vaLaLe33SpfYjcOEiPa2gkC-JibwkLB8rB0','Expenses'],
+  HT2:['17MTt7jeF11pwjWPuHRYAGP-FSqVWXSSIIqErhZp4agU','Expenses'], IT1:['1rpv0kHbi12Io0uFMJbVerlXTreXbYTNtz0CpjAz_9DA','Expenses'],
+  KG1:['1Uye0RYBn8PDSnivRwjpkkZkIwF3gkZOppeKgdEJGgHI','Expenses'], KJ1:['1w4kmDmo7i-mv5fdZsoZoQQDYnZfT6bmYaivEUFfiyMk','Expenses'],
+  KL1:['1hvTGdz1y9l7gUk0TqrwBz8VX-aaQfqslRoUby9MTyqg','Expenses'], KP1:['1_7jBcSbX7HvNJ2SCdyG7Xb4CclquOm-EqFV9czdI4pc','Expenses'],
+  KP2:['1a4-cl37cIT75s1kAMLlEtBfsvowN_L76EvaPZWgixWQ','Expenses'], KR1:['11L2fCmkU7Tf6UovHXheg8It8zCQfhzFIoAJ752kKPII','Expenses'],
+  KT1:['1RnDEU2OnwWQVNhrrgfMKpuBP4cXPernlhHy_JyIch10','Expenses'], KT2:['1UqXSuS9EJL46xcJzsv4gekPojN7Qz5P44xqVZ2BiE-E','Expenses'],
+  L2:['1qohFHi3qt75kDm9l7ZW8qUdF2cxPAm2Cqii_lDjjmjk','Expenses'], L3:['1J8Ren2Ki3pWbFP0PS4xyOT9Wt1s3yCcXD5thXlybQUA','Expenses'],
+  L4:['1iEUrb6bbETa6LKrLXW30-hDeX1Fe1HGguIaqT_8e_w8','Expenses'], M1:['1QSpOdFAakcBtGR56O6nZeqDbV8VhfC1P6FTBfVkoJ3A','Patch Expenses'],
+  M2:['1cnvf8S5X02q5XSh2iX_nLG9Zgs6V8mZYcuIbxQMhvhw','Expenses'], M3:['1GiOv00aOif7gEbtJx-lw_Ti9vqQmOjMn6VbitDgxxQo','Expenses'],
+  M4:['1PYqBN1Rl-n20Ki99OL-tk5fQMjzrqAGlNHUM-HIM00M','Expenses'], M5:['1EpHA09SrsHIpx1H2vW5BM8bMY1NddRU8WOmYuWJfuhM','Expenses'],
+  M6:['1sf31Vv0zkcnnLKIkU8O83OKaYxTAyfVKSXqM4ZynzzU','Expenses'], NR1:['19by-fJrx6C6hz2ia6EeJWf1lnlBcLEDNK3dxPB5B1-o','Expenses'],
+  NR2:['1q288NZ0KMw9UHrLlW29EDbmEgk4K0ImYkKfLwiXf-tE','Expenses'], NS1:['1SffAlj2y5V09QSRD1MnMhKheMbb6xVubVoK3qAkhxDg','Expenses'],
+  PM1:['1TD6ueWQjOnNICfoDNt34cjieTUoetaPKnXUD1rgxX8g','Expenses'], RJ1:['10Ucu2mRr9lqB0YWeuOa3Sm4KpQCAJbvXCzVGuBPs4jA','Expenses'],
+  S1:['1S2rIJonfQq73d2C-MrIaDOvLTBjFSmpchnoESeH01kI','Expenses'], SD1:['1yiargje6b5MVDpomfsOftUvoab8TlV9XzgViKttU-XI','Expenses'],
+  SP1:['1eWHIIsB4sAzMmk6GOTHXYg-olt4lNfO-EeawHWDdTSE','Expenses'], SP2:['141EeqNsvuFG8YxONJakgMjXqFYAbOc_neUoFJr7YpfU','Expenses'],
+  SP3:['10TbLmpveGP6yF3rUwVJ5VR_bTRF6NB9k7nmyPLvhdVI','Expenses']
+};
+
+// App ka design (HTML) Google Drive ki is naam ki file se aata hai – naya version aane par sirf Drive file badalni hoti hai.
+const INDEX_FILE_NAME = 'Livelihood report app - Index.html';
+function indexHtml_() {
+  const it = DriveApp.getFilesByName(INDEX_FILE_NAME); let best = null;
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && (!best || f.getLastUpdated() > best.getLastUpdated())) best = f; }
+  if (!best) return '<p style="font-family:sans-serif;padding:20px">App file Drive me nahi mili: ' + INDEX_FILE_NAME + '</p>';
+  return best.getBlob().getDataAsString('UTF-8');
+}
+function doGet(e) {
+  if (e && e.parameter && e.parameter.api) {   // data API for the public website (GitHub Pages)
+    return ContentService.createTextOutput(JSON.stringify(getDoc(e.parameter.path || ''))).setMimeType(ContentService.MimeType.JSON);
+  }
+  return HtmlService.createHtmlOutput(indexHtml_())
+    .setTitle('Livelihood patch report – Earth Focus')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/* ---------- helpers ---------- */
+const MON = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+function iso_(s) {
+  s = String(s || '').trim();
+  const m = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+  if (m) { const mm = MON[m[2].charAt(0).toUpperCase() + m[2].slice(1,3).toLowerCase()]; return m[3] + '-' + ('0'+mm).slice(-2) + '-' + ('0'+m[1]).slice(-2); }
+  return s;
+}
+function trim_(r) { r = r.slice(); while (r.length && (r[r.length-1] === '' || r[r.length-1] == null)) r.pop(); return r; }
+function vals_(ss, name, a1) {
+  const sh = ss.getSheetByName(name); if (!sh) return [];
+  const rng = a1 ? sh.getRange(a1) : sh.getDataRange();
+  return rng.getDisplayValues().map(trim_).filter(r => r.some(x => String(x).trim()));
+}
+function wrap_(o) { return { j: JSON.stringify(o) }; }
+
+/* ---------- daily data ---------- */
+let DR_ = null;
+function dailyRows_() {
+  if (DR_) return DR_;
+  const v = vals_(SpreadsheetApp.openById(MAIN_ID), 'Daily data', 'A1:K');
+  const hdr = v.shift() || [];
+  const rows = v.map(r => { r = (r.concat(Array(11).fill(''))).slice(0, 11); r[0] = iso_(r[0]); return trim_(r); });
+  DR_ = { hdr: hdr.slice(0, 11), rows: rows };
+  return DR_;
+}
+
+/* ---------- called by the page ---------- */
+function getDoc(path) {
+  const [col, id] = String(path).split('/');
+  if (col === 'bundle') {   // ek hi request me sab (website jaldi khule) – 5 min cache
+    const cache = CacheService.getScriptCache(), n = +(cache.get('bundle_n') || 0);
+    if (n) {
+      const keys = []; for (let i = 0; i < n; i++) keys.push('bundle_' + i);
+      const got = cache.getAll(keys), s = keys.map(k => got[k] || '').join('');
+      if (keys.every(k => got[k])) { try { return JSON.parse(s); } catch (e) {} }
+    }
+    const docs = {}, m = getDoc('meta/info'); docs['meta/info'] = m;
+    ['patches','shikra','issues','outreach','activitymap','photos','expenses','survival','beneficiaries','members'].forEach(x => docs['ref/' + x] = getDoc('ref/' + x));
+    (m.dailyDocs || []).slice(-2).forEach(d => docs['daily/' + d] = getDoc('daily/' + d));
+    const out = { docs: docs }, s = JSON.stringify(out), obj = {}, N = Math.ceil(s.length / 25000);
+    for (let i = 0; i < N; i++) obj['bundle_' + i] = s.slice(i * 25000, (i + 1) * 25000);
+    obj['bundle_n'] = String(N);
+    try { cache.putAll(obj, 900); } catch (e) {}
+    return out;
+  }
+  if (col === 'meta') {
+    const d = dailyRows_();
+    const months = {}; let last = '';
+    d.rows.forEach(r => { if (/^\d{4}-\d\d/.test(r[0])) { months[r[0].slice(0,7)] = 1; if (r[0] > last) last = r[0]; } });
+    return { syncedAt: new Date().toISOString(), dailyDocs: Object.keys(months).sort(), dailyHeader: d.hdr, lastDate: last, dailyRows: d.rows.length };
+  }
+  if (col === 'daily') {
+    const ym = id.slice(0, 7);
+    return wrap_({ month: ym, rows: dailyRows_().rows.filter(r => String(r[0]).slice(0,7) === ym) });
+  }
+  if (col === 'ref') {
+    if (id === 'members') {
+      let s = loadBig_('cache_members');
+      if (!s) { s = members_(); if (s) saveBig_('cache_members', s); }
+      return s ? { j: s } : wrap_({ rows: [] });
+    }
+    if (id === 'beneficiaries') {
+      let s = loadBig_('cache_beneficiaries');
+      if (!s) { s = benef_(); if (s) saveBig_('cache_beneficiaries', s); }
+      return s ? { j: s } : wrap_({ rows: [] });
+    }
+    if (id === 'expenses' || id === 'survival') {
+      const s = loadBig_('cache_' + id);
+      return s ? { j: s } : wrap_({ rows: [] });
+    }
+    const ss = SpreadsheetApp.openById(MAIN_ID);
+    if (id === 'patches') {
+      const v = vals_(ss, 'Patch and Donor', 'A1:AE');
+      return wrap_({ rows: v.map(r => r.length > 13 ? r.slice(0, 13).concat(r.slice(14, 31)) : r) });
+    }
+    if (id === 'shikra') {
+      const v = vals_(ss, 'Shikra tasks'); v.slice(1).forEach(r => { r[5] = iso_(r[5]); r[6] = iso_(r[6]); }); return wrap_({ rows: v });
+    }
+    if (id === 'issues')   { const v = vals_(ss, 'Issues', 'A1:G');   v.slice(1).forEach(r => r[0] = iso_(r[0])); return wrap_({ rows: v }); }
+    if (id === 'outreach') { const v = vals_(ss, 'Outreach', 'A1:H'); v.slice(1).forEach(r => r[0] = iso_(r[0])); return wrap_({ rows: v }); }
+    if (id === 'activitymap') return wrap_({ rows: vals_(ss, 'Activity map', 'A1:J') });
+    if (id === 'photos')      return wrap_({ rows: vals_(ss, 'Photo folder', 'A1:T') });
+  }
+  return null;
+}
+
+/* ---------- har kisan: aay vs baseline ---------- */
+// 'Beneficiary details' tab Donor tab ke chunav par chalta hai; sirf tab cache karein jab sab 'सभी' ho.
+function benef_() {
+  const ss = SpreadsheetApp.openById(MAIN_ID);
+  const d = ss.getSheetByName('Donor').getRange('B2:B4').getDisplayValues().map(r => String(r[0]).trim());
+  if (d[0] !== 'सभी डोनर' || d[1] !== 'सभी क्लस्टर' || d[2] !== 'सभी पैच') return null;
+  const n = v => Number(String(v).replace(/[,₹\s]/g, '')) || 0;
+  const L = vals_(ss, 'Beneficiary details', 'A12:I500').filter(r => /^AAA_/.test(String(r[1]).trim()));
+  const H = SpreadsheetApp.openById(BASELINE_ID).getSheetByName('Household').getRange('A5:W600').getDisplayValues();
+  const base = {}; H.forEach(r => { const id = String(r[0]).trim(); if (id) base[id] = n(r[22]); });
+  const rows = [['Patch', 'ID', 'Name', 'Acres', 'Income', 'Baseline']].concat(L.map(r => {
+    const id = String(r[1]).trim(), a = parseFloat(r[3]);
+    return [String(r[0]).trim(), id, String(r[2]).replace(/\s+/g, ' ').trim(), isNaN(a) ? null : a, n(r[5]), (id in base) ? base[id] : null, n(r[4]), n(r[6]), n(r[7])];
+  }));
+  return JSON.stringify({ rows: rows });
+}
+// परिवार के सदस्य (Baseline Survey से) – जाति/जनजाति सिर्फ पैच-वार गिनती
+function members_() {
+  const ss = SpreadsheetApp.openById(MAIN_ID);
+  const d = ss.getSheetByName('Donor').getRange('B2:B4').getDisplayValues().map(r => String(r[0]).trim());
+  if (d[0] !== 'सभी डोनर' || d[1] !== 'सभी क्लस्टर' || d[2] !== 'सभी पैच') return null;
+  const n = v => Number(String(v).replace(/[,₹\s]/g, '')) || 0;
+  const V = ss.getSheetByName('Beneficiary details').getRange('K12:Z2500').getDisplayValues().filter(r => /^AAA_/.test(String(r[1]).trim()));
+  const rows = [['Patch','ID','Landholder','Member','Relation','Gender','Age','Education','Occupation','Farm','Migrates','Place','HHIncome','Mobile']], cat = {}, tri = {}, seen = {};
+  V.forEach(r => { const pid = String(r[0]).trim(), hid = String(r[1]).trim();
+    if (!seen[hid]) { seen[hid] = 1; const c = cat[pid] = cat[pid] || {}, t = tri[pid] = tri[pid] || {}; const ck = r[4] || '—', tk = r[5] || '—'; c[ck] = (c[ck] || 0) + 1; t[tk] = (t[tk] || 0) + 1; }
+    const age = /^\d+$/.test(r[9]) ? +r[9] : null;
+    rows.push([pid, hid, String(r[2]).replace(/\s+/g, ' ').trim(), String(r[6]).trim(), r[7], r[8], age, r[10], r[11], r[12], r[13], r[14], r[15] ? n(r[15]) : null, String(r[3]).trim()]); });
+  return JSON.stringify({ rows: rows, catByPatch: cat, tribeByPatch: tri });
+}
+
+/* ---------- kharch + survival (roz subah ek baar) ---------- */
+function refreshSlowData() {
+  try { const b = benef_(); if (b) saveBig_('cache_beneficiaries', b); } catch (e) { Logger.log('Beneficiaries: ' + e); }
+  try { const mm = members_(); if (mm) saveBig_('cache_members', mm); } catch (e) { Logger.log('Members: ' + e); }
+  // Expenses
+  const rows = [['Patch','Year','Category','Item','Type','Amount','Month']], bad = [];
+  Object.keys(WORKBOOKS).forEach(p => {
+    try {
+      const [id, tab] = WORKBOOKS[p];
+      const sh = SpreadsheetApp.openById(id).getSheetByName(tab);
+      if (!sh) { bad.push(p + ' (tab nahi mila)'); return; }
+      const v = sh.getRange(1, 1, Math.min(sh.getLastRow(), 600), 9).getDisplayValues();
+      let off = -1;
+      for (let i = 0; i < v.length; i++) {
+        const r = v[i];
+        if (off < 0) { for (let k = 0; k < 3; k++) if (String(r[k]).trim() === 'Year' && String(r[k+1]).indexOf('Expense') >= 0) off = k; continue; }
+        const c = r.slice(off, off + 6);
+        if (!c.some(x => String(x).trim())) break;
+        const amt = String(c[4]).replace(/[^0-9.\-]/g, '');
+        if (!amt || !String(c[2]).trim() || isNaN(+amt)) continue;
+        rows.push([p, fy_(c[0]), cat_(c[1]), String(c[2]).trim(), String(c[3]).trim() || '—', +amt, String(c[5]).trim()]);
+      }
+    } catch (e) { bad.push(p + ' (' + e.message + ')'); }
+  });
+  saveBig_('cache_expenses', JSON.stringify({ rows: rows }));
+  // Survival
+  const srows = [['Patch','Type','Planted','Y1','Y2','Y3']];
+  const sum = SpreadsheetApp.openById(SUMMARY_ID);
+  const map = { Bamboo: 'bamboo', Horticulture: 'mango', Native: 'native' };
+  const pc = s => /^\s*[\d.,]+%\s*$/.test(s || '') ? parseFloat(String(s).replace(/[%,]/g, '')) : null;
+  Object.keys(WORKBOOKS).forEach(p => {
+    const sh = sum.getSheetByName(p) || sum.getSheetByName(p + ' ');
+    if (!sh) return;
+    const v = sh.getRange('A1:H30').getDisplayValues(); let st = false;
+    for (const r of v) {
+      if (!st) { if (String(r[1]).indexOf('Type of Plantation') >= 0 || String(r[0]).indexOf('Types of Plantation') >= 0) st = true; continue; }
+      if (!String(r[1]).trim()) { if (srows.length > 1 && srows[srows.length-1][0] === p) break; continue; }
+      const k = Object.keys(map).find(x => String(r[1]).indexOf(x) === 0); if (!k) continue;
+      srows.push([p, map[k], parseFloat(String(r[2]).replace(/[^0-9.]/g, '')) || 0, pc(r[3]), pc(r[4]), pc(r[5])]);
+    }
+  });
+  saveBig_('cache_survival', JSON.stringify({ rows: srows }));
+  Logger.log('Expenses: ' + (rows.length - 1) + ' entries. Survival: ' + (srows.length - 1) + ' rows. Problem: ' + (bad.join(', ') || 'koi nahi'));
+}
+function cat_(c) {
+  c = String(c).trim().replace(/^"|"$/g, '').trim().replace(/\s+/g, ' ');
+  if (/^c[oa]w\s*project$/i.test(c)) return 'Cow project';
+  if (c === 'Others') return 'Other/Miscelleneous';
+  return c;
+}
+function fy_(y) {
+  y = String(y).trim(); let m = y.match(/^(\d{4})-(\d{2})(\d{2})?$/);
+  if (m) return m[1] + '-' + (m[3] || m[2]);
+  if (/^\d{4}$/.test(y)) return y + '-' + ('0' + ((+y.slice(2)) + 1)).slice(-2);
+  return y || '—';
+}
+function saveBig_(key, str) {
+  const p = PropertiesService.getScriptProperties(), n = Math.ceil(str.length / 8000);
+  const old = +(p.getProperty(key + '_n') || 0);
+  for (let i = 0; i < old; i++) p.deleteProperty(key + '_' + i);
+  for (let i = 0; i < n; i++) p.setProperty(key + '_' + i, str.slice(i * 8000, (i + 1) * 8000));
+  p.setProperty(key + '_n', String(n));
+}
+function loadBig_(key) {
+  const p = PropertiesService.getScriptProperties(), n = +(p.getProperty(key + '_n') || 0);
+  let s = ''; for (let i = 0; i < n; i++) s += p.getProperty(key + '_' + i) || '';
+  return s;
+}
+
+/* ---------- ek baar chalayein: kharch/survival bhar dega aur roz subah 6 baje ka trigger laga dega ---------- */
+function setup() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'refreshSlowData').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('refreshSlowData').timeBased().everyDays(1).atHour(6).create();
+  refreshSlowData();
+}
+
+
+/* ---------- website jaldi khule: har 10 min bundle taiyaar ---------- */
+function warmBundle() { CacheService.getScriptCache().remove('bundle_n'); getDoc('bundle'); }
+function setupWarm() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'warmBundle').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('warmBundle').timeBased().everyMinutes(10).create();
+  warmBundle();
+}
