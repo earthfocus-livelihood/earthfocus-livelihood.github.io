@@ -253,7 +253,7 @@ function fillFilters(){
 }
 ["donor","cluster","syear","patch","period"].forEach(k=>$("f-"+k).addEventListener("change",e=>{state[k]=e.target.value;if(k!=="patch"&&k!=="period")state.patch=state.patch;fillFilters();saveState();render()}));
 
-const TABS=[["donor","Dashboard"],["shikra","Shikra tasks"],["monthly","Monthly"],["report","Report"],["inc","Income"],["exp","Expenses"],["ben","Beneficiaries"],["work","Work progress"],["outreach","Outreach"],["daily","Daily data"],["issues","Issues"]];
+const TABS=[["donor","Dashboard"],["shikra","Shikra tasks"],["monthly","Monthly"],["report","Report"],["inc","Income"],["exp","Expenses"],["ben","Beneficiaries"],["psheet","Patch sheet"],["work","Work progress"],["outreach","Outreach"],["daily","Daily data"],["issues","Issues"]];
 $("tabs").innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}">${l}</button>`).join("");
 document.querySelector("header").addEventListener("click",e=>{const l=e.target.closest("[data-lang]");if(!l)return;state.mlang=l.dataset.lang;saveState();render()});
 $("tabs").addEventListener("click",e=>{const t=e.target.dataset.t;if(!t)return;state.tab=t;saveState();render()});
@@ -1159,8 +1159,51 @@ function vShikra(){
   ${X.length?"":`<tr><td colspan="11" class="note">इस चुनाव में कोई काम नहीं।</td></tr>`}</table></div>`;
 }
 
+
+// ---------- PATCH SHEET (har patch ki poori Google Sheet, live) ----------
+const PSD={}; let PSLIST=null;
+const psApi=(path,fresh)=>{if(typeof API==="undefined")return Promise.reject(new Error("यह टैब सिर्फ वेबसाइट पर चलता है"));return fetch(API+"?api=1&path="+encodeURIComponent(path)+(fresh?"&fresh=1&t="+Date.now():"")).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})};
+async function psLoad(code,fresh){
+  const box=$("ps-body"); if(!box)return;
+  if(!fresh&&PSD[code]){psDraw();return}
+  box.innerHTML=`<div class="empty">${esc(code)} की शीट पढ़ी जा रही है…</div>`;
+  try{const d=await psApi("ps/"+code,fresh);if(d&&d.error)throw new Error(d.error);PSD[code]=d}catch(e){if(state.ps===code&&$("ps-body"))$("ps-body").innerHTML=`<div class="empty">शीट नहीं आ पाई (${esc(e.message)})। थोड़ी देर बाद “ताज़ा करें” दबाएँ।</div>`;return}
+  if(state.ps===code)psDraw();
+}
+function psDraw(){
+  const box=$("ps-body"), d=PSD[state.ps]; if(!box||!d)return;
+  const T=d.tabs||[]; if(!T.some(t=>t.name===state.pst))state.pst=(T[0]||{}).name;
+  const t=T.find(x=>x.name===state.pst)||{rows:[]}, q=(state.psq||"").trim().toLowerCase();
+  const R=t.rows.map((r,i)=>[i+1,r]).filter(([i,r])=>!q||r.some(c=>String(c).toLowerCase().includes(q)));
+  const W=Math.max(0,...t.rows.map(r=>r.length));
+  const col=k=>{let s="";k++;while(k){const m=(k-1)%26;s=String.fromCharCode(65+m)+s;k=Math.floor((k-1)/26)}return s};
+  const read=new Date(d.readAt).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+  box.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 10px">${T.map(x=>`<button class="btn${x.name===state.pst?" on":""}" data-pst="${esc(x.name)}" style="${x.name===state.pst?"background:var(--brand);color:var(--on);border-color:var(--brand)":""}">${esc(x.name)}${x.hidden?" (छिपा)":""} <span class="note">${x.rows.length}</span></button>`).join("")}</div>
+   <p class="note" style="margin:0 0 8px"><b>${esc(d.title||d.patch)}</b> · शीट से पढ़ा: ${read} · ${R.length}${q?" / "+t.rows.length:""} पंक्तियाँ · <a href="https://docs.google.com/spreadsheets/d/${esc(d.id)}/edit" target="_blank" rel="noopener">Google Sheet में खोलें ↗</a></p>
+   <div class="scroll" data-notr style="max-height:75vh;overflow:auto"><table><tr><th style="position:sticky;top:0;background:var(--soft)">#</th>${Array.from({length:W},(_,k)=>`<th style="position:sticky;top:0;background:var(--soft)">${col(k)}</th>`).join("")}</tr>
+   ${R.map(([i,r])=>`<tr><td class="note">${i}</td>${Array.from({length:W},(_,k)=>{const v=r[k]??"";return `<td${/^[-₹\d.,%\s]+$/.test(v)&&v.trim()?' class="n nw"':""}>${esc(v)}</td>`}).join("")}</tr>`).join("")}
+   ${R.length?"":`<tr><td colspan="${W+1}" class="note">${q?"खोज से कुछ नहीं मिला।":"यह टैब खाली है।"}</td></tr>`}</table></div>`;
+  if(typeof applyLang==="function")applyLang();
+}
+function vPsheet(){
+  if(!PSLIST){psApi("ps/list").then(d=>{PSLIST=(d&&d.patches)||[];if(state.tab==="psheet")render()}).catch(e=>{if($("ps-body"))$("ps-body").innerHTML=`<div class="empty">पैच सूची नहीं आई (${esc(e.message)})</div>`});return `<h2>Patch sheet</h2><div id="ps-body"><div class="empty">पैच सूची आ रही है…</div></div>`}
+  if(state.patch&&state.patch!==ALL.p&&PSLIST.includes(state.patch))state.ps=state.patch;
+  if(!PSLIST.includes(state.ps))state.ps=PSLIST[0];
+  setTimeout(()=>psLoad(state.ps,false),0);
+  return `<h2>Patch sheet: ${esc(state.ps)}</h2>
+   <p class="note">हर पैच की Google Sheet के सारे टैब (Operations और Drop Down Menus छोड़कर), जैसे शीट में हैं वैसे ही। शीट में बदलाव लगभग 2 मिनट में यहाँ दिखता है; तुरंत देखने के लिए “ताज़ा करें” दबाएँ।</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0 12px">
+    <label class="note">पैच <select id="ps-sel">${PSLIST.map(c=>`<option${c===state.ps?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
+    <input id="ps-q" placeholder="इस टैब में खोजें (नाम, ID…)" value="${esc(state.psq||"")}" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px;background:var(--bg);color:var(--ink)">
+    <button class="btn" id="ps-fresh">↻ ताज़ा करें</button>
+   </div>
+   <div id="ps-body"><div class="empty">शीट पढ़ी जा रही है…</div></div>`;
+}
+document.addEventListener("change",e=>{if(e.target.id==="ps-sel"){state.ps=e.target.value;state.psq="";saveState();render()}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pst]");if(b){state.pst=b.dataset.pst;saveState();psDraw();return}if(e.target.id==="ps-fresh")psLoad(state.ps,true)});
+document.addEventListener("input",e=>{if(e.target.id==="ps-q"){state.psq=e.target.value;clearTimeout(window._psq);window._psq=setTimeout(psDraw,300)}});
 // ---------- render ----------
-const VIEWS={ben:vBen,inc:vInc,exp:vExp,donor:vDonor,report:vReport,monthly:vMonthly,work:vWork,outreach:vOutreach,daily:vDaily,issues:vIssues,shikra:vShikra};
+const VIEWS={psheet:vPsheet,ben:vBen,inc:vInc,exp:vExp,donor:vDonor,report:vReport,monthly:vMonthly,work:vWork,outreach:vOutreach,daily:vDaily,issues:vIssues,shikra:vShikra};
 let busy=0;
 async function render(){
   [...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.t===state.tab));

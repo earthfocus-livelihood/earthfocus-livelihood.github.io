@@ -45,7 +45,9 @@ function indexHtml_() {
 }
 function doGet(e) {
   if (e && e.parameter && e.parameter.api) {   // data API for the public website (GitHub Pages)
-    return ContentService.createTextOutput(JSON.stringify(getDoc(e.parameter.path || ''))).setMimeType(ContentService.MimeType.JSON);
+    const path = String(e.parameter.path || '');
+    const out = /^ps\//.test(path) ? patchSheet_(path.slice(3), !!e.parameter.fresh) : getDoc(path);
+    return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
   }
   return HtmlService.createHtmlOutput(indexHtml_())
     .setTitle('Livelihood patch report – Earth Focus')
@@ -138,6 +140,41 @@ function getDoc(path) {
     if (id === 'photos')      return wrap_({ rows: vals_(ss, 'Photo folder', 'A1:T') });
   }
   return null;
+}
+
+/* ---------- poori patch sheet (website ka "Patch sheet" tab) ---------- */
+// Har patch workbook ke SAB tab (sirf Operations aur Drop Down Menus chhod kar), jaise sheet me hain waise.
+// Sheet me badlav ~2 minute me website par; "ताज़ा करें" button turant naya padhta hai.
+const PS_SKIP = [/^\s*operations?\b/i, /drop\s*-?\s*down/i];
+function patchSheet_(code, fresh) {
+  if (code === 'list') return { patches: Object.keys(WORKBOOKS) };
+  if (!WORKBOOKS[code]) return { error: 'Patch nahi mila: ' + code };
+  const cache = CacheService.getScriptCache(), key = 'ps_' + code;
+  if (!fresh) {
+    const n = +(cache.get(key + '_n') || 0);
+    if (n) {
+      const keys = []; for (let i = 0; i < n; i++) keys.push(key + '_' + i);
+      const got = cache.getAll(keys);
+      if (keys.every(k => got[k])) { try { return JSON.parse(keys.map(k => got[k]).join('')); } catch (e) {} }
+    }
+  }
+  const ss = SpreadsheetApp.openById(WORKBOOKS[code][0]);
+  const tabs = ss.getSheets().filter(sh => !PS_SKIP.some(rx => rx.test(sh.getName()))).map(sh => {
+    const lr = sh.getLastRow(), lc = sh.getLastColumn();
+    let v = (lr && lc) ? sh.getRange(1, 1, lr, lc).getDisplayValues() : [];
+    while (v.length && !v[v.length - 1].some(x => String(x).trim())) v.pop();      // khaali rows neeche se hatao
+    let w = 0; v.forEach(r => { for (let k = r.length - 1; k >= w; k--) if (String(r[k]).trim()) { w = k + 1; break; } });
+    v = v.map(r => r.slice(0, w));                                                      // khaali columns daayein se hatao
+    return { name: sh.getName(), hidden: sh.isSheetHidden(), rows: v };
+  });
+  const out = { patch: code, title: ss.getName(), id: WORKBOOKS[code][0], readAt: new Date().toISOString(), tabs: tabs };
+  const s = JSON.stringify(out), obj = {}, N = Math.ceil(s.length / 90000);
+  if (N <= 50) {
+    for (let i = 0; i < N; i++) obj[key + '_' + i] = s.slice(i * 90000, (i + 1) * 90000);
+    obj[key + '_n'] = String(N);
+    try { cache.putAll(obj, 120); } catch (e) {}
+  }
+  return out;
 }
 
 /* ---------- har kisan: aay vs baseline ---------- */
