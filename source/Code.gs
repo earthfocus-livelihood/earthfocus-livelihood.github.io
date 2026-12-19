@@ -46,7 +46,7 @@ function indexHtml_() {
 function doGet(e) {
   if (e && e.parameter && e.parameter.api) {   // data API for the public website (GitHub Pages)
     const path = String(e.parameter.path || '');
-    const out = path === 'rg' ? rg_(!!e.parameter.fresh) : /^ps\//.test(path) ? patchSheet_(path.slice(3), !!e.parameter.fresh) : getDoc(path);
+    const out = path === 'rg' ? rg_(!!e.parameter.fresh) : path === 'rgf' ? rgFarmers_(String(e.parameter.fy || ''), !!e.parameter.fresh) : /^ps\//.test(path) ? patchSheet_(path.slice(3), !!e.parameter.fresh) : getDoc(path);
     return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
   }
   return HtmlService.createHtmlOutput(indexHtml_())
@@ -306,6 +306,47 @@ function rgVals_(ss, name, a1) {   // khaali rows beech me rehti hain (row numbe
   const v = sh.getRange(a1).getDisplayValues().map(trim_);
   while (v.length && !v[v.length - 1].length) v.pop();
   return v;
+}
+// RG sheet ke har patch tab (A1, B1, KT1...) se farmer-wise hisaab: kitna diya, kitna wapas, write off, baaki, activity-wise
+function rgFarmers_(key, fresh) {
+  const x = RG_SHEETS.filter(r => r.key === key)[0];
+  if (!x) return { error: 'unknown year' };
+  const cache = CacheService.getScriptCache(), ck = 'rgf_v1_' + key;
+  if (!fresh) { const c = cache.get(ck); if (c) { try { return JSON.parse(c); } catch (e) {} } }
+  const num = v => { const n = Number(String(v == null ? '' : v).replace(/[₹,\s]/g, '')); return isFinite(n) ? n : 0; };
+  const out = { at: new Date().toISOString(), fy: key, farmers: [] };
+  const ss = SpreadsheetApp.openById(x.id);
+  ss.getSheets().forEach(sh => {
+    const tab = sh.getName().trim();
+    if (!/^[A-Z]{1,3}\d{0,2}$/.test(tab)) return;
+    const v = sh.getRange('A1:Z80').getDisplayValues();
+    const hi = v.findIndex(r => r.some(c => /^farmers?\s*name$/i.test(String(c).trim())));
+    if (hi < 0) return;
+    const h = v[hi].map(c => String(c).trim());
+    const fi = h.findIndex(c => /^farmers?\s*name$/i.test(c));
+    const gt = h.findIndex((c, i) => i > fi && /^total amt/i.test(c));
+    if (gt < 0) return;
+    const n = gt - fi - 1;
+    const rt = h.findIndex((c, i) => i > gt && /^total received/i.test(c));
+    const wi = h.findIndex((c, i) => i > gt && /write/i.test(c));
+    const bi = h.findIndex((c, i) => i > gt && /^balance/i.test(c));
+    let seen = false;
+    for (let r = hi + 1; r < v.length; r++) {
+      const row = v[r];
+      if (!row.some(c => String(c).trim())) { if (seen) break; continue; }
+      seen = true;
+      const farmer = String(row[fi] || '').trim();
+      if (!farmer || /^total$/i.test(farmer)) continue;
+      const acts = [];
+      let rsum = 0;
+      for (let k = 0; k < n; k++) { const g = num(row[fi + 1 + k]), rv = num(row[gt + 1 + k]); rsum += rv; if (g || rv) acts.push([h[fi + 1 + k], g, rv]); }
+      const given = num(row[gt]), returned = rt >= 0 ? num(row[rt]) : rsum, writeoff = wi >= 0 ? num(row[wi]) : 0;
+      if (!given && !returned) continue;
+      out.farmers.push({ patch: tab, farmer: farmer, given: given, returned: returned, writeoff: writeoff, balance: bi >= 0 && String(row[bi]).trim() !== '' ? num(row[bi]) : given - returned - writeoff, acts: acts });
+    }
+  });
+  try { cache.put(ck, JSON.stringify(out), 300); } catch (e) {}
+  return out;
 }
 function rg_(fresh) {
   const cache = CacheService.getScriptCache();
