@@ -70,15 +70,21 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 header{position:relative;background:var(--bg)}
 nav#tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);border-bottom:1px solid var(--line);padding-top:4px}
-.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-block:10px 6px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding-block:10px 6px}
 h1{font:500 20px/1.1 var(--f-head);margin:0;letter-spacing:.01em}
 .sync{font-size:12px;color:var(--muted)}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
 .tabs button{flex:none;border:0;background:transparent;color:var(--muted);font:600 14px var(--f-body);padding:7px 12px;border-radius:8px;cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--brand);color:#1d2a12}
-.apps{display:flex;gap:22px;border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
-.apps button{flex:none;border:0;background:none;color:var(--muted);font:600 15px var(--f-body);padding:9px 2px 8px;border-bottom:3px solid transparent;cursor:pointer}
-.apps button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brand)}
+.brandcol{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.brandrow:has(.brandcol) .sep{height:58px}
+.apps{display:inline-flex;gap:2px;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:999px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.apps::-webkit-scrollbar{display:none}
+.apps button{flex:none;border:0;background:transparent;color:var(--muted);font:600 13px/1 var(--f-body);padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+.apps button:hover{color:var(--ink);background:var(--bg)}
+.apps button[aria-selected=true]{background:var(--brand);color:#1d2a12;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.apps button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media (max-width:600px){.brandcol{gap:5px}.brandrow:has(.brandcol) .sep{height:44px}.apps button{font-size:12px;padding:6px 10px}}
 body.app-other #tabs,body.app-other #filters,body.app-other #view{display:none!important}
 #appframe iframe{display:block;width:100%;border:0;height:calc(100vh - var(--apptop,120px));min-height:520px;background:var(--bg)}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding-block:12px;background:var(--soft);border-bottom:1px solid var(--line)}
@@ -148,8 +154,7 @@ table.stack td:empty{display:none}
 </style>
 
 <header>
-  <div class="top pad"><div class="brandrow"><img class="logo d" src="logo-dark.png" alt="Earth Focus"><img class="logo w" src="logo-white.png" alt="Earth Focus"><span class="sep"></span><h1>Livelihood</h1></div><div class="row" style="margin:0;gap:10px"><span class="note" id="langmsg"></span><div class="tabs" style="padding:3px;background:var(--soft);border-radius:10px;overflow:visible"><button data-lang="hl" aria-selected="false">Hinglish</button><button data-lang="en" aria-selected="false">English</button><button data-lang="hi" aria-selected="false">हिंदी</button></div><span class="sync" id="sync">डेटा लोड हो रहा है…</span></div></div>
-  <nav class="apps pad" role="tablist" id="apps"><button role="tab" data-app="report">Patch report</button><button role="tab" data-app="rg">RG</button><button role="tab" data-app="nbl">NBL Planning</button></nav>
+  <div class="top pad"><div class="brandrow"><img class="logo d" src="logo-dark.png" alt="Earth Focus"><img class="logo w" src="logo-white.png" alt="Earth Focus"><span class="sep"></span><div class="brandcol"><h1>Livelihood</h1><nav class="apps" role="tablist" id="apps" aria-label="Section"><button role="tab" data-app="report">Patch report</button><button role="tab" data-app="rg">RG</button><button role="tab" data-app="nbl">NBL Planning</button></nav></div></div><div class="row" style="margin:0;gap:10px"><span class="note" id="langmsg"></span><div class="tabs" style="padding:3px;background:var(--soft);border-radius:10px;overflow:visible"><button data-lang="hl" aria-selected="false">Hinglish</button><button data-lang="en" aria-selected="false">English</button><button data-lang="hi" aria-selected="false">हिंदी</button></div><span class="sync" id="sync">डेटा लोड हो रहा है…</span></div></div>
 </header>
 <nav class="tabs pad" role="tablist" id="tabs"></nav>
 <div class="filters pad" id="filters">
