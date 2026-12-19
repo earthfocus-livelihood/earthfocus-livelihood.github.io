@@ -5,6 +5,7 @@
  */
 const MAIN_ID = '1he8LkjjbKGaef5sXrxEfNCbtmt1RcGnQrWI4EoI9VIA';      // Livelihood Patch Report
 const SUMMARY_ID = '1bnB-P9VqyCYV6YnbHGgAdbTRvRVY1xc7AOE21RH8CVM';   // Summary Patch Sheet (survival)
+const TEAM_ID = '1pr9RQalkmKbDhEacoGNcxa4yCiysOmNgd7YJudFlyQM';   // Livelihood Team tab (staff ke naam)
 const BASELINE_ID = '1CEGeXX0Rf9Z_fASEb41PNr4m-cixQMGKvliQa0lL5yA';  // EFF Baseline Survey (Household tab)
 // Patch workbook IDs (kharch). Naya patch aaye to yahan jodein: 'CODE': ['spreadsheetId', 'Tab ka naam'].
 const WORKBOOKS = {
@@ -94,7 +95,7 @@ function getDoc(path) {
       if (keys.every(k => got[k])) { try { return JSON.parse(s); } catch (e) {} }
     }
     const docs = {}, m = getDoc('meta/info'); docs['meta/info'] = m;
-    ['patches','shikra','issues','outreach','activitymap','photos','expenses','survival','beneficiaries','members','conv'].forEach(x => docs['ref/' + x] = getDoc('ref/' + x));
+    ['patches','shikra','issues','outreach','activitymap','photos','expenses','survival','beneficiaries','members','conv','team'].forEach(x => docs['ref/' + x] = getDoc('ref/' + x));
     (m.dailyDocs || []).slice(-2).forEach(d => docs['daily/' + d] = getDoc('daily/' + d));
     const out = { docs: docs }, s = JSON.stringify(out), obj = {}, N = Math.ceil(s.length / 25000);
     for (let i = 0; i < N; i++) obj['bundle_' + i] = s.slice(i * 25000, (i + 1) * 25000);
@@ -122,6 +123,16 @@ function getDoc(path) {
       let s = loadBig_('cache_beneficiaries');
       if (!s) { s = benef_(); if (s) saveBig_('cache_beneficiaries', s); }
       return s ? { j: s } : wrap_({ rows: [] });
+    }
+    if (id === 'team') {   // Livelihood Team (staff ke naam) – Report tab ka Staff filter
+      const v = SpreadsheetApp.openById(TEAM_ID).getSheetByName('Livelihood Team').getDataRange().getDisplayValues();
+      const hi = v.findIndex(r => r.some(c => /^name$/i.test(String(c).trim())));
+      const h = (v[hi] || []).map(c => String(c).trim().toLowerCase());
+      const ix = k => h.findIndex(c => c.indexOf(k) === 0);
+      const ni = ix('name'), ri = ix('role'), ci = ix('cluster'), pi = ix('patch'), si = ix('status');
+      const rows = [['Name', 'Role', 'Cluster', 'Patches', 'Status']];
+      v.slice(hi + 1).forEach(r => { const n = String(r[ni] || '').trim(); if (n) rows.push([n, r[ri] || '', r[ci] || '', r[pi] || '', si >= 0 ? r[si] || '' : '']); });
+      return wrap_({ rows: rows });
     }
     if (id === 'conv') {   // sarkari yojana ka breakup (SBM / MNREGA / Horticulture) – har patch ke "Total Income" tab se
       const cc = CacheService.getScriptCache();   // 30 min tak cache, phir sheets se naya
