@@ -338,7 +338,7 @@ function setApp(a,push){if(!APP_SRC[a])a="report";
   document.body.classList.toggle("app-other",a!=="report");$("appframe").hidden=a==="report";
   try{localStorage.setItem("lpr-app",a)}catch(e){}
   if(push!==false){const h=a==="report"?"":"#"+a;if(location.hash!==h)history.replaceState(null,"",location.pathname+location.search+h)}
-  if(a!=="report"){const f=$("appiframe"),src=APP_BASE+APP_SRC[a];if(f.dataset.app!==a){f.dataset.app=a;f.src=src}
+  if(a!=="report"){const f=$("appiframe"),src=APP_BASE+APP_SRC[a]+(APP_SRC[a].includes("?")?"&":"?")+"v="+Math.floor(Date.now()/6e5);if(f.dataset.app!==a){f.dataset.app=a;f.src=src}
     requestAnimationFrame(()=>{const top=$("appframe").getBoundingClientRect().top+scrollY;document.documentElement.style.setProperty("--apptop",Math.round(top)+"px")})}
   else if(typeof render==="function")render()}
 $("apps").addEventListener("click",e=>{const b=e.target.closest("[data-app]");if(b)setApp(b.dataset.app)});
