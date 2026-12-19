@@ -110,9 +110,25 @@ body[data-tab=psheet] #filters{display:none}
 .ps-view{margin-left:auto;display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--bg)}
 .ps-view button{border:0;background:none;font:600 12.5px var(--f-body);color:var(--muted);padding:4px 11px;border-radius:999px;cursor:pointer}
 .ps-view button[aria-pressed=true]{background:var(--brand);color:#1d2a12}
-.ps-pre{font-size:13px;color:var(--muted);background:var(--soft);border-radius:10px;padding:8px 12px;margin:0 0 8px;display:grid;gap:2px}
-.ps-pre div:first-child{font-weight:600;color:var(--ink)}
-.ps-wrap{max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ps-side{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-start}
+.ps-col{min-width:0;max-width:100%}
+.ps-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.ps-card .ps-wrap{border-radius:10px}
+.ps-kv{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 12px;padding:0 0 12px;border-bottom:1px dashed var(--line)}
+.ps-kv:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}
+.ps-kv div{min-width:0}.ps-kv dt{font-size:11.5px;color:var(--muted);text-transform:none;margin:0}
+.ps-kv dd{margin:2px 0 0;font:600 15px var(--f-body);color:var(--ink)}
+.ps-kv div:nth-child(2) dd{font-size:17px}
+.ps-pairs{display:grid;grid-template-columns:max-content max-content;gap:0;margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:max-content;max-width:100%}
+.ps-pairs div{display:contents}
+.ps-pairs dt,.ps-pairs dd{margin:0;padding:7px 12px;border-bottom:1px solid var(--line);font-size:13.5px}
+.ps-pairs dt{color:var(--muted)}.ps-pairs dd{font-weight:600;color:var(--ink)}.ps-pairs dd.n{text-align:right;font-variant-numeric:tabular-nums}
+.ps-pairs div:last-child>*{border-bottom:0}
+.ps-pairs .ps-tot>*{font-weight:700;color:var(--ink);background:var(--soft)}
+.ps-block{margin:0 0 18px}
+.ps-bt{font:600 16px var(--f-head);margin:0 0 4px;color:var(--ink)}
+.ps-bd{font-size:13px;color:var(--muted);margin:0 0 8px;max-width:900px;line-height:1.45}
+.ps-wrap{max-height:70vh;width:max-content;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .ps-table{font-size:13.5px;width:max-content;min-width:100%}
 .ps-table th{position:sticky;top:0;z-index:2;background:var(--soft);color:var(--ink);font-weight:600;white-space:normal;min-width:70px;max-width:220px;vertical-align:bottom;line-height:1.25;border-bottom:1px solid var(--line);box-shadow:0 1px 0 var(--line)}
 .ps-table td{padding:6px 10px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
@@ -1239,17 +1255,55 @@ async function psLoad(code,fresh){
   try{const d=await psApi("ps/"+code,fresh);if(d&&d.error)throw new Error(d.error);PSD[code]=d}catch(e){if(state.ps===code&&$("ps-body"))$("ps-body").innerHTML=`<div class="empty">शीट नहीं आ पाई (${esc(e.message)})। थोड़ी देर बाद “ताज़ा करें” दबाएँ।</div>`;return}
   if(state.ps===code)psDraw();
 }
-function psCells(t){
-  // Saaf view: khaali rows/columns hatao, header row pehchano, section aur total rows alag dikhao
-  const rows=t.rows.map((r,i)=>({n:i+1,c:r.map(v=>v==null?"":String(v))}));
-  const W=Math.max(0,...rows.map(r=>r.c.length));
-  const used=[];for(let k=0;k<W;k++)if(rows.some(r=>(r.c[k]||"").trim()))used.push(k);
-  const live=rows.filter(r=>used.some(k=>(r.c[k]||"").trim()));
-  const isNum=v=>{v=v.trim();return /^[-₹(]?\s*[\d.,]+\s*%?\)?$/.test(v)&&!/^\d{10,}$/.test(v)};
-  let hi=-1;
-  for(let i=0;i<Math.min(live.length,8);i++){const f=used.map(k=>(live[i].c[k]||"").trim()).filter(Boolean);
-    if(f.length>=3&&f.length>=used.length*.5&&f.filter(v=>/\d/.test(v)).length<=f.length*.25){hi=i;break}}
-  return {used,live,hi,isNum,W};
+const psIsNum=v=>{v=String(v).trim();return /^[-₹(]?\s*[\d.,]+\s*%?\)?$/.test(v)&&!/^\d{10,}$/.test(v)};
+function psBlocks(t){
+  // Sheet ke tab ko chhoti tables me todo:
+  // khaali row = naya block; khaali column = side-by-side alag table; beech ki heading row = nayi table.
+  const rows=t.rows.map((r,i)=>({n:i+1,c:r.map(v=>v==null?"":String(v).trim())}));
+  const fk=(r,cols)=>(cols||r.c.map((_,k)=>k)).filter(k=>r.c[k]);
+  const dateLike=v=>/^\d{1,4}[\/.-]\d{1,2}([\/.-]\d{2,4})?$|^\d{4}$|^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s,-]*\d{2,4}$/i.test(v);
+  const digitHeavy=v=>(v.match(/\d/g)||[]).length>v.replace(/\s/g,"").length*.4;
+  const headLike=(r,cols)=>{const f=fk(r,cols).map(k=>r.c[k]);return f.length>=2&&f.every(v=>!psIsNum(v)&&!/^[-–—]+$/.test(v)&&!dateLike(v)&&v.length<=90)&&f.filter(digitHeavy).length<=f.length*.25};
+  const B=[];let cur=[];rows.forEach(r=>{if(fk(r).length)cur.push(r);else if(cur.length){B.push(cur);cur=[]}});if(cur.length)B.push(cur);
+  const out=B.map(rs=>Object.assign((()=>{
+    const used=[...new Set(rs.flatMap(r=>fk(r)))].sort((x,y)=>x-y);
+    // bina heading wala column jisme 1-2 bhatke number hon, wo do tables ko nahi jodta
+    const weak=k=>{const F=rs.filter(r=>r.c[k]);return F.length<=2&&F.every(r=>psIsNum(r.c[k])&&!headLike(r))};
+    const groups=[];used.forEach(k=>{const g=groups[groups.length-1],pk=g&&g[g.length-1];if(g&&k===pk+1&&(!weak(pk)||weak(k)))g.push(k);else groups.push([k])});
+    // khaali column sirf table ke beech ka gap ho (daayein hisse me data rows khaali) to groups jod do
+    for(let i=1;i<groups.length;i++){const L=rs.filter(r=>fk(r,groups[i-1]).length),Rr=rs.filter(r=>fk(r,groups[i]).length);
+      const ix=Rr.map(r=>rs.indexOf(r));if(Rr.every(r=>L.includes(r))&&Rr.length<L.length*.6&&!ix.some((v,q)=>q&&v===ix[q-1]+1)){groups[i-1]=groups[i-1].concat(groups[i]);groups.splice(i,1);i--}}
+    // heading row ke daayein hisse me doosri table ka data ho (neeche wo column khaali) to wahan se alag karo
+    for(let i=0;i<groups.length;i++){const g=groups[i];let done=false;
+      for(let x=0;x<rs.length-1&&!done;x++){const r=rs[x],nxt=rs.slice(x+1,x+4).filter(y=>fk(y,g).length);if(nxt.length<2)continue;
+        const mx=Math.max(...nxt.flatMap(y=>fk(y,g)));const j=g.indexOf(mx)+1;
+        const rt=fk(r,g.slice(j)).map(k=>r.c[k]);if(j>=3&&j<g.length&&rt.length&&!headLike(r,g.slice(j))&&rt.some(v=>/\d/.test(v))&&fk(r,g.slice(0,j)).length>=3&&headLike(r,g.slice(0,j))){groups.splice(i,1,g.slice(0,j),g.slice(j));done=true}}}
+    // ek column me sirf ek heading ho aur uske baayein khaali ho (jaise Expenses ka "Acres per beneficiary") to wahan se alag table
+    for(let i=0;i<groups.length;i++){const g=groups[i];for(let j=1;j<g.length-1;j++){const k=g[j],F=rs.filter(r=>r.c[k]);
+      if(F.length===1&&!F[0].c[k-1]&&F[0].c[k+1]&&!psIsNum(F[0].c[k])&&rs.filter(r=>fk(r,g.slice(j)).length).length>=3){groups.splice(i,1,g.slice(0,j),g.slice(j));break}}}
+    return groups.map(cols=>{
+      let R=rs.filter(r=>fk(r,cols).length);const segs=[];let seg=null,pend={title:"",desc:[]};
+      // pehle column me sirf pehli row me likha ho (jaise "Key Figures", "Income") to wo heading hai
+      let lead="";if(cols.length>2&&R.length>1&&R[0].c[cols[0]]&&!R.slice(1).some(r=>r.c[cols[0]])&&!psIsNum(R[0].c[cols[0]])&&R[0].c[cols[0]].length<=60){lead=R[0].c[cols[0]];cols=cols.slice(1);R=R.filter(r=>fk(r,cols).length)}
+      pend.title=lead;
+      const flush=()=>{seg={title:pend.title,desc:pend.desc,head:null,rows:[]};segs.push(seg);pend={title:"",desc:[]}};
+      R.forEach((r,i)=>{const f=fk(r,cols),nx=R[i+1];
+        const inTable=seg&&seg.head&&f[0]===cols.find(k=>seg.head.c[k])&&r.c[f[0]].length<=60&&(!nx||!headLike(nx,cols));
+        if(f.length===1&&!inTable&&!psIsNum(r.c[f[0]])&&(cols.length>1||R.every(x=>!psIsNum(x.c[cols[0]])))&&(!seg||!nx||headLike(nx,cols)||fk(nx,cols).length===1||r.c[f[0]].length>60)){const v=r.c[f[0]];if(!pend.title&&v.length<=60)pend.title=v;else if(v.length<=60&&!pend.desc.length&&pend.title.length+v.length<=80)pend.title+=" · "+v;else pend.desc.push(v);seg=seg&&seg.rows.length?null:seg;if(seg&&!seg.rows.length&&!seg.head){segs.pop();pend.title=pend.title||seg.title;seg=null}return}
+        const first=x=>x.c[fk(x,cols)[0]]||"";
+        if(headLike(r,cols)&&nx&&(!headLike(nx,cols)||!/\d/.test(first(r))&&/\d/.test(first(nx))&&fk(nx,cols)[0]===f[0])){flush();seg.head=r;return}
+        if(!seg||pend.title||pend.desc.length)flush();
+        seg.rows.push(r)});
+      if(pend.title||pend.desc.length)flush();
+      segs.forEach(g=>{g.cols=cols.filter(k=>(g.head&&g.head.c[k])||g.rows.some(r=>r.c[k]));
+        const k0=g.cols[0];if(g.head&&g.rows.length&&g.cols.length>2&&g.head.c[k0]&&!g.rows.some(r=>r.c[k0])){if(!g.title)g.title=g.head.c[k0];g.cols=g.cols.slice(1)}
+        const L=g.rows[g.rows.length-1];if(g.head&&g.rows.length>2&&L&&!L.c[g.cols[0]]){const f=g.cols.filter(k=>L.c[k]);if(f.length&&f.every(k=>psIsNum(L.c[k])))g.tot=L}});
+      return segs})})(),{rs}));
+  // table ke beech khaali row ho to agla hissa (bina heading) usi table me jodo
+  for(let i=1;i<out.length;i++){const rs=out[i].rs;if(!rs.length||rs.some(r=>headLike(r))||fk(rs[0]).length<2)continue;
+    const p=out[i-1].map(gs=>gs[gs.length-1]).find(g=>g&&g.head&&g.rows.length&&rs.every(r=>fk(r).every(k=>g.cols.includes(k))));
+    if(p){p.tot=null;p.rows.push(...rs);out.splice(i,1);i--}}
+  return out;
 }
 function psDraw(){
   const box=$("ps-body"), d=PSD[state.ps]; if(!box||!d)return;
@@ -1258,32 +1312,42 @@ function psDraw(){
   const raw=state.psraw==="1";
   const read=new Date(d.readAt).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
   const col=k=>{let s="";k++;while(k){const m=(k-1)%26;s=String.fromCharCode(65+m)+s;k=Math.floor((k-1)/26)}return s};
-  const tabs=`<div class="ps-tabs" role="tablist">${T.map(x=>`<button role="tab" data-pst="${esc(x.name)}" aria-selected="${x.name===state.pst}">${esc(x.name)}${x.hidden?" (छिपा)":""}<span class="ps-count">${x.rows.length}</span></button>`).join("")}</div>`;
-  const P=psCells(t), {used,isNum}=P;
+  const tabs=`<div class="ps-tabs" role="tablist">${T.map(x=>`<button role="tab" data-pst="${esc(x.name)}" aria-selected="${x.name===state.pst}">${esc(x.name)}${x.hidden?" (छिपा)":""}<span class="ps-count">${x.rows.filter(r=>r.some(c=>String(c).trim())).length}</span></button>`).join("")}</div>`;
   const hit=r=>!q||r.c.some(c=>c.toLowerCase().includes(q));
-  let head="",body="",pre="",cnt=0;
+  let html="",cnt=0;
   if(raw){
+    const W=Math.max(0,...t.rows.map(r=>r.length));
     const R=t.rows.map((r,i)=>({n:i+1,c:r.map(v=>v==null?"":String(v))})).filter(hit);cnt=R.length;
-    head=`<tr><th class="ps-rn">#</th>${Array.from({length:P.W},(_,k)=>`<th>${col(k)}</th>`).join("")}</tr>`;
-    body=R.map(r=>`<tr><td class="ps-rn">${r.n}</td>${Array.from({length:P.W},(_,k)=>{const v=r.c[k]||"";return `<td${v.trim()&&isNum(v)?' class="n"':""}>${esc(v)}</td>`}).join("")}</tr>`).join("");
+    html=`<div class="ps-wrap" data-notr><table class="ps-table ps-raw"><thead><tr><th class="ps-rn">#</th>${Array.from({length:W},(_,k)=>`<th>${col(k)}</th>`).join("")}</tr></thead><tbody>
+     ${R.map(r=>`<tr><td class="ps-rn">${r.n}</td>${Array.from({length:W},(_,k)=>{const v=r.c[k]||"";return `<td${v.trim()&&psIsNum(v)?' class="n"':""}>${esc(v)}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`;
   }else{
-    const L=P.live, hi=P.hi;
-    if(hi>0)pre=L.slice(0,hi).map(r=>used.map(k=>r.c[k]).filter(v=>v&&v.trim()).map(esc).join(" · ")).filter(Boolean).map(x=>`<div>${x}</div>`).join("");
-    const H=hi>=0?L[hi]:null, R=L.slice(hi+1).filter(hit);cnt=R.length;
-    head=`<tr><th class="ps-rn" title="Sheet ki row">#</th>${used.map(k=>`<th>${H?esc(H.c[k]||""):col(k)}</th>`).join("")}</tr>`;
-    const numCol={};used.forEach(k=>{const v=R.map(r=>(r.c[k]||"").trim()).filter(Boolean);numCol[k]=v.length&&v.filter(isNum).length>=v.length*.6});
-    body=R.map(r=>{const f=used.filter(k=>(r.c[k]||"").trim());
-      const sec=f.length===1&&!isNum(r.c[f[0]])&&used.length>2;
-      const tot=r.c.some(v=>/^\s*(grand\s+)?total\b|^\s*कुल\b/i.test(v));
-      if(sec)return `<tr class="ps-sec"><td class="ps-rn">${r.n}</td><td colspan="${used.length}">${esc(r.c[f[0]])}</td></tr>`;
-      return `<tr${tot?' class="ps-tot"':""}><td class="ps-rn">${r.n}</td>${used.map(k=>{const v=r.c[k]||"";return `<td class="${numCol[k]||(v.trim()&&isNum(v))?"n":v.length>60?"ps-long":""}">${esc(v)}</td>`}).join("")}</tr>`}).join("");
+    const tot=(r,C,g)=>(g&&g.tot===r)||(C?C.map(k=>r.c[k]||""):r.c).some(v=>/^((grand\s+)?total(\s+[A-Za-z]+)?|कुल(\s+\S+)?)\s*$/i.test(v));
+    const segHtml=(g,showAll)=>{
+      const cap=(g.title?`<h3 class="ps-bt">${esc(g.title)}</h3>`:"")+g.desc.map(x=>`<p class="ps-bd">${esc(x)}</p>`).join("");
+      const C=g.cols;if(!C.length)return cap;
+      if(g.head&&g.rows.length===1){const r=g.rows[0];cnt++;
+        return cap+`<dl class="ps-kv">${C.map(k=>`<div><dt>${esc(g.head.c[k]||"")}</dt><dd>${esc(r.c[k]||"—")}</dd></div>`).join("")}</dl>`}
+      if(!g.head&&C.length<=3&&g.rows.length&&g.rows.every(r=>fk2(r,C)<=3)){const R=showAll?g.rows:g.rows.filter(hit);cnt+=R.length;
+        return cap+`<dl class="ps-pairs">${R.map(r=>{const f=C.filter(k=>r.c[k]);const lab=f.length>1?f.slice(0,-1).map(k=>esc(r.c[k])).join(" · "):"";const v=r.c[f[f.length-1]];return `<div${tot(r,C,g)?' class="ps-tot"':""}><dt>${lab}</dt><dd class="${psIsNum(v)?"n":""}">${esc(v)}</dd></div>`}).join("")}</dl>`}
+      const R=showAll||g.rows.length<=5?g.rows:g.rows.filter(hit);cnt+=R.length;if(!R.length&&!g.head)return cap;
+      const numCol={};C.forEach(k=>{const v=R.map(r=>r.c[k]).filter(Boolean);numCol[k]=v.length>0&&v.filter(psIsNum).length>=v.length*.6});
+      return cap+`<div class="ps-wrap" data-notr><table class="ps-table">${g.head?`<thead><tr>${C.map(k=>`<th class="${numCol[k]?"n":""}">${esc(g.head.c[k]||"")}</th>`).join("")}</tr></thead>`:""}<tbody>${R.map(r=>{const f=C.filter(k=>r.c[k]);
+        if(!g.head&&f.length===1&&!psIsNum(r.c[f[0]])&&C.length>2)return `<tr class="ps-sec"><td colspan="${C.length}">${esc(r.c[f[0]])}</td></tr>`;
+        return `<tr${tot(r,C,g)?' class="ps-tot"':""}>${C.map(k=>{const v=r.c[k]||"";return `<td class="${numCol[k]||psIsNum(v)?"n":v.length>60?"ps-long":""}"${v.length>40?` title="${esc(v)}"`:""}>${esc(v)}</td>`}).join("")}</tr>`}).join("")||`<tr><td colspan="${C.length}" class="ps-none">—</td></tr>`}</tbody></table></div>`};
+    const fk2=(r,C)=>C.filter(k=>r.c[k]).length;
+    html=psBlocks(t).map(groups=>{
+      const all=groups.flat();
+      const txt=all.map(g=>[g.title,...g.desc,...(g.head?[g.head]:[]).map(r=>r.c.join(" ")),...g.rows.map(r=>r.c.join(" "))].join(" ")).join(" ").toLowerCase();
+      if(q&&!txt.includes(q))return "";
+      const card=all.some(g=>g.head&&g.rows.length===1);
+      const inner=groups.map(segs=>`<div class="ps-col">${segs.map(g=>segHtml(g,card)).join("")}</div>`).join("");
+      return `<section class="ps-block${card?" ps-card":""}${groups.length>1?" ps-side":""}">${inner}</section>`;
+    }).join("");
   }
   box.innerHTML=`${tabs}
-   <div class="ps-meta"><span><b>${esc(d.title||d.patch)}</b> · ${esc(state.pst||"")}</span><span>${cnt}${q?" मिलीं":" पंक्तियाँ"} · शीट से पढ़ा: ${read} · <a class="ps-open" href="https://docs.google.com/spreadsheets/d/${esc(d.id)}/edit${t.gid!=null?"#gid="+esc(t.gid):""}" target="_blank" rel="noopener">Google Sheet में खोलें ↗</a></span>
+   <div class="ps-meta"><span><b>${esc(d.title||d.patch)}</b> · ${esc(state.pst||"")}</span><span>${cnt}${q?" मिलीं":" पंक्तियाँ"} · शीट से पढ़ा: ${read} · <a class="ps-open" href="https://docs.google.com/spreadsheets/d/${esc(d.id)}/edit" target="_blank" rel="noopener">Google Sheet में खोलें ↗</a></span>
     <span class="ps-view" role="group" aria-label="View"><button data-psraw="0" aria-pressed="${!raw}">साफ़ view</button><button data-psraw="1" aria-pressed="${raw}">शीट जैसा</button></span></div>
-   ${pre?`<div class="ps-pre">${pre}</div>`:""}
-   <div class="ps-wrap" data-notr><table class="ps-table${raw?" ps-raw":""}"><thead>${head}</thead><tbody>${body}
-   ${cnt?"":`<tr><td colspan="${(raw?P.W:used.length)+1}" class="ps-none">${q?"खोज से कुछ नहीं मिला।":"यह टैब खाली है।"}</td></tr>`}</tbody></table></div>`;
+   ${html||`<div class="ps-none">${q?"खोज से कुछ नहीं मिला।":"यह टैब खाली है।"}</div>`}`;
   if(typeof applyLang==="function")applyLang();
 }
 function vPsheet(){
@@ -1296,7 +1360,7 @@ function vPsheet(){
   return `<div class="ps-head"><h2>Patch sheet</h2>
    <p class="note">हर पैच की Google Sheet के सारे टैब, live। शीट में बदलाव लगभग 2 मिनट में यहाँ दिखता है।</p></div>
    <div class="ps-bar">
-    <label class="ps-pick"><span>पैच</span><select id="ps-sel">${PSLIST.map(c=>`<option${c===state.ps?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
+    <label class="ps-pick"><span>Patch</span><select id="ps-sel">${PSLIST.map(c=>`<option${c===state.ps?" selected":""}>${esc(c)}</option>`).join("")}</select></label>
     <label class="ps-search"><span aria-hidden="true">⌕</span><input id="ps-q" type="search" placeholder="इस टैब में खोजें (नाम, ID…)" value="${esc(state.psq||"")}"></label>
     <button class="btn" id="ps-fresh" title="शीट से अभी दोबारा पढ़ें">↻ ताज़ा करें</button>
    </div>
