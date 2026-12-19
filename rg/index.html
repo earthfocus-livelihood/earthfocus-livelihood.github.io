@@ -23,7 +23,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
 </style>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,700;1,400&display=swap');
-.rg{--rg-ret:#07370A;--rg-soft:#7CC243;--rg-out:#A27F64;--rg-red:#A43B3C;--rg-tint:#EEF6E6;--rg-head:#07370A;--rg-sub:#7F7F7F;font-family:'Poppins',var(--font-anthropic-sans),sans-serif;color:var(--color-fg)}
+.rg{--rg-old:#D9A93F;--rg-ret:#07370A;--rg-soft:#7CC243;--rg-out:#A27F64;--rg-red:#A43B3C;--rg-tint:#EEF6E6;--rg-head:#07370A;--rg-sub:#7F7F7F;font-family:'Poppins',var(--font-anthropic-sans),sans-serif;color:var(--color-fg)}
 .rg.rg-dark{--rg-ret:#7CC243;--rg-soft:#CFE6BB;--rg-red:#E08A8B;--rg-tint:rgba(124,194,67,.12);--rg-head:#7CC243;--rg-sub:var(--color-fg-muted)}
 .rg-title{font-weight:400;font-size:clamp(22px,3.2vw,30px);line-height:1.25;color:var(--rg-head);margin:0}
 .rg-subtitle{font-style:italic;color:var(--rg-sub);margin:4px 0 0;font-size:var(--cds-font-size-body)}
@@ -51,6 +51,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
 .rg-sw-out::before{background:var(--rg-out)}
 .rg-sw-a::before{background:var(--rg-soft)}
 .rg-sw-b::before{background:var(--rg-ret)}
+.rg-sw-c::before{background:var(--rg-old)}
 .rg-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:32px;padding:12px 0;border-top:1px solid var(--color-border-line);border-bottom:1px solid var(--color-border-line)}
 .rg-filter-lab{font-weight:700;font-size:13px}
 .rg-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--color-border-line);border-radius:999px;padding:2px}
@@ -69,6 +70,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
 .rg-bar-out{fill:var(--rg-out)}
 .rg-s-a{fill:var(--rg-soft)}
 .rg-s-b{fill:var(--rg-ret)}
+.rg-s-c{fill:var(--rg-old)}
 .rg-hit{fill:transparent}
 .rg-row-hover .rg-hit{fill:var(--rg-tint)}
 .rg-chart .rg-axis text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
@@ -100,9 +102,10 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
 <div class="rg" id="rg">
   <header id="title">
     <h1 class="rg-title">Recoverable Grant: given vs returned</h1>
-    <p class="rg-subtitle">Earth Focus Foundation · RG paid to farmers and repaid by them · FY 2025-26 and FY 2026-27</p>
-    <p class="rg-take" id="takeaway">So far <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=Both">—</b> of all RG given has come back: <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2025-26">—</b> for FY 2025-26 grants and <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2026-27">—</b> for FY 2026-27 grants. <b class="rg-bad" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=Both">—</b> is still outstanding across <b data-draw="kv" data-fmt="int" data-source="by_year" data-field="owing" data-where="fy=Both">—</b> patches.</p>
+    <p class="rg-subtitle">Earth Focus Foundation · RG paid to farmers and repaid by them · FY 2024-25, FY 2025-26 and FY 2026-27</p>
+    <p class="rg-take" id="takeaway">So far <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=Both">—</b> of all RG given has come back: <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2024-25">—</b> for FY 2024-25 grants, <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2025-26">—</b> for FY 2025-26 grants and <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2026-27">—</b> for FY 2026-27 grants. <b class="rg-bad" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=Both">—</b> is still outstanding across <b data-draw="kv" data-fmt="int" data-source="by_year" data-field="owing" data-where="fy=Both">—</b> patches.</p>
     <p class="rg-status" id="rg-status"><span>…</span><button type="button">Refresh</button>
+    <a href="https://docs.google.com/spreadsheets/d/1q1tcESUljUn32hg-tUUS0A0_eMH3DhUSBH5KWlxk2Kk/edit" target="_blank" rel="noopener">RG sheet FY 2024-25</a>
     <a href="https://docs.google.com/spreadsheets/d/1_xp3wlgYHTzVD6sgY63PvifTCc2GTzsITBFnhcc7eYU/edit" target="_blank" rel="noopener">RG sheet FY 2025-26</a>
     <a href="https://docs.google.com/spreadsheets/d/1SgpFiBVFR6x8El7lR3U1g2LFL8hW7OOWMSJShRquJek/edit" target="_blank" rel="noopener">RG sheet FY 2026-27</a></p>
   </header>
@@ -111,23 +114,23 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
     <div class="rg-kpi" id="kpi-given">
       <div class="rg-kpi-lab">RG given</div>
       <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=Both">—</div>
-      <div class="rg-kpi-sub">FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2026-27">—</span></div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2026-27">—</span></div>
     </div>
     <div class="rg-kpi rg-k-ret" id="kpi-returned">
       <div class="rg-kpi-lab">RG returned</div>
       <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=Both">—</div>
-      <div class="rg-kpi-sub">FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2026-27">—</span></div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2026-27">—</span></div>
     </div>
     <div class="rg-kpi rg-k-out" id="kpi-outstanding">
       <div class="rg-kpi-lab">Outstanding</div>
       <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=Both">—</div>
-      <div class="rg-kpi-sub">FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2026-27">—</span></div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2026-27">—</span></div>
     </div>
     <div class="rg-kpi rg-k-pct" id="kpi-recovery">
       <div class="rg-kpi-lab">Recovery rate</div>
       <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=Both">—</div>
       <div class="rg-prog" data-draw="kbar" data-source="by_year"></div>
-      <div class="rg-kpi-sub">FY 25-26 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2026-27">—</span></div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2026-27">—</span></div>
     </div>
   </section>
 
@@ -141,7 +144,8 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
   <div class="rg-filter" id="year-filter">
     <span class="rg-filter-lab">Grant year for the sections below</span>
     <div class="rg-seg" role="group" aria-label="Grant year">
-      <button type="button" class="rg-seg-btn" data-fy="Both" aria-pressed="true">Both years</button>
+      <button type="button" class="rg-seg-btn" data-fy="Both" aria-pressed="true">All years</button>
+      <button type="button" class="rg-seg-btn" data-fy="2024-25" aria-pressed="false">FY 2024-25</button>
       <button type="button" class="rg-seg-btn" data-fy="2025-26" aria-pressed="false">FY 2025-26</button>
       <button type="button" class="rg-seg-btn" data-fy="2026-27" aria-pressed="false">FY 2026-27</button>
     </div>
@@ -149,7 +153,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
 
   <section class="rg-sec" id="by-patch">
     <h2 class="rg-h2">Outstanding by patch</h2>
-    <p class="rg-note">Patches with the most still due come first. Under Both years, a patch that got RG in both years shows the two added together.</p>
+    <p class="rg-note">Patches with the most still due come first. Under All years, a patch that got RG in more than one year shows the years added together.</p>
     <div class="rg-legend"><span class="rg-sw rg-sw-ret">Returned</span><span class="rg-sw rg-sw-out">Outstanding</span></div>
     <div class="rg-chart rg-tall dash-skeleton" id="patch-chart" data-draw="patch-chart" data-source="by_patch"></div>
     <button type="button" class="rg-more" id="patch-more">Show all patches</button>
@@ -175,7 +179,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
   <section class="rg-sec" id="collections">
     <h2 class="rg-h2">Repayments by month</h2>
     <p class="rg-note">RG repaid by farmers, by the date it was received, split by the year the grant was given.</p>
-    <div class="rg-legend"><span class="rg-sw rg-sw-a">FY 2025-26 grants</span><span class="rg-sw rg-sw-b">FY 2026-27 grants</span></div>
+    <div class="rg-legend"><span class="rg-sw rg-sw-c">FY 2024-25 grants</span><span class="rg-sw rg-sw-a">FY 2025-26 grants</span><span class="rg-sw rg-sw-b">FY 2026-27 grants</span></div>
     <div class="rg-chart rg-tall dash-skeleton" id="month-chart" data-draw="month-chart" data-source="monthly"></div>
     <div class="rg-callouts" id="fund-notes">
       <div>Of the FY 2025-26 repayments, <b data-draw="kv" data-fmt="inr" data-source="vg_transfer" data-field="total" data-row="0">—</b> was passed on to VG (last transfer <b data-draw="kv" data-fmt="date" data-source="vg_transfer" data-field="last_date" data-row="0">—</b>).</div>
@@ -190,7 +194,8 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
       <li><strong>RG returned</strong> is what farmers have repaid, from the "Received by farmers" columns of the same tab.</li>
       <li><strong>Outstanding</strong> is given minus returned. <strong>Recovery rate</strong> is returned divided by given.</li>
       <li><strong>Grant year</strong> is the financial year the RG was given in. Repayments of FY 2025-26 grants continued into 2026, so they appear in later months.</li>
-      <li><strong>Repayments by month</strong> come from the receipt registers: "RG Funds Received - Details" (FY 2025-26) and "RG – Fund Receipt &amp; Collection Summary" (FY 2026-27).</li>
+      <li><strong>Written off:</strong> amounts that the FY 2024-25 sheet marks as "Account Write off" are not counted as outstanding, and not as returned either.</li>
+      <li><strong>Repayments by month</strong> come from the receipt registers: "Payment recived date" (FY 2024-25), "RG Funds Received - Details" (FY 2025-26) and "RG – Fund Receipt &amp; Collection Summary" (FY 2026-27).</li>
       <li>Not included: Drip RG, other RG receipts such as the Ek Bagiya Maa Ke Naam subsidy and cultivator charges, and farmer-level detail from the patch tabs.</li>
     </ul>
   </details>
@@ -214,6 +219,7 @@ const dash = (() => {
     _load: (sheets) => {
       for (const id in loaders) {
         const s = sheets[id];
+        if (!s && /_2425$/.test(id)) { state[id] = { status: 'ok', data: [] }; continue; }
         try { if (!s || s.error) throw new Error((s && s.error) || 'missing'); const r = loaders[id]({ answer: { values: s.values || [] } }); state[id] = { status: 'ok', data: r.rows }; }
         catch (e) { state[id] = { status: 'error', error: String(e.message || e) }; }
       }
@@ -232,7 +238,7 @@ const dash = (() => {
 <script src="../lib/d3.min.js"></script>
 <script>
 // ---------- Loaders: turn the sheet ranges into rows ----------
-const rgPatchLoader = ({ answer }) => {
+const rgPatchLoader = ({ answer }, dfy) => {
   let a = answer;
   if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { /* keep text */ } }
   if (a && a.error) throw new Error(typeof a.error === 'string' ? a.error : (a.error.message || 'The sheet could not be read.'));
@@ -243,6 +249,9 @@ const rgPatchLoader = ({ answer }) => {
     const s = t(h).toLowerCase();
     if (/transport/.test(s)) return 'Bamboo sapling transport';
     if (/pits? digging/.test(s)) return 'Mango pit digging';
+    if (/pits? filling/.test(s)) return 'Pit filling';
+    if (/cultiv/.test(s)) return 'Cultivator';
+    if (/drip/.test(s)) return 'Drip set';
     if (/mango planting/.test(s)) return 'Mango planting & replacement';
     if (/registration/.test(s)) return 'Registration';
     if (/fencing|pole/.test(s)) return 'Fencing & poles';
@@ -253,27 +262,54 @@ const rgPatchLoader = ({ answer }) => {
   };
   let fy = '';
   for (const r of values.slice(0, 4)) for (const c of (r || [])) { const m = t(c).match(/FY\s*(\d{4})\s*-\s*(\d{2})/i); if (m && !fy) fy = m[1] + '-' + m[2]; }
-  const hi = values.findIndex((r) => (r || []).some((c) => t(c).toLowerCase() === 'patch name'));
+  if (!fy) fy = dfy || '';
+  const isPatchHead = (c) => /^patch\s*(name|no\.?)$/i.test(t(c));
+  const hi = values.findIndex((r) => (r || []).some(isPatchHead));
   if (hi < 0) throw new Error('Could not find the "Patch Name" header row in the Patch Summary tab.');
   const h = values[hi].map(t);
-  const pc = h.findIndex((c) => c.toLowerCase() === 'patch name');
+  const pc = h.findIndex(isPatchHead);
   const gt = h.findIndex((c, i) => i > pc && /^total amt/i.test(c));
   const rt = h.findIndex((c, i) => i > gt && /^total received/i.test(c));
   if (gt < 0 || rt < 0 || rt - gt !== gt - pc) throw new Error('The Patch Summary columns are not laid out as expected (Total Amt. / Total Received).');
   const n = gt - pc - 1;
+  const wi = h.findIndex((c, i) => i > rt && /write/i.test(c));
   const rows = [];
   for (const r of values.slice(hi + 1)) {
     const patch = t(r && r[pc]).toUpperCase();
     if (patch === 'TOTAL') break;
     if (!patch) continue;
     for (let k = 0; k < n; k++) {
-      rows.push({ fy, patch, activity: label(h[pc + 1 + k]), given: num(r[pc + 1 + k]), returned: num(r[gt + 1 + k]) });
+      rows.push({ fy, patch, activity: label(h[pc + 1 + k]), given: num(r[pc + 1 + k]), returned: num(r[gt + 1 + k]), writeoff: k === 0 && wi >= 0 ? num(r[wi]) : 0 });
     }
   }
-  return { columns: ['fy', 'patch', 'activity', 'given', 'returned'], rows };
+  return { columns: ['fy', 'patch', 'activity', 'given', 'returned', 'writeoff'], rows };
 };
+dash.loader('patch_2425', { description: 'FY 2024-25: one row per patch and activity, from the All patches tab (with amounts written off).', fn: (x) => rgPatchLoader(x, '2024-25') });
 dash.loader('patch_2526', { description: 'One row per patch and activity: RG paid to farmers and RG received back, from the Patch Summary tab.', fn: rgPatchLoader });
 dash.loader('patch_2627', { description: 'One row per patch and activity: RG paid to farmers and RG received back, from the Patch Summary tab.', fn: rgPatchLoader });
+
+dash.loader('receipts_2425', {
+  description: 'FY 2024-25: one row per receipt (date, patch, amount) from the Payment recived date tab.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    const t = (v) => (v == null ? '' : String(v)).trim();
+    const num = (v) => { const s = t(v).replace(/[₹,\s]/g, ''); const n = Number(s); return s === '' || !isFinite(n) ? 0 : n; };
+    const iso = (v) => { const m = t(v).match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/); if (!m) return ''; let y = +m[3]; if (y < 100) y += 2000; const mo = +m[2], d = +m[1]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return ''; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+    const hi = values.findIndex((r) => (r || []).some((c) => /patch/i.test(t(c))) && (r || []).some((c) => /^amount$/i.test(t(c))));
+    if (hi < 0) throw new Error('Could not find the Patch / Amount header row in the FY 2024-25 receipts tab.');
+    const h = values[hi].map(t);
+    const di = h.findIndex((c) => /date/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amount$/i.test(c));
+    const rows = [];
+    for (const r of values.slice(hi + 1)) {
+      const cells = (r || []).map(t);
+      if (cells.some((c) => /^total$/i.test(c))) break;
+      const date = iso(cells[di]), amount = num(cells[ai]);
+      if (!date || !amount) continue;
+      rows.push({ fy: '2024-25', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), amount, drip: 0, type: 'Repayment' });
+    }
+    return { columns: ['fy', 'date', 'month', 'patch', 'amount', 'drip', 'type'], rows };
+  }
+});
 
 dash.loader('receipts_2526', {
   description: 'One row per receipt (date, patch, amount, Drip RG). Rows below the Total line that mention VG are kept as transfers to VG.',
@@ -336,20 +372,20 @@ dash.loader('receipts_2627', {
 
 // ---------- Calculations ----------
 dash.calc('by_patch', {
-  inputs: ['patch_2526', 'patch_2627'],
+  inputs: ['patch_2425', 'patch_2526', 'patch_2627'],
   title: 'RG by patch',
   description: 'Given, returned and outstanding RG for each patch, per grant year and for both years together.',
-  fn: (patches2526, patches2627) => {
+  fn: (patches2425, patches2526, patches2627) => {
     const m = new Map();
     const add = (fy, r) => {
       const k = fy + '|' + r.patch;
-      const o = m.get(k) || { fy, patch: r.patch, given: 0, returned: 0 };
-      o.given += r.given; o.returned += r.returned; m.set(k, o);
+      const o = m.get(k) || { fy, patch: r.patch, given: 0, returned: 0, writeoff: 0 };
+      o.given += r.given; o.returned += r.returned; o.writeoff += r.writeoff || 0; m.set(k, o);
     };
-    for (const r of [...patches2526, ...patches2627]) { add(r.fy, r); add('Both', r); }
+    for (const r of [...patches2425, ...patches2526, ...patches2627]) { add(r.fy, r); add('Both', r); }
     return [...m.values()]
       .filter((o) => o.given || o.returned)
-      .map((o) => ({ ...o, balance: o.given - o.returned, recovery_pct: o.given ? Math.round((o.returned / o.given) * 1000) / 10 : null }));
+      .map((o) => ({ ...o, balance: o.given - o.returned - o.writeoff, recovery_pct: o.given ? Math.round((o.returned / o.given) * 1000) / 10 : null }));
   }
 });
 
@@ -357,12 +393,13 @@ dash.calc('by_year', {
   inputs: ['by_patch'],
   title: 'RG by grant year',
   description: 'Totals per grant year and for both years: given, returned, outstanding, recovery rate and patches still owing.',
-  fn: (byPatch) => ['2025-26', '2026-27', 'Both'].map((fy) => {
+  fn: (byPatch) => ['2024-25', '2025-26', '2026-27', 'Both'].map((fy) => {
     const ps = byPatch.filter((p) => p.fy === fy);
     const given = ps.reduce((s, p) => s + p.given, 0);
     const returned = ps.reduce((s, p) => s + p.returned, 0);
+    const writeoff = ps.reduce((s, p) => s + (p.writeoff || 0), 0);
     return {
-      fy, given, returned, balance: given - returned,
+      fy, given, returned, writeoff, balance: given - returned - writeoff,
       recovery_pct: given ? Math.round((returned / given) * 1000) / 10 : null,
       patches: ps.length, owing: ps.filter((p) => p.balance > 0).length
     };
@@ -370,30 +407,30 @@ dash.calc('by_year', {
 });
 
 dash.calc('by_activity', {
-  inputs: ['patch_2526', 'patch_2627'],
+  inputs: ['patch_2425', 'patch_2526', 'patch_2627'],
   title: 'RG by activity',
   description: 'Given, returned and outstanding RG for each activity, per grant year and for both years together.',
-  fn: (patches2526, patches2627) => {
+  fn: (patches2425, patches2526, patches2627) => {
     const m = new Map();
     const add = (fy, r) => {
       const k = fy + '|' + r.activity;
-      const o = m.get(k) || { fy, activity: r.activity, given: 0, returned: 0 };
-      o.given += r.given; o.returned += r.returned; m.set(k, o);
+      const o = m.get(k) || { fy, activity: r.activity, given: 0, returned: 0, writeoff: 0 };
+      o.given += r.given; o.returned += r.returned; o.writeoff += r.writeoff || 0; m.set(k, o);
     };
-    for (const r of [...patches2526, ...patches2627]) { add(r.fy, r); add('Both', r); }
+    for (const r of [...patches2425, ...patches2526, ...patches2627]) { add(r.fy, r); add('Both', r); }
     return [...m.values()]
       .filter((o) => o.given || o.returned)
-      .map((o) => ({ ...o, balance: o.given - o.returned, recovery_pct: o.given ? Math.round((o.returned / o.given) * 1000) / 10 : null }));
+      .map((o) => ({ ...o, balance: o.given - o.returned - o.writeoff, recovery_pct: o.given ? Math.round((o.returned / o.given) * 1000) / 10 : null }));
   }
 });
 
 dash.calc('monthly', {
-  inputs: ['receipts_2526', 'receipts_2627'],
+  inputs: ['receipts_2425', 'receipts_2526', 'receipts_2627'],
   title: 'Repayments by month',
   description: 'RG repaid by farmers per month of receipt, by grant year. Drip RG and transfers to VG are left out.',
-  fn: (receipts2526, receipts2627) => {
+  fn: (receipts2425, receipts2526, receipts2627) => {
     const m = new Map();
-    for (const r of [...receipts2526, ...receipts2627]) {
+    for (const r of [...receipts2425, ...receipts2526, ...receipts2627]) {
       if (r.type !== 'Repayment' || !r.amount) continue;
       const k = r.month + '|' + r.fy;
       const o = m.get(k) || { month: r.month, fy: r.fy, amount: 0 };
@@ -603,7 +640,7 @@ dash.draw('patch-chart', (el) => {
   let rows = d.data.filter((r) => r.fy === fy).sort((a, b) => b.balance - a.balance || b.given - a.given);
   if (!window.rgState.all) rows = rows.slice(0, 12);
   window.rgHBars(el, rows.map((r) => ({
-    label: r.patch, title: r.patch + (fy === 'Both' ? ' · both years' : ' · FY ' + fy),
+    label: r.patch, title: r.patch + (fy === 'Both' ? ' · all years' : ' · FY ' + fy),
     given: r.given, returned: r.returned, balance: r.balance, pct: r.recovery_pct
   })), {
     aria: 'RG returned and outstanding for each patch, most outstanding first',
@@ -640,7 +677,7 @@ dash.draw('activity-chart', (el) => {
   const fy = window.rgState.fy;
   const rows = d.data.filter((r) => r.fy === fy).sort((a, b) => b.given - a.given);
   window.rgHBars(el, rows.map((r) => ({
-    label: r.activity, title: r.activity + (fy === 'Both' ? ' · both years' : ' · FY ' + fy),
+    label: r.activity, title: r.activity + (fy === 'Both' ? ' · all years' : ' · FY ' + fy),
     given: r.given, returned: r.returned, balance: r.balance, pct: r.recovery_pct
   })), {
     aria: 'RG returned and outstanding for each activity',
@@ -654,7 +691,7 @@ dash.draw('month-chart', (el) => {
   el.replaceChildren();
   el.classList.remove('dash-skeleton');
   const fy = window.rgState.fy;
-  const years = ['2025-26', '2026-27'].filter((y) => fy === 'Both' || y === fy);
+  const years = ['2024-25', '2025-26', '2026-27'].filter((y) => fy === 'Both' || y === fy);
   const rows = d.data.filter((r) => years.includes(r.fy));
   if (!rows.length) return window.rgEmpty(el, 'No repayments recorded for this grant year yet.');
   const fmt = window.rgFmt;
@@ -688,8 +725,8 @@ dash.draw('month-chart', (el) => {
   svg.append('g').attr('class', 'rg-axis').selectAll('text').data(table.filter((o, i) => i % every === 0)).join('text')
     .attr('x', (o) => x(o.k) + bw / 2).attr('y', H - 8).attr('text-anchor', 'middle')
     .text((o) => fm(o.m) + (o === table[0] || o.m.getUTCMonth() === 0 ? ' ’' + fyy(o.m) : ''));
-  const cls = { '2025-26': 'rg-s-a', '2026-27': 'rg-s-b' };
-  const sw = { '2025-26': 'a', '2026-27': 'b' };
+  const cls = { '2024-25': 'rg-s-c', '2025-26': 'rg-s-a', '2026-27': 'rg-s-b' };
+  const sw = { '2024-25': 'c', '2025-26': 'a', '2026-27': 'b' };
   svg.append('g').selectAll('g').data(d3.stack().keys(years)(table)).join('g').attr('class', (s) => cls[s.key])
     .selectAll('rect').data((s) => s).join('rect')
     .attr('x', (p) => x(p.data.k)).attr('width', bw)
