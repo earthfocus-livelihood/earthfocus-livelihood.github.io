@@ -126,6 +126,10 @@ body[data-tab=psheet] #filters{display:none}
 .ps-pairs div:last-child>*{border-bottom:0}
 .ps-pairs .ps-tot>*{font-weight:700;color:var(--ink);background:var(--soft)}
 .ps-block{margin:0 0 18px}
+.ps-flow{display:flex;flex-wrap:wrap;gap:20px 26px;align-items:flex-start}.ps-flow>.ps-block{margin:0;min-width:0;max-width:100%}.ps-flow>.ps-wide{flex:1 1 100%}
+.ps-flow>.ps-block:not(.ps-wide) .ps-table{font-size:13px}.ps-flow>.ps-block:not(.ps-wide) .ps-table th{max-width:120px;min-width:60px}.ps-flow>.ps-block:not(.ps-wide) .ps-table th,.ps-flow>.ps-block:not(.ps-wide) .ps-table td{padding:6px 8px}
+.ps-clip tr.ps-x{display:none}
+.ps-more{margin:6px 0 0;border:1px solid var(--line);background:var(--bg);color:var(--leaf);font:600 13px var(--f-body);padding:5px 12px;border-radius:999px;cursor:pointer}.ps-more:hover{background:var(--leaf2)}
 .ps-bt{font:600 16px var(--f-head);margin:0 0 4px;color:var(--ink)}
 .ps-bd{font-size:13px;color:var(--muted);margin:0 0 8px;max-width:900px;line-height:1.45}
 .ps-wrap{max-height:70vh;width:max-content;max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
@@ -1331,18 +1335,28 @@ function psDraw(){
         return cap+`<dl class="ps-pairs">${R.map(r=>{const f=C.filter(k=>r.c[k]);const lab=f.length>1?f.slice(0,-1).map(k=>esc(r.c[k])).join(" · "):"";const v=r.c[f[f.length-1]];return `<div${tot(r,C,g)?' class="ps-tot"':""}><dt>${lab}</dt><dd class="${psIsNum(v)?"n":""}">${esc(v)}</dd></div>`}).join("")}</dl>`}
       const R=showAll||g.rows.length<=5?g.rows:g.rows.filter(hit);cnt+=R.length;if(!R.length&&!g.head)return cap;
       const numCol={};C.forEach(k=>{const v=R.map(r=>r.c[k]).filter(Boolean);numCol[k]=v.length>0&&v.filter(psIsNum).length>=v.length*.6});
-      return cap+`<div class="ps-wrap" data-notr><table class="ps-table">${g.head?`<thead><tr>${C.map(k=>`<th class="${numCol[k]?"n":""}">${esc(g.head.c[k]||"")}</th>`).join("")}</tr></thead>`:""}<tbody>${R.map(r=>{const f=C.filter(k=>r.c[k]);
+      const clip=!q&&R.length>12;let hid=0;
+      return cap+`<div class="ps-wrap${clip?" ps-clip":""}" data-notr><table class="ps-table">${g.head?`<thead><tr>${C.map(k=>`<th class="${numCol[k]?"n":""}">${esc(g.head.c[k]||"")}</th>`).join("")}</tr></thead>`:""}<tbody>${R.map((r,i)=>{const f=C.filter(k=>r.c[k]);
         if(!g.head&&f.length===1&&!psIsNum(r.c[f[0]])&&C.length>2)return `<tr class="ps-sec"><td colspan="${C.length}">${esc(r.c[f[0]])}</td></tr>`;
-        return `<tr${tot(r,C,g)?' class="ps-tot"':""}>${C.map(k=>{const v=r.c[k]||"";return `<td class="${numCol[k]||psIsNum(v)?"n":v.length>60?"ps-long":""}"${v.length>40?` title="${esc(v)}"`:""}>${esc(v)}</td>`}).join("")}</tr>`}).join("")||`<tr><td colspan="${C.length}" class="ps-none">—</td></tr>`}</tbody></table></div>`};
+        const tt=tot(r,C,g),x=clip&&i>=8&&!tt;if(x)hid++;
+        return `<tr class="${tt?"ps-tot":""}${x?" ps-x":""}">${C.map(k=>{const v=r.c[k]||"";return `<td class="${numCol[k]||psIsNum(v)?"n":v.length>60?"ps-long":""}"${v.length>40?` title="${esc(v)}"`:""}>${esc(v)}</td>`}).join("")}</tr>`}).join("")||`<tr><td colspan="${C.length}" class="ps-none">—</td></tr>`}</tbody></table></div>${clip&&hid?`<button class="ps-more" data-psmore="${hid}">और ${hid} पंक्तियाँ देखें ▾</button>`:""}`};
     const fk2=(r,C)=>C.filter(k=>r.c[k]).length;
-    html=psBlocks(t).map(groups=>{
+    // chhoti tables ek line me (side by side), badi tables poori chaudai me
+    const wideG=segs=>segs.some(g=>g.cols.length>5);
+    const BL=psBlocks(t);
+    // badi table me jo column abhi poora khaali hai (sirf heading), saaf view me chhupao
+    BL.forEach(b=>b.forEach(segs=>segs.forEach(g=>{if(g.head&&g.rows.length>1&&g.cols.length>6){const D=g.rows.filter(r=>r!==g.tot&&!r.total&&!/^(grand\s+)?total\b/i.test(r.c[g.cols[0]]||""));g.cols=g.cols.filter(k=>D.some(r=>r.c[k]))}})));
+    const items=[];BL.forEach(groups=>{
+      if(groups.length>1&&groups.some(wideG)&&!groups.every(wideG)){groups.filter(x=>!wideG(x)).forEach(x=>items.push([x]));items.push(groups.filter(wideG))}
+      else items.push(groups)});
+    html=`<div class="ps-flow">${items.map(groups=>{
       const all=groups.flat();
       const txt=all.map(g=>[g.title,...g.desc,...(g.head?[g.head]:[]).map(r=>r.c.join(" ")),...g.rows.map(r=>r.c.join(" "))].join(" ")).join(" ").toLowerCase();
       if(q&&!txt.includes(q))return "";
       const card=all.some(g=>g.head&&g.rows.length===1);
       const inner=groups.map(segs=>`<div class="ps-col">${segs.map(g=>segHtml(g,card)).join("")}</div>`).join("");
-      return `<section class="ps-block${card?" ps-card":""}${groups.length>1?" ps-side":""}">${inner}</section>`;
-    }).join("");
+      return `<section class="ps-block${card?" ps-card":""}${groups.length>1?" ps-side":""}${groups.some(wideG)||card||all.every(g=>!g.cols.length)?" ps-wide":""}">${inner}</section>`;
+    }).join("")}</div>`;
   }
   box.innerHTML=`${tabs}
    <div class="ps-meta"><span><b>${esc(d.title||d.patch)}</b> · ${esc(state.pst||"")}</span><span>${cnt}${q?" मिलीं":" पंक्तियाँ"} · शीट से पढ़ा: ${read} · <a class="ps-open" href="https://docs.google.com/spreadsheets/d/${esc(d.id)}/edit" target="_blank" rel="noopener">Google Sheet में खोलें ↗</a></span>
@@ -1367,7 +1381,7 @@ function vPsheet(){
    <div id="ps-body"><div class="empty">शीट पढ़ी जा रही है…</div></div>`;
 }
 document.addEventListener("change",e=>{if(e.target.id==="ps-sel"){state.ps=e.target.value;state.psq="";saveState();render()}});
-document.addEventListener("click",e=>{const v=e.target.closest("[data-psraw]");if(v){state.psraw=v.dataset.psraw;saveState();psDraw();return}const b=e.target.closest("[data-pst]");if(b){state.pst=b.dataset.pst;saveState();psDraw();const nb=document.querySelector('.ps-tabs [aria-selected=true]');nb&&nb.scrollIntoView({block:"nearest",inline:"nearest"});return}if(e.target.id==="ps-fresh")psLoad(state.ps,true)});
+document.addEventListener("click",e=>{const m=e.target.closest("[data-psmore]");if(m){const w=m.previousElementSibling,open=w.classList.toggle("ps-clip");m.textContent=open?`और ${m.dataset.psmore} पंक्तियाँ देखें ▾`:"कम दिखाएँ ▴";if(typeof applyLang==="function")applyLang();return}const v=e.target.closest("[data-psraw]");if(v){state.psraw=v.dataset.psraw;saveState();psDraw();return}const b=e.target.closest("[data-pst]");if(b){state.pst=b.dataset.pst;saveState();psDraw();const nb=document.querySelector('.ps-tabs [aria-selected=true]');nb&&nb.scrollIntoView({block:"nearest",inline:"nearest"});return}if(e.target.id==="ps-fresh")psLoad(state.ps,true)});
 document.addEventListener("input",e=>{if(e.target.id==="ps-q"){state.psq=e.target.value;clearTimeout(window._psq);window._psq=setTimeout(psDraw,300)}});
 // ---------- render ----------
 const VIEWS={psheet:vPsheet,ben:vBen,inc:vInc,exp:vExp,donor:vDonor,report:vReport,monthly:vMonthly,work:vWork,outreach:vOutreach,daily:vDaily,issues:vIssues,shikra:vShikra};
