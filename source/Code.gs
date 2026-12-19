@@ -46,6 +46,7 @@ function indexHtml_() {
 function doGet(e) {
   if (e && e.parameter && e.parameter.api) {   // data API for the public website (GitHub Pages)
     const path = String(e.parameter.path || '');
+    if (path === 'tr') return ContentService.createTextOutput(JSON.stringify(tr_(String(e.parameter.to || 'en'), String(e.parameter.q || '[]')))).setMimeType(ContentService.MimeType.JSON);
     const out = path === 'rg' ? rg_(!!e.parameter.fresh) : path === 'rgf' ? rgFarmers_(String(e.parameter.fy || ''), !!e.parameter.fresh) : /^ps\//.test(path) ? patchSheet_(path.slice(3), !!e.parameter.fresh) : getDoc(path);
     return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
   }
@@ -93,7 +94,7 @@ function getDoc(path) {
       if (keys.every(k => got[k])) { try { return JSON.parse(s); } catch (e) {} }
     }
     const docs = {}, m = getDoc('meta/info'); docs['meta/info'] = m;
-    ['patches','shikra','issues','outreach','activitymap','photos','expenses','survival','beneficiaries','members'].forEach(x => docs['ref/' + x] = getDoc('ref/' + x));
+    ['patches','shikra','issues','outreach','activitymap','photos','expenses','survival','beneficiaries','members','conv'].forEach(x => docs['ref/' + x] = getDoc('ref/' + x));
     (m.dailyDocs || []).slice(-2).forEach(d => docs['daily/' + d] = getDoc('daily/' + d));
     const out = { docs: docs }, s = JSON.stringify(out), obj = {}, N = Math.ceil(s.length / 25000);
     for (let i = 0; i < N; i++) obj['bundle_' + i] = s.slice(i * 25000, (i + 1) * 25000);
@@ -121,6 +122,12 @@ function getDoc(path) {
       let s = loadBig_('cache_beneficiaries');
       if (!s) { s = benef_(); if (s) saveBig_('cache_beneficiaries', s); }
       return s ? { j: s } : wrap_({ rows: [] });
+    }
+    if (id === 'conv') {   // sarkari yojana ka breakup (SBM / MNREGA / Horticulture) – har patch ke "Total Income" tab se
+      const cc = CacheService.getScriptCache();   // 30 min tak cache, phir sheets se naya
+      let s = cc.get('conv_v1');
+      if (!s) { try { s = conv_(); try { cc.put('conv_v1', s, 1800); } catch (e) {} saveBig_('cache_conv', s); } catch (e) { s = loadBig_('cache_conv') || JSON.stringify({ rows: [] }); } }
+      return { j: s };
     }
     if (id === 'expenses' || id === 'survival') {
       const s = loadBig_('cache_' + id);
@@ -206,6 +213,32 @@ function members_() {
     const age = /^\d+$/.test(r[9]) ? +r[9] : null;
     rows.push([pid, hid, String(r[2]).replace(/\s+/g, ' ').trim(), String(r[6]).trim(), r[7], r[8], age, r[10], r[11], r[12], r[13], r[14], r[15] ? n(r[15]) : null, String(r[3]).trim()]); });
   return JSON.stringify({ rows: rows, catByPatch: cat, tribeByPatch: tri });
+}
+
+/* ---------- sarkari yojana (convergence) ka breakup ---------- */
+// Har patch workbook ke "Total Income" tab ki "EFF Unique ID | SBM Income | MNREGA | HORTICULTURE" table, kisan-wise.
+function conv_() {
+  const n = v => Number(String(v).replace(/[,₹\s]/g, '')) || 0;
+  const rows = [['Patch', 'ID', 'SBM', 'MNREGA', 'Horticulture']], bad = [];
+  Object.keys(WORKBOOKS).forEach(p => {
+    try {
+      const sh = SpreadsheetApp.openById(WORKBOOKS[p][0]).getSheetByName('Total Income');
+      if (!sh) { bad.push(p); return; }
+      const v = sh.getRange(1, 1, Math.min(sh.getLastRow() || 1, 80), Math.min(sh.getLastColumn() || 1, 26)).getDisplayValues();
+      const hi = v.findIndex(r => r.some(c => /EFF Unique ID/i.test(c)) && r.some(c => /^\s*SBM/i.test(c)));
+      if (hi < 0) { bad.push(p); return; }
+      const h = v[hi].map(c => String(c).trim());
+      const ii = h.findIndex(c => /EFF Unique ID/i.test(c)), si = h.findIndex(c => /^SBM/i.test(c)),
+            mi = h.findIndex(c => /M?NREGA/i.test(c)), oi = h.findIndex(c => /^HORTICULTURE( Income)?\s*\(INR\)$/i.test(c));
+      for (let i = hi + 1; i < v.length; i++) {
+        const id = String(v[i][ii]).trim();
+        if (/total/i.test(id)) break;
+        if (!/^AAA_/i.test(id)) continue;
+        rows.push([p, id, si >= 0 ? n(v[i][si]) : 0, mi >= 0 ? n(v[i][mi]) : 0, oi >= 0 ? n(v[i][oi]) : 0]);
+      }
+    } catch (e) { bad.push(p + ' (' + e.message + ')'); }
+  });
+  return JSON.stringify({ rows: rows, at: new Date().toISOString(), missing: bad });
 }
 
 /* ---------- kharch + survival (roz subah ek baar) ---------- */
@@ -361,4 +394,27 @@ function rg_(fresh) {
   });
   try { cache.put('rg_v2', JSON.stringify(out), 300); } catch (e) {}
   return out;
+}
+
+/* ---------- website ka anuvaad (English / Hindi) – Google Translate, 6 ghante cache ---------- */
+function tr_(to, q) {
+  if (to !== 'en' && to !== 'hi') return { error: 'to=en|hi' };
+  let list; try { list = JSON.parse(q); } catch (e) { return { error: 'q' }; }
+  if (!Array.isArray(list)) return { error: 'q' };
+  list = list.slice(0, 200).map(String).filter(x => x.trim());
+  const norm = x => x.replace(/\s+/g, ' ').trim();
+  const cache = CacheService.getScriptCache(), out = {};
+  const key = t => 'tr_' + to + '_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, norm(t), Utilities.Charset.UTF_8));
+  const keys = list.map(key), got = cache.getAll(keys), miss = [];
+  list.forEach((t, i) => { if (got[keys[i]] != null) out[t] = got[keys[i]]; else miss.push(t); });
+  const put = {};
+  for (let i = 0; i < miss.length; i += 40) {
+    const part = miss.slice(i, i + 40);
+    let res = null;
+    try { res = LanguageApp.translate(part.map(norm).join('\n'), '', to).split('\n').map(x => x.trim()); } catch (e) { res = null; }
+    if (!res || res.length !== part.length) res = part.map(t => { try { return LanguageApp.translate(norm(t), '', to); } catch (e) { return t; } });
+    part.forEach((t, k) => { out[t] = res[k]; put[key(t)] = res[k]; });
+  }
+  try { if (Object.keys(put).length) cache.putAll(put, 21600); } catch (e) {}
+  return { out: out };
 }
