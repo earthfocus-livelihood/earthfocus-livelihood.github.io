@@ -46,7 +46,7 @@ function indexHtml_() {
 function doGet(e) {
   if (e && e.parameter && e.parameter.api) {   // data API for the public website (GitHub Pages)
     const path = String(e.parameter.path || '');
-    const out = /^ps\//.test(path) ? patchSheet_(path.slice(3), !!e.parameter.fresh) : getDoc(path);
+    const out = path === 'rg' ? rg_(!!e.parameter.fresh) : /^ps\//.test(path) ? patchSheet_(path.slice(3), !!e.parameter.fresh) : getDoc(path);
     return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
   }
   return HtmlService.createHtmlOutput(indexHtml_())
@@ -291,4 +291,32 @@ function setupWarm() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'warmBundle').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('warmBundle').timeBased().everyMinutes(10).create();
   warmBundle();
+}
+
+/* ---------- RG (Recoverable Grant) sheets: website ke "RG" aur "NBL Planning" tab ---------- */
+// Dono saal ki RG sheet ke Patch Summary aur receipt register, jaise sheet me hain (Sheets API get_values jaisa).
+// 5 min cache; ?fresh=1 turant naya padhta hai.
+const RG_SHEETS = [
+  { key: '2526', id: '1_xp3wlgYHTzVD6sgY63PvifTCc2GTzsITBFnhcc7eYU', sum: 'Patch Summary', rec: 'RG Funds Received - Details' },
+  { key: '2627', id: '1SgpFiBVFR6x8El7lR3U1g2LFL8hW7OOWMSJShRquJek', sum: 'Patch Summary', rec: 'RG – Fund Receipt & Collection Summary' }
+];
+function rgVals_(ss, name, a1) {   // khaali rows beech me rehti hain (row number na badle), aakhir ki khaali rows hatti hain
+  const sh = ss.getSheetByName(name); if (!sh) return [];
+  const v = sh.getRange(a1).getDisplayValues().map(trim_);
+  while (v.length && !v[v.length - 1].length) v.pop();
+  return v;
+}
+function rg_(fresh) {
+  const cache = CacheService.getScriptCache();
+  if (!fresh) { const c = cache.get('rg_v1'); if (c) { try { return JSON.parse(c); } catch (e) {} } }
+  const out = { at: new Date().toISOString(), sheets: {} };
+  RG_SHEETS.forEach(x => {
+    try {
+      const ss = SpreadsheetApp.openById(x.id);
+      out.sheets['patch_' + x.key] = { id: x.id, tab: x.sum, values: rgVals_(ss, x.sum, 'A1:Z120') };
+      out.sheets['receipts_' + x.key] = { id: x.id, tab: x.rec, values: rgVals_(ss, x.rec, 'A1:J800') };
+    } catch (e) { out.sheets['patch_' + x.key] = { id: x.id, error: String(e) }; out.sheets['receipts_' + x.key] = { id: x.id, error: String(e) }; }
+  });
+  try { cache.put('rg_v1', JSON.stringify(out), 300); } catch (e) {}
+  return out;
 }
