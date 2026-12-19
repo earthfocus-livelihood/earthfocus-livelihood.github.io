@@ -325,16 +325,16 @@ dash.loader('receipts_2425', {
     const hi = values.findIndex((r) => (r || []).some((c) => /patch/i.test(t(c))) && (r || []).some((c) => /^amount$/i.test(t(c))));
     if (hi < 0) throw new Error('Could not find the Patch / Amount header row in the FY 2024-25 receipts tab.');
     const h = values[hi].map(t);
-    const di = h.findIndex((c) => /date/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amount$/i.test(c));
+    const di = h.findIndex((c) => /date/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amount$/i.test(c)), fi = h.findIndex((c) => /farmer/i.test(c));
     const rows = [];
     for (const r of values.slice(hi + 1)) {
       const cells = (r || []).map(t);
       if (cells.some((c) => /^total$/i.test(c))) break;
       const date = iso(cells[di]), amount = num(cells[ai]);
       if (!date || !amount) continue;
-      rows.push({ fy: '2024-25', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), amount, drip: 0, type: 'Repayment' });
+      rows.push({ fy: '2024-25', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), farmer: fi >= 0 ? cells[fi] || '' : '', amount, drip: 0, type: 'Repayment' });
     }
-    return { columns: ['fy', 'date', 'month', 'patch', 'amount', 'drip', 'type'], rows };
+    return { columns: ['fy', 'date', 'month', 'patch', 'farmer', 'amount', 'drip', 'type'], rows };
   }
 });
 
@@ -351,7 +351,7 @@ dash.loader('receipts_2526', {
     const hi = values.findIndex((r) => (r || []).some((c) => /^date$/i.test(t(c))) && (r || []).some((c) => /^amt/i.test(t(c))));
     if (hi < 0) throw new Error('Could not find the Date / Amt. header row in the receipts tab.');
     const h = values[hi].map(t);
-    const di = h.findIndex((c) => /^date$/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amt/i.test(c)), xi = h.findIndex((c) => /drip/i.test(c));
+    const di = h.findIndex((c) => /^date$/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amt/i.test(c)), xi = h.findIndex((c) => /drip/i.test(c)), fi = h.findIndex((c) => /farmer/i.test(c));
     const rows = [];
     let afterTotal = false;
     for (const r of values.slice(hi + 1)) {
@@ -360,13 +360,13 @@ dash.loader('receipts_2526', {
       if (!afterTotal) {
         const date = iso(cells[di]), amount = num(cells[ai]), drip = xi >= 0 ? num(cells[xi]) : 0;
         if (!date || (!amount && !drip)) continue;
-        rows.push({ fy: '2025-26', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), amount, drip, type: 'Repayment' });
+        rows.push({ fy: '2025-26', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), farmer: fi >= 0 ? cells[fi] || '' : '', amount, drip, type: 'Repayment' });
       } else if (cells.some((c) => /\bVG\b/i.test(c))) {
         const date = iso(cells[0]) || iso(cells[di]), amount = num(cells[ai]);
         if (date && amount) rows.push({ fy: '2025-26', date, month: date.slice(0, 7), patch: '', amount, drip: 0, type: 'Paid to VG' });
       }
     }
-    return { columns: ['fy', 'date', 'month', 'patch', 'amount', 'drip', 'type'], rows };
+    return { columns: ['fy', 'date', 'month', 'patch', 'farmer', 'amount', 'drip', 'type'], rows };
   }
 });
 
@@ -383,7 +383,7 @@ dash.loader('receipts_2627', {
     const hi = values.findIndex((r) => (r || []).some((c) => /^date$/i.test(t(c))) && (r || []).some((c) => /^amt/i.test(t(c))));
     if (hi < 0) throw new Error('Could not find the Date / Amt. header row in the receipts tab.');
     const h = values[hi].map(t);
-    const di = h.findIndex((c) => /^date$/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amt/i.test(c)), ci = h.findIndex((c) => /category/i.test(c));
+    const di = h.findIndex((c) => /^date$/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amt/i.test(c)), ci = h.findIndex((c) => /category/i.test(c)), fi = h.findIndex((c) => /farmer/i.test(c));
     const rows = [];
     for (const r of values.slice(hi + 1)) {
       const cells = (r || []).map(t);
@@ -391,9 +391,9 @@ dash.loader('receipts_2627', {
       const date = iso(cells[di]), amt = num(cells[ai]);
       if (!date || !amt) continue;
       const isDrip = ci >= 0 && /drip/i.test(cells[ci] || '');
-      rows.push({ fy: '2026-27', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), amount: isDrip ? 0 : amt, drip: isDrip ? amt : 0, type: 'Repayment' });
+      rows.push({ fy: '2026-27', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), farmer: fi >= 0 ? cells[fi] || '' : '', amount: isDrip ? 0 : amt, drip: isDrip ? amt : 0, type: 'Repayment' });
     }
-    return { columns: ['fy', 'date', 'month', 'patch', 'amount', 'drip', 'type'], rows };
+    return { columns: ['fy', 'date', 'month', 'patch', 'farmer', 'amount', 'drip', 'type'], rows };
   }
 });
 
@@ -784,6 +784,8 @@ dash.draw('month-chart', (el) => {
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const inr = (v) => window.rgFmt(v, 'inr'), pct = (g, r) => (g ? Math.round((r / g) * 1000) / 10 : null);
   const bar = (p) => p == null ? '—' : `<span class="rg-mini"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>${p.toFixed(1)}%`;
+  const nrm = (v) => String(v || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\b(bai|bee|ji|lal)\b/g, ' ').replace(/[^a-z\u0900-\u097f]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const nameMatch = (a, b) => { const x = nrm(a), y = nrm(b); if (!x.length || !y.length) return false; if (x.join('') === y.join('')) return true; if (x[0] !== y[0]) return false; return x.length === 1 || y.length === 1 || x[1].slice(0, 3) === y[1].slice(0, 3); };
   let tab = 'dash', showAll = false, pf = '', fq = '', fAll = false, ff = '';
   const FC = {};
   const loadF = (fy, fresh) => {
@@ -792,7 +794,7 @@ dash.draw('month-chart', (el) => {
     fetch(API + '?api=1&path=rgf&fy=' + KEY[fy] + (fresh ? '&fresh=1' : '')).then((r) => r.json())
       .then((d) => { if (!d || !d.farmers) throw new Error((d && d.error) || 'setup'); FC[fy] = { status: 'ok', data: d.farmers }; })
       .catch((e) => { FC[fy] = { status: 'error', error: String(e.message || e) }; })
-      .then(() => { if (tab === fy) renderF(); });
+      .then(() => { if (tab === fy) (ff ? render() : renderF()); });
   };
   const renderF = () => {
     const el = document.getElementById('rg-fsec'); if (!el) return;
@@ -836,31 +838,40 @@ dash.draw('month-chart', (el) => {
     if (pf && !ps.some((o) => o.patch === pf)) pf = '';
     const psv = pf ? ps.filter((o) => o.patch === pf) : ps;
     if (pf) Y = psv[0];
+    const FD = FC[fy] && FC[fy].status === 'ok' ? FC[fy].data : null;
+    const FR = pf && ff && FD ? FD.find((f) => f.patch === pf && f.farmer === ff) : null;
+    if (ff && !FR && FD) ff = '';
+    if (FR) Y = { given: FR.given, returned: FR.returned, writeoff: FR.writeoff, balance: FR.balance };
     const A = new Map();
-    for (const r of raw.data) { if (pf && r.patch !== pf) continue; const o = A.get(r.activity) || { activity: r.activity, given: 0, returned: 0 }; o.given += r.given; o.returned += r.returned; A.set(r.activity, o); }
+    if (FR) for (const a of FR.acts) A.set(String(a[0]).trim(), { activity: String(a[0]).trim(), given: a[1], returned: a[2] });
+    else for (const r of raw.data) { if (pf && r.patch !== pf) continue; const o = A.get(r.activity) || { activity: r.activity, given: 0, returned: 0 }; o.given += r.given; o.returned += r.returned; A.set(r.activity, o); }
     const acts = [...A.values()].filter((o) => o.given || o.returned).sort((a, b) => b.given - a.given);
     const R = rec.status === 'ok' ? rec.data.filter((r) => r.type === 'Repayment' && r.amount).sort((a, b) => b.date.localeCompare(a.date)) : [];
-    const RP = pf ? R.filter((r) => r.patch === pf) : R, RS = showAll ? RP : RP.slice(0, 15);
+    const inP = (r) => r.patch === pf || r.patch.split(/\s*(?:&|,|\/|and)\s*/i).includes(pf);
+    const RPp = pf ? R.filter(inP) : R;
+    const RF = FR ? RPp.filter((r) => nameMatch(r.farmer, ff)) : [];
+    const RP = FR && RF.length ? RF : RPp, RS = showAll || FR ? RP : RP.slice(0, 15);
+    const hasF = RP.some((r) => r.farmer);
     const df = (d) => { const [y, m, dd] = d.split('-'); return dd + '/' + m + '/' + y; };
     box.innerHTML = `
-    <div class="rg-yhead"><h2 class="rg-h2">FY ${fy}${pf ? ' · ' + esc(pf) : ''}</h2><a href="https://docs.google.com/spreadsheets/d/${SHEET[fy]}/edit" target="_blank" rel="noopener">Sheet kholen ↗</a></div>
+    <div class="rg-yhead"><h2 class="rg-h2">FY ${fy}${pf ? ' · ' + esc(pf) : ''}${FR ? ' · ' + esc(ff) : ''}</h2><a href="https://docs.google.com/spreadsheets/d/${SHEET[fy]}/edit" target="_blank" rel="noopener">Sheet kholen ↗</a></div>
     <div class="rg-filter" style="margin-top:14px"><span class="rg-filter-lab">Patch</span>
       <div class="rg-yrow" style="margin:0"><select id="rg-pf"><option value="">Sab patch (${ps.length})</option>${ps.map((o) => o.patch).sort().map((p) => `<option${p === pf ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
       <select id="rg-ff" ${pf ? '' : 'hidden'}><option value="">Sab farmer</option></select>
       <input id="rg-fq" type="search" placeholder="Farmer ka naam khojen…" value="${esc(fq)}"></div></div>
     <section class="rg-kpis">
-      <div class="rg-kpi"><div class="rg-kpi-lab">RG given</div><div class="rg-kpi-val">${inr(Y.given)}</div><div class="rg-kpi-sub">${pf ? 'Patch ' + esc(pf) : ps.length + ' patches'}</div></div>
+      <div class="rg-kpi"><div class="rg-kpi-lab">RG given</div><div class="rg-kpi-val">${inr(Y.given)}</div><div class="rg-kpi-sub">${FR ? esc(ff) + ' · ' + esc(pf) : pf ? 'Patch ' + esc(pf) : ps.length + ' patches'}</div></div>
       <div class="rg-kpi rg-k-ret"><div class="rg-kpi-lab">RG returned</div><div class="rg-kpi-val">${inr(Y.returned)}</div>${Y.writeoff ? `<div class="rg-kpi-sub">Written off <span>${inr(Y.writeoff)}</span></div>` : ''}</div>
       <div class="rg-kpi rg-k-out"><div class="rg-kpi-lab">Outstanding</div><div class="rg-kpi-val">${inr(Y.balance)}</div><div class="rg-kpi-sub">${pf ? '' : ps.filter((o) => o.balance > 0).length + ' patches me baaki'}</div></div>
       <div class="rg-kpi rg-k-pct"><div class="rg-kpi-lab">Recovery rate</div><div class="rg-kpi-val">${window.rgFmt(pct(Y.given, Y.returned), 'pct')}</div><div class="rg-prog"><div class="rg-prog-fill" style="width:${Math.min(100, pct(Y.given, Y.returned) || 0)}%"></div></div></div>
     </section>
     <section class="rg-sec">
       <h2 class="rg-h2">Patch-wise</h2>
-      <p class="rg-note">Sabse zyada baaki wale patch upar. Kisi patch par click karein to uska activity-wise hisaab khulega.</p>
+      <p class="rg-note">${FR ? 'Ye poore patch ' + esc(pf) + ' ka hisaab hai; upar KPI aur neeche activity-wise sirf ' + esc(ff) + ' ke hain.' : 'Sabse zyada baaki wale patch upar. Kisi patch par click karein to uska activity-wise hisaab khulega.'}</p>
       <div class="rg-tablewrap"><table class="rg-table rg-ytbl">
         <thead><tr><th>Patch</th><th class="rg-num">Given</th><th class="rg-num">Returned</th>${hasW ? '<th class="rg-num">Written off</th>' : ''}<th class="rg-num">Outstanding</th><th>Returned %</th></tr></thead>
-        <tbody>${psv.map((o) => `<tr class="rg-prow${pf ? ' open' : ''}" data-p="${esc(o.patch)}"><td><b>${esc(o.patch)}</b></td><td class="rg-num">${inr(o.given)}</td><td class="rg-num">${inr(o.returned)}</td>${hasW ? `<td class="rg-num">${o.writeoff ? inr(o.writeoff) : '—'}</td>` : ''}<td class="rg-num${o.balance > 0 ? ' rg-due' : ''}">${inr(o.balance)}</td><td>${bar(pct(o.given, o.returned))}</td></tr>` +
-          o.acts.map((a) => `<tr class="rg-act" data-of="${esc(o.patch)}"${pf ? '' : ' hidden'}><td>${esc(a.activity)}</td><td class="rg-num">${inr(a.given)}</td><td class="rg-num">${inr(a.returned)}</td>${hasW ? '<td></td>' : ''}<td class="rg-num">${inr(a.given - a.returned)}</td><td>${bar(pct(a.given, a.returned))}</td></tr>`).join('')).join('')}
+        <tbody>${psv.map((o) => `<tr class="rg-prow${pf && !FR ? ' open' : ''}" data-p="${esc(o.patch)}"><td><b>${esc(o.patch)}</b></td><td class="rg-num">${inr(o.given)}</td><td class="rg-num">${inr(o.returned)}</td>${hasW ? `<td class="rg-num">${o.writeoff ? inr(o.writeoff) : '—'}</td>` : ''}<td class="rg-num${o.balance > 0 ? ' rg-due' : ''}">${inr(o.balance)}</td><td>${bar(pct(o.given, o.returned))}</td></tr>` +
+          o.acts.map((a) => `<tr class="rg-act" data-of="${esc(o.patch)}"${pf && !FR ? '' : ' hidden'}><td>${esc(a.activity)}</td><td class="rg-num">${inr(a.given)}</td><td class="rg-num">${inr(a.returned)}</td>${hasW ? '<td></td>' : ''}<td class="rg-num">${inr(a.given - a.returned)}</td><td>${bar(pct(a.given, a.returned))}</td></tr>`).join('')).join('')}
         ${pf ? '' : `<tr class="rg-tot"><td>Total</td><td class="rg-num">${inr(Y.given)}</td><td class="rg-num">${inr(Y.returned)}</td>${hasW ? `<td class="rg-num">${inr(Y.writeoff)}</td>` : ''}<td class="rg-num">${inr(Y.balance)}</td><td>${bar(pct(Y.given, Y.returned))}</td></tr>`}</tbody>
       </table></div>
     </section>
@@ -870,7 +881,7 @@ dash.draw('month-chart', (el) => {
       <div id="rg-fsec"></div>
     </section>
     <section class="rg-sec">
-      <h2 class="rg-h2">Activity-wise</h2>
+      <h2 class="rg-h2">Activity-wise${FR ? ' · ' + esc(ff) : pf ? ' · ' + esc(pf) : ''}</h2>
       <div class="rg-tablewrap"><table class="rg-table rg-ytbl" style="width:auto;min-width:60%">
         <thead><tr><th>Activity</th><th class="rg-num">Given</th><th class="rg-num">Returned</th><th class="rg-num">Baaki</th><th>Returned %</th></tr></thead>
         <tbody>${acts.map((a) => `<tr><td>${esc(a.activity)}</td><td class="rg-num">${inr(a.given)}</td><td class="rg-num">${inr(a.returned)}</td><td class="rg-num">${inr(a.given - a.returned)}</td><td>${bar(pct(a.given, a.returned))}</td></tr>`).join('')}</tbody>
@@ -878,10 +889,10 @@ dash.draw('month-chart', (el) => {
     </section>
     <section class="rg-sec">
       <h2 class="rg-h2">Wapsi ki entries (receipts)</h2>
-      <div class="rg-yrow"><span class="rg-note" style="margin:0">${RP.length} entries · kul ${inr(RP.reduce((s, r) => s + r.amount, 0))}</span></div>
-      ${RP.length ? `<div class="rg-tablewrap"><table class="rg-table" style="width:auto;min-width:40%"><thead><tr><th>Date</th><th>Patch</th><th class="rg-num">Amount</th></tr></thead>
-        <tbody>${RS.map((r) => `<tr><td>${df(r.date)}</td><td>${esc(r.patch)}</td><td class="rg-num">${inr(r.amount)}</td></tr>`).join('')}</tbody></table></div>
-        ${RP.length > 15 ? `<button type="button" class="rg-showall" id="rg-showall">${showAll ? 'Kam dikhao' : 'Sabhi ' + RP.length + ' entries dikhao'}</button>` : ''}` : '<p class="rg-note">Is saal ki koi receipt entry nahi mili.</p>'}
+      <div class="rg-yrow"><span class="rg-note" style="margin:0">${FR ? (RF.length ? esc(ff) + ' ki ' : 'Receipt register me ' + esc(ff) + ' ka naam alag likha hai, isliye patch ' + esc(pf) + ' ki sab ') : ''}${RP.length} entries · kul ${inr(RP.reduce((s, r) => s + r.amount, 0))}</span></div>
+      ${RP.length ? `<div class="rg-tablewrap"><table class="rg-table" style="width:auto;min-width:40%"><thead><tr><th>Date</th><th>Patch</th>${hasF ? '<th>Farmer</th>' : ''}<th class="rg-num">Amount</th></tr></thead>
+        <tbody>${RS.map((r) => `<tr><td>${df(r.date)}</td><td>${esc(r.patch)}</td>${hasF ? `<td>${esc(r.farmer)}</td>` : ''}<td class="rg-num">${inr(r.amount)}</td></tr>`).join('')}</tbody></table></div>
+        ${RP.length > 15 && !FR ? `<button type="button" class="rg-showall" id="rg-showall">${showAll ? 'Kam dikhao' : 'Sabhi ' + RP.length + ' entries dikhao'}</button>` : ''}` : '<p class="rg-note">Is saal ki koi receipt entry nahi mili.</p>'}
     </section>`;
     loadF(fy); renderF();
   };
@@ -895,7 +906,7 @@ dash.draw('month-chart', (el) => {
   });
   document.addEventListener('change', (e) => {
     if (e.target.id === 'rg-pf') { pf = e.target.value; ff = ''; showAll = false; fAll = false; render(); }
-    if (e.target.id === 'rg-ff') { ff = e.target.value; renderF(); const el = document.getElementById('rg-fsec'); if (ff && el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (e.target.id === 'rg-ff') { ff = e.target.value; showAll = false; render(); const el = document.querySelector('.rg-kpis'); if (ff && el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'rg-fq') { fq = e.target.value; renderF(); } });
   dash.onData(() => { for (const k in FC) delete FC[k]; render(); });
