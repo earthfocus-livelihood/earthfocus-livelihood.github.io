@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="../lang.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RG: given vs returned</title>
@@ -799,28 +800,28 @@ dash.draw('month-chart', (el) => {
   const renderF = () => {
     const el = document.getElementById('rg-fsec'); if (!el) return;
     const fy = tab, F = FC[fy];
-    if (!F || F.status === 'loading') { el.innerHTML = '<p class="rg-note">Farmer-wise data aa raha hai…</p>'; return; }
-    if (F.status !== 'ok') { el.innerHTML = '<p class="rg-note">' + (F.error === 'setup' || /unknown|path/i.test(F.error) ? 'Farmer-wise data ke liye Apps Script me naya Code.gs deploy karna baaki hai.' : 'Farmer-wise data nahi aa paaya (' + esc(F.error) + ').') + '</p>'; return; }
+    if (!F || F.status === 'loading') { el.innerHTML = '<p class="rg-note">'+T('Farmer-wise data aa raha hai…','Loading farmer-wise data…')+'</p>'; return; }
+    if (F.status !== 'ok') { el.innerHTML = '<p class="rg-note">' + (F.error === 'setup' || /unknown|path/i.test(F.error) ? T('Farmer-wise data ke liye Apps Script me naya Code.gs deploy karna baaki hai.','Deploy the new Code.gs in Apps Script to see farmer-wise data.') : T('Farmer-wise data nahi aa paaya (','Could not load farmer-wise data (') + esc(F.error) + ').') + '</p>'; return; }
     const q = fq.trim().toLowerCase();
     const sel = document.getElementById('rg-ff');
     if (sel) {
       const names = pf ? [...new Set(F.data.filter((f) => f.patch === pf).map((f) => f.farmer))].sort((a, b) => a.localeCompare(b)) : [];
       if (!names.includes(ff)) ff = '';
       sel.hidden = !pf;
-      sel.innerHTML = '<option value="">Sab farmer (' + names.length + ')</option>' + names.map((n) => `<option${n === ff ? ' selected' : ''}>${esc(n)}</option>`).join('');
+      sel.innerHTML = '<option value="">' + T('Sab farmer','All farmers') + ' (' + names.length + ')</option>' + names.map((n) => `<option${n === ff ? ' selected' : ''}>${esc(n)}</option>`).join('');
     }
     let L = F.data.filter((f) => (!pf || f.patch === pf) && (!ff || f.farmer === ff) && (!q || f.farmer.toLowerCase().includes(q)));
     L = L.slice().sort((a, b) => (pf ? 0 : a.patch.localeCompare(b.patch)) || b.balance - a.balance);
     const hasW = L.some((f) => f.writeoff), shown = fAll || pf || q ? L : L.slice(0, 25);
     const T = L.reduce((o, f) => { o.g += f.given; o.r += f.returned; o.w += f.writeoff; o.b += f.balance; return o; }, { g: 0, r: 0, w: 0, b: 0 });
-    el.innerHTML = !L.length ? '<p class="rg-note">Koi farmer nahi mila.</p>' : `
+    el.innerHTML = !L.length ? '<p class="rg-note">' + T('Koi farmer nahi mila.','No farmer found.') + '</p>' : `
       <div class="rg-tablewrap"><table class="rg-table rg-ytbl">
-        <thead><tr>${pf ? '' : '<th>Patch</th>'}<th>Farmer</th><th class="rg-num">Given</th><th class="rg-num">Returned</th>${hasW ? '<th class="rg-num">Written off</th>' : ''}<th class="rg-num">Baaki</th><th>Returned %</th></tr></thead>
+        <thead><tr>${pf ? '' : '<th>Patch</th>'}<th>Farmer</th><th class="rg-num">Given</th><th class="rg-num">Returned</th>${hasW ? '<th class="rg-num">Written off</th>' : ''}<th class="rg-num">${T('Baaki','Balance')}</th><th>Returned %</th></tr></thead>
         <tbody>${shown.map((f, i) => `<tr class="rg-prow${ff ? ' open' : ''}" data-p="f${i}">${pf ? '' : `<td>${esc(f.patch)}</td>`}<td><b>${esc(f.farmer)}</b></td><td class="rg-num">${inr(f.given)}</td><td class="rg-num">${inr(f.returned)}</td>${hasW ? `<td class="rg-num">${f.writeoff ? inr(f.writeoff) : '—'}</td>` : ''}<td class="rg-num${f.balance > 0 ? ' rg-due' : ''}">${inr(f.balance)}</td><td>${bar(pct(f.given, f.returned))}</td></tr>` +
           f.acts.map((a) => `<tr class="rg-act" data-of="f${i}"${ff ? '' : ' hidden'}>${pf ? '' : '<td></td>'}<td>${esc(String(a[0]).trim())}</td><td class="rg-num">${inr(a[1])}</td><td class="rg-num">${inr(a[2])}</td>${hasW ? '<td></td>' : ''}<td class="rg-num">${inr(a[1] - a[2])}</td><td>${bar(pct(a[1], a[2]))}</td></tr>`).join('')).join('')}
         <tr class="rg-tot">${pf ? '' : '<td></td>'}<td>Total (${L.length} farmers)</td><td class="rg-num">${inr(T.g)}</td><td class="rg-num">${inr(T.r)}</td>${hasW ? `<td class="rg-num">${inr(T.w)}</td>` : ''}<td class="rg-num">${inr(T.b)}</td><td>${bar(pct(T.g, T.r))}</td></tr></tbody>
       </table></div>
-      ${shown.length < L.length ? `<button type="button" class="rg-showall" id="rg-fall">Sabhi ${L.length} farmers dikhao</button>` : ''}`;
+      ${shown.length < L.length ? `<button type="button" class="rg-showall" id="rg-fall">${T('Sabhi ' + L.length + ' farmers dikhao','Show all ' + L.length + ' farmers')}</button>` : ''}`;
   };
   try { tab = localStorage.getItem('rg-tab') || 'dash'; } catch (e) {}
   { const q = new URLSearchParams(location.search).get('t'); if (q) tab = q; }
@@ -829,7 +830,7 @@ dash.draw('month-chart', (el) => {
     dashEl.hidden = tab !== 'dash'; box.hidden = tab === 'dash';
     if (tab === 'dash') { window.rgRedraw && window.rgRedraw(); dash.draw('year-chart'); return; }
     const fy = tab, raw = dash.data('patch_' + KEY[fy]), rec = dash.data('receipts_' + KEY[fy]), yr = dash.data('by_year');
-    if (raw.status !== 'ok' || yr.status !== 'ok') { box.innerHTML = `<p class="rg-note" style="margin-top:24px">${raw.status === 'loading' ? 'Data aa raha hai…' : 'Is saal ka data nahi aa paaya.'}</p>`; return; }
+    if (raw.status !== 'ok' || yr.status !== 'ok') { box.innerHTML = `<p class="rg-note" style="margin-top:24px">${raw.status === 'loading' ? T('Data aa raha hai…','Loading data…') : T('Is saal ka data nahi aa paaya.','Could not load this year\'s data.')}</p>`; return; }
     let Y = yr.data.find((r) => r.fy === fy) || { given: 0, returned: 0, writeoff: 0, balance: 0 };
     const P = new Map();
     for (const r of raw.data) { const o = P.get(r.patch) || { patch: r.patch, given: 0, returned: 0, writeoff: 0, acts: [] }; o.given += r.given; o.returned += r.returned; o.writeoff += r.writeoff || 0; if (r.given || r.returned) o.acts.push(r); P.set(r.patch, o); }
@@ -854,20 +855,20 @@ dash.draw('month-chart', (el) => {
     const hasF = RP.some((r) => r.farmer);
     const df = (d) => { const [y, m, dd] = d.split('-'); return dd + '/' + m + '/' + y; };
     box.innerHTML = `
-    <div class="rg-yhead"><h2 class="rg-h2">FY ${fy}${pf ? ' · ' + esc(pf) : ''}${FR ? ' · ' + esc(ff) : ''}</h2><a href="https://docs.google.com/spreadsheets/d/${SHEET[fy]}/edit" target="_blank" rel="noopener">Sheet kholen ↗</a></div>
+    <div class="rg-yhead"><h2 class="rg-h2">FY ${fy}${pf ? ' · ' + esc(pf) : ''}${FR ? ' · ' + esc(ff) : ''}</h2><a href="https://docs.google.com/spreadsheets/d/${SHEET[fy]}/edit" target="_blank" rel="noopener">${T('Sheet kholen ↗','Open sheet ↗')}</a></div>
     <div class="rg-filter" style="margin-top:14px"><span class="rg-filter-lab">Patch</span>
-      <div class="rg-yrow" style="margin:0"><select id="rg-pf"><option value="">Sab patch (${ps.length})</option>${ps.map((o) => o.patch).sort().map((p) => `<option${p === pf ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
-      <select id="rg-ff" ${pf ? '' : 'hidden'}><option value="">Sab farmer</option></select>
-      <input id="rg-fq" type="search" placeholder="Farmer ka naam khojen…" value="${esc(fq)}"></div></div>
+      <div class="rg-yrow" style="margin:0"><select id="rg-pf"><option value="">${T('Sab patch','All patches')} (${ps.length})</option>${ps.map((o) => o.patch).sort().map((p) => `<option${p === pf ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+      <select id="rg-ff" ${pf ? '' : 'hidden'}><option value="">${T('Sab farmer','All farmers')}</option></select>
+      <input id="rg-fq" type="search" placeholder="${T('Farmer ka naam khojen…','Search farmer name…')}" value="${esc(fq)}"></div></div>
     <section class="rg-kpis">
       <div class="rg-kpi"><div class="rg-kpi-lab">RG given</div><div class="rg-kpi-val">${inr(Y.given)}</div><div class="rg-kpi-sub">${FR ? esc(ff) + ' · ' + esc(pf) : pf ? 'Patch ' + esc(pf) : ps.length + ' patches'}</div></div>
       <div class="rg-kpi rg-k-ret"><div class="rg-kpi-lab">RG returned</div><div class="rg-kpi-val">${inr(Y.returned)}</div>${Y.writeoff ? `<div class="rg-kpi-sub">Written off <span>${inr(Y.writeoff)}</span></div>` : ''}</div>
-      <div class="rg-kpi rg-k-out"><div class="rg-kpi-lab">Outstanding</div><div class="rg-kpi-val">${inr(Y.balance)}</div><div class="rg-kpi-sub">${pf ? '' : ps.filter((o) => o.balance > 0).length + ' patches me baaki'}</div></div>
+      <div class="rg-kpi rg-k-out"><div class="rg-kpi-lab">Outstanding</div><div class="rg-kpi-val">${inr(Y.balance)}</div><div class="rg-kpi-sub">${pf ? '' : ps.filter((o) => o.balance > 0).length + T(' patches me baaki',' patches with balance')}</div></div>
       <div class="rg-kpi rg-k-pct"><div class="rg-kpi-lab">Recovery rate</div><div class="rg-kpi-val">${window.rgFmt(pct(Y.given, Y.returned), 'pct')}</div><div class="rg-prog"><div class="rg-prog-fill" style="width:${Math.min(100, pct(Y.given, Y.returned) || 0)}%"></div></div></div>
     </section>
     <section class="rg-sec">
       <h2 class="rg-h2">Patch-wise</h2>
-      <p class="rg-note">${FR ? 'Ye poore patch ' + esc(pf) + ' ka hisaab hai; upar KPI aur neeche activity-wise sirf ' + esc(ff) + ' ke hain.' : 'Sabse zyada baaki wale patch upar. Kisi patch par click karein to uska activity-wise hisaab khulega.'}</p>
+      <p class="rg-note">${FR ? T('Ye poore patch ' + esc(pf) + ' ka hisaab hai; upar KPI aur neeche activity-wise sirf ' + esc(ff) + ' ke hain.', 'This is the whole of patch ' + esc(pf) + '; the KPIs above and activity-wise below are for ' + esc(ff) + ' only.') : T('Sabse zyada baaki wale patch upar. Kisi patch par click karein to uska activity-wise hisaab khulega.', 'Patches with the most balance first. Click a patch to see its activity-wise figures.')}</p>
       <div class="rg-tablewrap"><table class="rg-table rg-ytbl">
         <thead><tr><th>Patch</th><th class="rg-num">Given</th><th class="rg-num">Returned</th>${hasW ? '<th class="rg-num">Written off</th>' : ''}<th class="rg-num">Outstanding</th><th>Returned %</th></tr></thead>
         <tbody>${psv.map((o) => `<tr class="rg-prow${pf && !FR ? ' open' : ''}" data-p="${esc(o.patch)}"><td><b>${esc(o.patch)}</b></td><td class="rg-num">${inr(o.given)}</td><td class="rg-num">${inr(o.returned)}</td>${hasW ? `<td class="rg-num">${o.writeoff ? inr(o.writeoff) : '—'}</td>` : ''}<td class="rg-num${o.balance > 0 ? ' rg-due' : ''}">${inr(o.balance)}</td><td>${bar(pct(o.given, o.returned))}</td></tr>` +
@@ -877,22 +878,22 @@ dash.draw('month-chart', (el) => {
     </section>
     <section class="rg-sec">
       <h2 class="rg-h2">Farmer-wise</h2>
-      <p class="rg-note">Har patch tab se farmer ka hisaab. Farmer par click karein to activity-wise khulega.</p>
+      <p class="rg-note">${T('Har patch tab se farmer ka hisaab. Farmer par click karein to activity-wise khulega.','Farmer figures from each patch tab. Click a farmer to see activity-wise figures.')}</p>
       <div id="rg-fsec"></div>
     </section>
     <section class="rg-sec">
       <h2 class="rg-h2">Activity-wise${FR ? ' · ' + esc(ff) : pf ? ' · ' + esc(pf) : ''}</h2>
       <div class="rg-tablewrap"><table class="rg-table rg-ytbl" style="width:auto;min-width:60%">
-        <thead><tr><th>Activity</th><th class="rg-num">Given</th><th class="rg-num">Returned</th><th class="rg-num">Baaki</th><th>Returned %</th></tr></thead>
+        <thead><tr><th>Activity</th><th class="rg-num">Given</th><th class="rg-num">Returned</th><th class="rg-num">${T('Baaki','Balance')}</th><th>Returned %</th></tr></thead>
         <tbody>${acts.map((a) => `<tr><td>${esc(a.activity)}</td><td class="rg-num">${inr(a.given)}</td><td class="rg-num">${inr(a.returned)}</td><td class="rg-num">${inr(a.given - a.returned)}</td><td>${bar(pct(a.given, a.returned))}</td></tr>`).join('')}</tbody>
       </table></div>
     </section>
     <section class="rg-sec">
-      <h2 class="rg-h2">Wapsi ki entries (receipts)</h2>
-      <div class="rg-yrow"><span class="rg-note" style="margin:0">${FR ? (RF.length ? esc(ff) + ' ki ' : 'Receipt register me ' + esc(ff) + ' ka naam alag likha hai, isliye patch ' + esc(pf) + ' ki sab ') : ''}${RP.length} entries · kul ${inr(RP.reduce((s, r) => s + r.amount, 0))}</span></div>
+      <h2 class="rg-h2">${T('Wapsi ki entries (receipts)','Repayment entries (receipts)')}</h2>
+      <div class="rg-yrow"><span class="rg-note" style="margin:0">${FR ? (RF.length ? T(esc(ff) + ' ki ', esc(ff) + ': ') : T('Receipt register me ' + esc(ff) + ' ka naam alag likha hai, isliye patch ' + esc(pf) + ' ki sab ', esc(ff) + '\'s name is written differently in the receipt register, so showing all of patch ' + esc(pf) + ': ')) : ''}${RP.length} entries · ${T('kul','total')} ${inr(RP.reduce((s, r) => s + r.amount, 0))}</span></div>
       ${RP.length ? `<div class="rg-tablewrap"><table class="rg-table" style="width:auto;min-width:40%"><thead><tr><th>Date</th><th>Patch</th>${hasF ? '<th>Farmer</th>' : ''}<th class="rg-num">Amount</th></tr></thead>
         <tbody>${RS.map((r) => `<tr><td>${df(r.date)}</td><td>${esc(r.patch)}</td>${hasF ? `<td>${esc(r.farmer)}</td>` : ''}<td class="rg-num">${inr(r.amount)}</td></tr>`).join('')}</tbody></table></div>
-        ${RP.length > 15 && !FR ? `<button type="button" class="rg-showall" id="rg-showall">${showAll ? 'Kam dikhao' : 'Sabhi ' + RP.length + ' entries dikhao'}</button>` : ''}` : '<p class="rg-note">Is saal ki koi receipt entry nahi mili.</p>'}
+        ${RP.length > 15 && !FR ? `<button type="button" class="rg-showall" id="rg-showall">${showAll ? T('Kam dikhao','Show less') : T('Sabhi ' + RP.length + ' entries dikhao','Show all ' + RP.length + ' entries')}</button>` : ''}` : '<p class="rg-note">' + T('Is saal ki koi receipt entry nahi mili.','No receipt entries for this year.') + '</p>'}
     </section>`;
     loadF(fy); renderF();
   };
@@ -918,15 +919,15 @@ dash.draw('month-chart', (el) => {
   const st = document.getElementById('rg-status');
   const say = (t) => { st.querySelector('span').textContent = t; };
   const go = (fresh) => {
-    say('RG sheets se data aa raha hai…');
+    say(T('RG sheets se data aa raha hai…','Loading data from the RG sheets…'));
     fetch(API + '?api=1&path=rg' + (fresh ? '&fresh=1' : '')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then((d) => {
         if (!d || !d.sheets) throw new Error('setup');
         dash._load(d.sheets);
         const t = d.at ? new Date(d.at) : new Date();
-        say('RG sheet se live · padha: ' + t.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }));
+        say(T('RG sheet se live · padha: ','Live from RG sheets · read: ') + t.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }));
       })
-      .catch((e) => { dash._fail(); say(String(e.message) === 'setup' ? 'RG data abhi server par set nahi hai (Apps Script me Code.gs ka naya version deploy karna baaki hai).' : 'RG data nahi aaya: ' + e.message); });
+      .catch((e) => { dash._fail(); say(String(e.message) === 'setup' ? T('RG data abhi server par set nahi hai (Apps Script me Code.gs ka naya version deploy karna baaki hai).','RG data is not set up on the server yet (deploy the new Code.gs in Apps Script).') : T('RG data nahi aaya: ','RG data did not load: ') + e.message); });
   };
   st.querySelector('button').addEventListener('click', () => go(true));
   go(false);
