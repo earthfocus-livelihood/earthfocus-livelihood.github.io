@@ -784,7 +784,7 @@ dash.draw('month-chart', (el) => {
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const inr = (v) => window.rgFmt(v, 'inr'), pct = (g, r) => (g ? Math.round((r / g) * 1000) / 10 : null);
   const bar = (p) => p == null ? '—' : `<span class="rg-mini"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>${p.toFixed(1)}%`;
-  let tab = 'dash', showAll = false, pf = '', fq = '', fAll = false;
+  let tab = 'dash', showAll = false, pf = '', fq = '', fAll = false, ff = '';
   const FC = {};
   const loadF = (fy, fresh) => {
     if (FC[fy] && !fresh) return;
@@ -800,15 +800,22 @@ dash.draw('month-chart', (el) => {
     if (!F || F.status === 'loading') { el.innerHTML = '<p class="rg-note">Farmer-wise data aa raha hai…</p>'; return; }
     if (F.status !== 'ok') { el.innerHTML = '<p class="rg-note">' + (F.error === 'setup' || /unknown|path/i.test(F.error) ? 'Farmer-wise data ke liye Apps Script me naya Code.gs deploy karna baaki hai.' : 'Farmer-wise data nahi aa paaya (' + esc(F.error) + ').') + '</p>'; return; }
     const q = fq.trim().toLowerCase();
-    let L = F.data.filter((f) => (!pf || f.patch === pf) && (!q || f.farmer.toLowerCase().includes(q)));
+    const sel = document.getElementById('rg-ff');
+    if (sel) {
+      const names = pf ? [...new Set(F.data.filter((f) => f.patch === pf).map((f) => f.farmer))].sort((a, b) => a.localeCompare(b)) : [];
+      if (!names.includes(ff)) ff = '';
+      sel.hidden = !pf;
+      sel.innerHTML = '<option value="">Sab farmer (' + names.length + ')</option>' + names.map((n) => `<option${n === ff ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    }
+    let L = F.data.filter((f) => (!pf || f.patch === pf) && (!ff || f.farmer === ff) && (!q || f.farmer.toLowerCase().includes(q)));
     L = L.slice().sort((a, b) => (pf ? 0 : a.patch.localeCompare(b.patch)) || b.balance - a.balance);
     const hasW = L.some((f) => f.writeoff), shown = fAll || pf || q ? L : L.slice(0, 25);
     const T = L.reduce((o, f) => { o.g += f.given; o.r += f.returned; o.w += f.writeoff; o.b += f.balance; return o; }, { g: 0, r: 0, w: 0, b: 0 });
     el.innerHTML = !L.length ? '<p class="rg-note">Koi farmer nahi mila.</p>' : `
       <div class="rg-tablewrap"><table class="rg-table rg-ytbl">
         <thead><tr>${pf ? '' : '<th>Patch</th>'}<th>Farmer</th><th class="rg-num">Given</th><th class="rg-num">Returned</th>${hasW ? '<th class="rg-num">Written off</th>' : ''}<th class="rg-num">Baaki</th><th>Returned %</th></tr></thead>
-        <tbody>${shown.map((f, i) => `<tr class="rg-prow" data-p="f${i}">${pf ? '' : `<td>${esc(f.patch)}</td>`}<td><b>${esc(f.farmer)}</b></td><td class="rg-num">${inr(f.given)}</td><td class="rg-num">${inr(f.returned)}</td>${hasW ? `<td class="rg-num">${f.writeoff ? inr(f.writeoff) : '—'}</td>` : ''}<td class="rg-num${f.balance > 0 ? ' rg-due' : ''}">${inr(f.balance)}</td><td>${bar(pct(f.given, f.returned))}</td></tr>` +
-          f.acts.map((a) => `<tr class="rg-act" data-of="f${i}" hidden>${pf ? '' : '<td></td>'}<td>${esc(String(a[0]).trim())}</td><td class="rg-num">${inr(a[1])}</td><td class="rg-num">${inr(a[2])}</td>${hasW ? '<td></td>' : ''}<td class="rg-num">${inr(a[1] - a[2])}</td><td>${bar(pct(a[1], a[2]))}</td></tr>`).join('')).join('')}
+        <tbody>${shown.map((f, i) => `<tr class="rg-prow${ff ? ' open' : ''}" data-p="f${i}">${pf ? '' : `<td>${esc(f.patch)}</td>`}<td><b>${esc(f.farmer)}</b></td><td class="rg-num">${inr(f.given)}</td><td class="rg-num">${inr(f.returned)}</td>${hasW ? `<td class="rg-num">${f.writeoff ? inr(f.writeoff) : '—'}</td>` : ''}<td class="rg-num${f.balance > 0 ? ' rg-due' : ''}">${inr(f.balance)}</td><td>${bar(pct(f.given, f.returned))}</td></tr>` +
+          f.acts.map((a) => `<tr class="rg-act" data-of="f${i}"${ff ? '' : ' hidden'}>${pf ? '' : '<td></td>'}<td>${esc(String(a[0]).trim())}</td><td class="rg-num">${inr(a[1])}</td><td class="rg-num">${inr(a[2])}</td>${hasW ? '<td></td>' : ''}<td class="rg-num">${inr(a[1] - a[2])}</td><td>${bar(pct(a[1], a[2]))}</td></tr>`).join('')).join('')}
         <tr class="rg-tot">${pf ? '' : '<td></td>'}<td>Total (${L.length} farmers)</td><td class="rg-num">${inr(T.g)}</td><td class="rg-num">${inr(T.r)}</td>${hasW ? `<td class="rg-num">${inr(T.w)}</td>` : ''}<td class="rg-num">${inr(T.b)}</td><td>${bar(pct(T.g, T.r))}</td></tr></tbody>
       </table></div>
       ${shown.length < L.length ? `<button type="button" class="rg-showall" id="rg-fall">Sabhi ${L.length} farmers dikhao</button>` : ''}`;
@@ -839,6 +846,7 @@ dash.draw('month-chart', (el) => {
     <div class="rg-yhead"><h2 class="rg-h2">FY ${fy}${pf ? ' · ' + esc(pf) : ''}</h2><a href="https://docs.google.com/spreadsheets/d/${SHEET[fy]}/edit" target="_blank" rel="noopener">Sheet kholen ↗</a></div>
     <div class="rg-filter" style="margin-top:14px"><span class="rg-filter-lab">Patch</span>
       <div class="rg-yrow" style="margin:0"><select id="rg-pf"><option value="">Sab patch (${ps.length})</option>${ps.map((o) => o.patch).sort().map((p) => `<option${p === pf ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+      <select id="rg-ff" ${pf ? '' : 'hidden'}><option value="">Sab farmer</option></select>
       <input id="rg-fq" type="search" placeholder="Farmer ka naam khojen…" value="${esc(fq)}"></div></div>
     <section class="rg-kpis">
       <div class="rg-kpi"><div class="rg-kpi-lab">RG given</div><div class="rg-kpi-val">${inr(Y.given)}</div><div class="rg-kpi-sub">${pf ? 'Patch ' + esc(pf) : ps.length + ' patches'}</div></div>
@@ -879,13 +887,16 @@ dash.draw('month-chart', (el) => {
   };
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-rgtab]');
-    if (t) { tab = t.dataset.rgtab; showAll = false; pf = ''; fq = ''; fAll = false; try { localStorage.setItem('rg-tab', tab); } catch (x) {} render(); return; }
+    if (t) { tab = t.dataset.rgtab; showAll = false; pf = ''; fq = ''; fAll = false; ff = ''; try { localStorage.setItem('rg-tab', tab); } catch (x) {} render(); return; }
     const pr = e.target.closest('tr.rg-prow');
     if (pr) { const open = pr.classList.toggle('open'); box.querySelectorAll('tr.rg-act').forEach((r) => { if (r.dataset.of === pr.dataset.p) r.hidden = !open; }); return; }
     if (e.target.id === 'rg-showall') { showAll = !showAll; render(); }
     if (e.target.id === 'rg-fall') { fAll = true; renderF(); }
   });
-  document.addEventListener('change', (e) => { if (e.target.id === 'rg-pf') { pf = e.target.value; showAll = false; fAll = false; render(); } });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'rg-pf') { pf = e.target.value; ff = ''; showAll = false; fAll = false; render(); }
+    if (e.target.id === 'rg-ff') { ff = e.target.value; renderF(); const el = document.getElementById('rg-fsec'); if (ff && el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
   document.addEventListener('input', (e) => { if (e.target.id === 'rg-fq') { fq = e.target.value; renderF(); } });
   dash.onData(() => { for (const k in FC) delete FC[k]; render(); });
   render();
