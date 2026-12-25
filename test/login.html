@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Livelihood login</title>
+<link rel="icon" type="image/png" href="/icons/favicon-32.png"><script src="auth.js"></script><link rel="prefetch" href="./"><link rel="prefetch" href="fast.js"><link rel="prefetch" href="info.js">
+<style>
+:root{color-scheme:light dark;--bg:#f5f8f1;--card:#fff;--ink:#383838;--mut:#5f665c;--line:#cdd6c6;--go:#3f7f22;--on:#fff;--bad:#b3362b}
+@media(prefers-color-scheme:dark){:root{--bg:#141614;--card:#1c201b;--ink:#e8ebe6;--mut:#a3aa9f;--line:#3a4237;--go:#8fd14f;--on:#10180b;--bad:#ef8a7f}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+form{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:14px}
+img{width:56px;height:56px;border-radius:12px}h1{font-size:22px;margin:0}label{display:grid;gap:4px;font-weight:600;font-size:14px}
+input{font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;width:100%}
+button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:var(--go);color:var(--on);cursor:pointer}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}p{margin:0;font-size:14px;color:var(--mut)}#msg{color:var(--bad);min-height:1.5em}
+</style></head><body>
+<form id="f"><img src="/icons/icon-192.png" alt=""><h1>Livelihood</h1>
+<label>Mobile number<input id="m" type="tel" inputmode="numeric" autocomplete="username" maxlength="15" required></label>
+<label>PIN (6 ank)<input id="p" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" required></label>
+<button id="b">Login karein</button><p id="msg" role="alert"></p><p>PIN aapke mobile number ke aakhri 6 ank hain. Login nahi ho raha ho to Rajesh ji (MEL) ko batayein.</p></form>
+<script>
+(function(){var $=function(i){return document.getElementById(i)};
+$('f').addEventListener('submit',function(e){e.preventDefault();$('b').disabled=true;$('msg').textContent='';$('b').textContent='Ruk jaiye…';
+ fetch(AUTH.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({path:'login',data:1,mobile:$('m').value,pin:$('p').value,dev:AUTH.dev()})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+  if(d.token){AUTH.save(d);location.replace(AUTH.root+location.hash);return}
+  $('msg').textContent=d.error==='locked'?'Kai baar galat PIN dala gaya. '+d.minutes+' minute baad koshish karein.':d.error==='wrong'?'Mobile number ya PIN galat hai.'+(d.left?' '+d.left+' koshish baaki.':''):'Abhi login nahi ho paya. Thodi der baad koshish karein.';done()
+ }).catch(function(){$('msg').textContent='Internet ya server ki dikkat hai. Phir koshish karein.';done()})});
+function done(){$('b').disabled=false;$('b').textContent='Login karein';$('p').value='';$('p').focus()}})();
+</script></body></html>

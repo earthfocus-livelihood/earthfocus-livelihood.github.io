@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../auth.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D: patch drone view</title>
+<link rel="stylesheet" href="/map/maplibre/maplibre-gl.css">
+<script src="../fast.js"></script>
+<script src="../lang.js"></script>
+<script src="/map/maplibre/maplibre-gl.js"></script>
+<style>
+:root{--f:system-ui,-apple-system,"Segoe UI",sans-serif;--brand:#1b6b4a}
+html,body{margin:0;height:100%;font:14px/1.45 var(--f);color:#2b2b2b;background:#1d211c}
+#map{position:absolute;inset:0}
+.bar{position:absolute;top:10px;left:10px;z-index:5;background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:10px 12px;max-width:330px}
+.bar h1{font-size:15px;margin:0 0 2px}.bar .sub{font-size:12px;color:#666;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.btn{font:inherit;font-size:13px;border:1px solid #cfd8d2;background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;color:#2b2b2b;text-decoration:none}
+.btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.row label{font-size:13px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.lg{font-size:12px;color:#444;margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 10px}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.note{font-size:12px;color:#666}
+#drw{position:absolute;top:10px;right:10px;bottom:10px;width:340px;z-index:6;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.3);overflow:auto;padding:14px 16px}
+#drw[hidden]{display:none}#drw .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:18px;cursor:pointer;color:#777}
+#drw h2{font-size:16px;margin:0 26px 2px 0}#drw h3{font-size:14px;margin:14px 0 4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px;margin-top:8px}.kv span{color:#666}.kv b{text-align:right}
+table.mt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}table.mt td,table.mt th{padding:4px 6px;border-bottom:1px solid #eee;text-align:right}table.mt td:first-child,table.mt th:first-child{text-align:left}table.mt tr.sub td{border-top:2px solid #ddd}
+.chip{display:inline-block;font-size:11.5px;background:#eef5f0;color:var(--brand);border-radius:999px;padding:1px 8px;margin:2px 4px 0 0}.chip.bad{background:#fdecea;color:#b3362b}
+.hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.65);color:#fff;font-size:12.5px;padding:6px 12px;border-radius:999px;pointer-events:none}
+@media (max-width:700px){.bar{max-width:none;right:10px}#drw{top:auto;left:0;right:0;bottom:0;width:auto;max-height:60%;border-radius:14px 14px 0 0}.hint{display:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="bar">
+  <h1 id="ttl">3D</h1>
+  <div class="sub" id="sub"></div>
+  <div class="row">
+    <button class="btn" id="b3d" aria-pressed="true"></button>
+    <button class="btn" id="brot"></button>
+    <button class="btn" id="bhome"></button>
+    <a class="btn" id="ball" href="3d.html?p=ALL"></a>
+    <a class="btn" id="bback" href="./"></a>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="cPl" checked> <span id="lPl"></span></label>
+    <label><input type="checkbox" id="cFe" checked> <span id="lFe"></span></label>
+    <label><input type="checkbox" id="cWb" checked> <span id="lWb"></span></label>
+    <label><input type="checkbox" id="cFa" checked> <span id="lFa"></span></label>
+  </div>
+  <div class="lg" id="lg"></div>
+  <div class="row" id="pickrow" hidden><select id="pick" class="btn" style="max-width:100%"></select></div>
+  <div class="note" id="nt" style="margin-top:6px"></div>
+</div>
+<aside id="drw" hidden><button class="x" id="drwx" type="button" aria-label="close">✕</button><div id="drwb"></div></aside>
+<div class="hint" id="hint"></div>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const T=window.T||((h,e)=>h);
+const LG=window.LANG||"hl";
+const inr=v=>Math.round(v||0).toLocaleString("en-IN");
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IB=k=>`<button type="button" class="efi" data-i="${k}" data-notr aria-label="info">i</button>`;
+const code=(new URLSearchParams(location.search).get("p")||"ALL").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const API="https://script.google.com/macros/s/AKfycbw_VGrkTUQ1nfjJMBo3VA7gM-xwd39XF5Y4JMSmsB57KRkAmPzlAH5hTSBU8a0y69fu/exec";
+const PT={M:{h:"Aam",e:"Mango",c:"#ffa726"},B:{h:"Baans",e:"Bamboo",c:"#43a047"},N:{h:"Desi ped",e:"Native",c:"#9c6ade"},R:{h:"Moringa",e:"Moringa",c:"#26a69a"}};
+const ST={A:T("Zinda","Alive"),D:T("Mara / sukha","Dead"),P:T("Lagaya (ginti)","Planted (count)")};
+
+/* ---- UI text ---- */
+$("ttl").innerHTML=esc(code)+" · "+T("3D drone view","3D drone view")+IB("mp_3d");
+$("b3d").textContent="🧊 3D";$("brot").textContent=T("⟳ Ghumayein","⟳ Rotate");$("bhome").textContent=T("⌂ Poora patch","⌂ Whole patch");$("bback").textContent=T("← Map","← Map");$("ball").textContent="🗺 "+T("Sabhi patch","All patches");if(code==="ALL")$("ball").hidden=true;
+$("lPl").textContent=T("Paudhe","Plants");$("lFe").textContent=T("Fencing","Fencing");$("lWb").textContent=T("Talab","Pond");$("lFa").textContent=T("Kisan plot","Farm plots");
+$("hint").textContent=T("Ctrl + mouse kheench kar ya do ungli se ghumayein / jhukayein · kisi cheez par click karein","Ctrl + drag (or two fingers) to rotate / tilt · click anything for details");
+$("lg").innerHTML=Object.entries(PT).map(([k,t])=>`<span><i style="background:${{M:"#2e7d32",B:"#8bc34a",N:"#8fa33a",R:"#26a69a"}[k]}"></i>${T(t.h,t.e)}</span>`).join("")+`<span><i style="background:#8d6e63"></i>${T("Mara (sukha)","Dead (dry)")}</span><span><i style="background:#1e88e5"></i>${T("Talab","Pond")}</span><span><i style="background:#eceff1;border:1px solid #999"></i>${T("Fencing / khamba","Fence / pole")}</span><span><i style="background:#546e7a"></i>${T("Gate","Gate")}</span>`;
+
+/* ---- geometry helpers (metre me) ---- */
+const R=6378137,rad=Math.PI/180;
+const off=(lng,lat,dx,dy)=>[lng+dx/(R*Math.cos(lat*rad))/rad,lat+dy/R/rad];
+const circ=(lng,lat,r,n=8)=>{const a=[];for(let i=0;i<=n;i++){const t=i/n*2*Math.PI;a.push(off(lng,lat,r*Math.cos(t),r*Math.sin(t)))}return [a]};
+const dist=(a,b)=>{const x=(b[0]-a[0])*rad*Math.cos((a[1]+b[1])/2*rad)*R,y=(b[1]-a[1])*rad*R;return Math.hypot(x,y)};
+const ringArea=r=>{let a=0;for(let i=0;i<r.length;i++){const [x1,y1]=r[i],[x2,y2]=r[(i+1)%r.length];a+=(x2-x1)*rad*(2+Math.sin(y1*rad)+Math.sin(y2*rad))}return Math.abs(a*R*R/2)};
+const ringLen=r=>{let s=0;for(let i=0;i<r.length-1;i++)s+=dist(r[i],r[i+1]);return s};
+function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+const inGeom=(x,y,g)=>g.some(poly=>inRing(x,y,poly[0])&&!poly.slice(1).some(h=>inRing(x,y,h)));
+// ped ka aakaar (paudha chhota hota hai; dikhne ke liye thoda bada banaya, asli oonchai nahi)
+const SHAPE={M:{tr:.13,th:.9,cr:.75,cb:.7,ch:2.1},B:{tr:.0,th:0,cr:.38,cb:0,ch:3.0},N:{tr:.13,th:1.2,cr:.6,cb:1,ch:2.7}};
+
+
+/* ---- paudhon ki tasveer (canvas se bani, khadi rehti hai camera ki taraf) ---- */
+const PXM=48; // 1 metre = 48 px tasveer me
+function cv(w,h,f){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");f(g,w,h);return g.getImageData(0,0,w,h)}
+const rnd=(()=>{let s=7;return()=>{s=(s*16807)%2147483647;return s/2147483647}})();
+function shadow(g,w,h,rx){g.fillStyle="rgba(0,0,0,.28)";g.beginPath();g.ellipse(w/2,h-5,rx,rx*.28,0,0,7);g.fill()}
+function leafBlob(g,x,y,r,cols){for(let i=0;i<26;i++){const a=rnd()*6.283,d=Math.sqrt(rnd())*r;g.fillStyle=cols[(rnd()*cols.length)|0];g.beginPath();g.ellipse(x+Math.cos(a)*d,y+Math.sin(a)*d*.8,r*.32,r*.2,rnd()*3,0,7);g.fill()}}
+const IMG={
+  mango:cv(110,104,(g,w,h)=>{shadow(g,w,h,30);g.strokeStyle="#6b4a2b";g.lineWidth=5;g.beginPath();g.moveTo(w/2,h-6);g.lineTo(w/2,h-44);g.stroke();
+    g.lineWidth=3;g.beginPath();g.moveTo(w/2,h-38);g.lineTo(w/2-14,h-56);g.moveTo(w/2,h-42);g.lineTo(w/2+13,h-60);g.stroke();
+    leafBlob(g,w/2,h-64,30,["#1f5e2a","#2e7d32","#245f2c","#3b8f3e","#18491f"]);leafBlob(g,w/2-14,h-58,16,["#2e7d32","#3d9140"]);leafBlob(g,w/2+15,h-60,16,["#1f5e2a","#2e7d32"])}),
+  bamboo:cv(110,170,(g,w,h)=>{shadow(g,w,h,26);for(let i=0;i<9;i++){const bx=w/2+(i-4)*3.2,tx=w/2+(i-4)*9+(rnd()-.5)*8,ty=10+rnd()*30;g.strokeStyle=i%2?"#7cb342":"#689f38";g.lineWidth=2.6;g.beginPath();g.moveTo(bx,h-6);g.quadraticCurveTo(bx,(h+ty)/2,tx,ty);g.stroke();
+      for(let k=0;k<7;k++){const t=.25+k*.11,x=bx+(tx-bx)*t*t,y=h-6+(ty-h+6)*t,dir=k%2?1:-1;g.strokeStyle=["#8bc34a","#9ccc65","#7cb342"][k%3];g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+dir*8,y-4,x+dir*15,y+3);g.stroke()}}}),
+  native:cv(100,120,(g,w,h)=>{shadow(g,w,h,24);g.strokeStyle="#5d4037";g.lineWidth=4;g.beginPath();g.moveTo(w/2,h-6);g.lineTo(w/2+2,h-60);g.stroke();
+    leafBlob(g,w/2,h-78,22,["#7a8f2a","#8fa33a","#66791f","#a0b048"]);leafBlob(g,w/2-10,h-60,13,["#7a8f2a","#8fa33a"]);leafBlob(g,w/2+11,h-64,12,["#66791f","#8fa33a"])}),
+  moringa:cv(90,140,(g,w,h)=>{shadow(g,w,h,16);g.strokeStyle="#9e8b74";g.lineWidth=3;g.beginPath();g.moveTo(w/2,h-6);g.lineTo(w/2+1,h-96);g.stroke();
+    g.lineWidth=1.6;for(let i=0;i<7;i++){const y=h-60-i*8,dir=i%2?1:-1,L=16+rnd()*10;g.strokeStyle="#8d7b66";g.beginPath();g.moveTo(w/2,y);g.quadraticCurveTo(w/2+dir*L*.6,y-10,w/2+dir*L,y+4);g.stroke();
+      for(let k=0;k<9;k++){const t=k/8,x=w/2+dir*L*t,yy=y-10*Math.sin(t*3)+t*8;g.fillStyle=["#9ccc65","#aed581","#7cb342","#c5e1a5"][(k+i)%4];g.beginPath();g.ellipse(x,yy+3,2.6,1.6,0,0,7);g.fill();g.beginPath();g.ellipse(x,yy-3,2.6,1.6,0,0,7);g.fill()}}
+    leafBlob(g,w/2,h-104,12,["#9ccc65","#aed581","#8bc34a"])}),
+  dead:cv(80,60,(g,w,h)=>{shadow(g,w,h,14);g.strokeStyle="#8d6e63";g.lineWidth=3;g.beginPath();g.moveTo(w/2,h-5);g.lineTo(w/2,h-38);g.moveTo(w/2,h-24);g.lineTo(w/2-10,h-36);g.moveTo(w/2,h-30);g.lineTo(w/2+9,h-42);g.stroke();
+    g.fillStyle="#e53935";g.beginPath();g.arc(w/2,h-5,4,0,7);g.fill()})};
+const ICON={M:"mango",B:"bamboo",N:"native",R:"moringa"};
+/* ---- kharcha (patch sheet) ---- */
+const num=v=>{const n=Number(String(v==null?"":v).replace(/[₹,\s]/g,""));return isFinite(n)?n:0};
+const normId=v=>String(v||"").trim().toUpperCase().replace(/\s+/g,"").replace(/^([A-Z]+)_?0*(\d+)$/,"$1_$2");
+const EG={fence:{h:"Fencing / suraksha",e:"Fencing / protection",ic:"🚧",re:/jali|chain|fenc|pole|gate|barb|wire|trench/i,cat:/protection/i},
+  water:{h:"Paani (talab, borewell)",e:"Water (pond, borewell)",ic:"💧",re:/pond|talab|bore|well|water|pipe|drip|sprinkl|tank|motor|solar/i,cat:/water/i},
+  plant:{h:"Paudharopan",e:"Plantation",ic:"🌱",re:/pit|compost|sapling|plant|pest|manure|dap|vermi|husk|spray|fertili/i,cat:/plantation|sapling/i},
+  other:{h:"Baaki kharcha",e:"Other",ic:"📦"}};
+function expGroup(cat,item){for(const k of ["fence","water"])if(EG[k].re.test(item))return k;for(const k of ["fence","water","plant"])if(EG[k].cat.test(cat))return k;if(EG.plant.re.test(item))return "plant";return "other"}
+function psExp(d){const t=(d.tabs||[]).find(t=>/^expenses$/i.test(String(t.name||"").trim()));if(!t)return [];const Rr=(t.rows||[]).map(r=>(r||[]).map(v=>v==null?"":String(v).trim()));
+  const hi=Rr.findIndex(r=>r.some(c=>/^Expense Category$/i.test(c))&&r.some(c=>/^Item$/i.test(c)));if(hi<0)return [];const h=Rr[hi],ix=re=>h.findIndex(c=>re.test(c));
+  const cY=ix(/^Year$/i),cC=ix(/^Expense Category$/i),cI=ix(/^Item$/i),cA=ix(/Total Amount/i);const out=[];
+  for(let i=hi+1;i<Rr.length;i++){const r=Rr[i];if(!r[cI]&&!r[cC])continue;const a=num(r[cA]);if(!a)continue;out.push({fy:r[cY]||"",cat:r[cC]||"",i:r[cI]||"",a})}return out}
+function psBexp(d){const t=(d.tabs||[]).find(t=>/^(beneficiary expenses|landholder[- ]wise expenses|beneficiary[- ]wise expenses)$/i.test(String(t.name||"").trim()));if(!t)return {};const Rr=(t.rows||[]).map(r=>(r||[]).map(v=>v==null?"":String(v).trim()));const out={};
+  Rr.forEach(r=>{if(/^[A-Z]{2,4}_\d+/i.test(r[1])&&!r[0]&&num(r[2])){const k=normId(r[1]);(out[k]=out[k]||{tot:0,it:[]}).tot=num(r[2])}
+    if(/^[A-Z]{2,4}_\d+/i.test(r[0])&&r[3]&&num(r[5])){const k=normId(r[0]);(out[k]=out[k]||{tot:0,it:[]}).it.push({cat:r[2],i:r[3],a:num(r[5])})}});return out}
+let PSP=null;
+const tabRows=(d,re)=>{const t=(d.tabs||[]).find(t=>re.test(String(t.name||"").trim()));return t?(t.rows||[]).map(r=>(r||[]).map(v=>v==null?"":String(v).trim())):null};
+const isId=v=>/^[A-Z]{2,4}_\d+/i.test(v||"");
+/* Plantation tab: har prakar (baans/aam/desi/moringa) ki table, kisan-wise. Sabse nayi survey wale column. */
+function psPlant(d){const Rr=tabRows(d,/^plantations?( details)?$/i);const out={};if(!Rr)return out;let sp=null,cols=null;
+  Rr.forEach(r=>{const c0=r[0]||"",c1=r[1]||"";
+    if(!isId(c0)&&!/^eff unique id$/i.test(c0)){if(/bamboo/i.test(c0))sp="B";else if(/horti|mango/i.test(c0))sp="M";else if(/native/i.test(c0))sp="N";else if(/moringa|munga|drumstick/i.test(c0))sp="R";else if(/^total/i.test(c0))cols=null;return}
+    if(/^eff unique id$/i.test(c0)){const tot=[],cur=[],dead=[],rep=[];r.forEach((h,i)=>{if(/^total (number of )?saplings/i.test(h))tot.push(i);else if(/^current number/i.test(h))cur.push(i);else if(/^dead saplings/i.test(h))dead.push(i);else if(/replaced/i.test(h))rep.push(i)});cols=sp&&tot.length&&cur.length?{tot,cur,dead,rep}:null;return}
+    if(!cols||!sp||!isId(c0)||!/^\d{4}$/.test(c1))return;
+    let b=-1;for(let j=cols.cur.length-1;j>=0;j--){if(r[cols.cur[j]]!==""){b=j;break}}if(b<0)return;
+    const at=(a,j)=>a[j]!=null?num(r[a[j]]):0,tot=at(cols.tot,Math.min(b,cols.tot.length-1)),cur=at(cols.cur,b),de=at(cols.dead,Math.min(b,cols.dead.length-1)),rp=at(cols.rep,Math.min(b,cols.rep.length-1));
+    const k=normId(c0),o=(out[k]=out[k]||{}),q=(o[sp]=o[sp]||{P:0,A:0,D:0,X:0});q.P+=tot;q.A+=cur;q.D+=de;q.X+=rp});return out}
+/* Total Income tab: kisan-wise aay */
+function psInc(d){const Rr=tabRows(d,/^total income$/i);const out={};if(!Rr)return out;const hi=Rr.findIndex(r=>r.some(c=>/^eff unique id$/i.test(c))&&r.some(c=>/total income/i.test(c)));if(hi<0)return out;
+  const h=Rr[hi],ci=h.findIndex(c=>/^eff unique id$/i.test(c)),cols=[];for(let i=ci+1;i<h.length&&h[i];i++)cols.push(i);
+  for(let i=hi+1;i<Rr.length;i++){const r=Rr[i];if(!isId(r[ci]))break;out[normId(r[ci])]=cols.map(j=>({h:h[j].replace(/\s*\(INR\)\s*/i,""),a:num(r[j])}))}return out}
+/* Beneficiary Details: labharthi ginti */
+function psBen(d){const Rr=tabRows(d,/^beneficiary details$/i);const out={};if(!Rr)return out;const hi=Rr.findIndex(r=>r.some(c=>/^eff unique id$/i.test(c))&&r.some(c=>/number of benefici/i.test(c)));if(hi<0)return out;
+  const ci=Rr[hi].findIndex(c=>/^eff unique id$/i.test(c)),cn=Rr[hi].findIndex(c=>/number of benefici/i.test(c));for(let i=hi+1;i<Rr.length;i++){const r=Rr[i];if(isId(r[ci])&&r[cn]!=="")out[normId(r[ci])]=num(r[cn])}return out}
+function ps(){if(!PSP)PSP=(window.FAST?FAST.get("ps/"+code,{maxAge:600000}):fetch(API+"?api=1&path="+encodeURIComponent("ps/"+code)).then(r=>r.json())).then(d=>d&&!d.error?{exp:psExp(d),bexp:psBexp(d),pl:psPlant(d),inc:psInc(d),ben:psBen(d)}:null).catch(()=>null);return PSP}
+const expTable=(rows,fy)=>rows.length?`<table class="mt"><tr><th>${T("Cheez","Item")}</th>${fy?"<th>FY</th>":""}<th>₹</th></tr>${rows.map(r=>`<tr><td>${esc(r.i)}</td>${fy?`<td>${esc(r.fy)}</td>`:""}<td>${inr(r.a)}</td></tr>`).join("")}<tr class="sub"><td><b>${T("Kul","Total")}</b></td>${fy?"<td></td>":""}<td><b>₹${inr(rows.reduce((s,r)=>s+r.a,0))}</b></td></tr></table>`:`<div class="note">${T("Is prakar ka kharcha sheet me nahi mila","No expense of this kind found in the sheet")}</div>`;
+async function expPatch(g){const P=await ps();if(!P)return `<div class="note">${T("Kharcha patch sheet se nahi aa paya","Expenses could not be loaded from the patch sheet")}</div>`;return expTable(P.exp.filter(r=>expGroup(r.cat,r.i)===g),true)}
+async function expFarm(uid,g){const P=await ps();if(!P)return "";const b=P.bexp[normId(uid)];if(!b)return `<div class="note">${T("Is kisan ka kharcha sheet me nahi mila","No expense found for this farmer in the sheet")}</div>`;
+  const rows=b.it.filter(x=>!g||expGroup(x.cat,x.i)===g);return (g?"":`<div class="note">${T("Kul kharcha (shuru se ab tak)","Total expense (till date)")}: <b>₹${inr(b.tot)}</b></div>`)+expTable(rows,false)}
+const fill=(id,p)=>p.then(h=>{const b=$(id);if(b)b.innerHTML=h});
+
+/* ---- side panel ---- */
+function openSide(h){$("drwb").innerHTML=h;$("drw").hidden=false}
+$("drwx").addEventListener("click",()=>{$("drw").hidden=true;hl(null)});
+
+let D=null,map=null,FEN=null;const MK={wb:[],gt:[],fa:[]};
+function farmOf(p){const fr=D.f[p[4]]||["",""];let fm=fr[1]?D.farms.find(f=>normId(f.id)===normId(fr[1])):null;if(!fm)fm=D.farms.find(f=>inGeom(p[2],p[3],f.g));return {name:fr[0],uid:fr[1],fm}}
+function counts(filter){const o={};D.pts.forEach(p=>{if(!filter(p))return;const r=o[p[0]]=o[p[0]]||{A:0,D:0,P:0};r[p[1]]++});return o}
+const cTable=o=>`<table class="mt"><tr><th></th><th>${T("Zinda","Alive")}</th><th>${T("Mare","Dead")}</th><th>%</th></tr>${Object.keys(PT).filter(k=>o[k]).map(k=>{const r=o[k],t=r.A+r.D;return `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${PT[k].c}"></i> ${T(PT[k].h,PT[k].e)}</td><td>${inr(r.A)}</td><td>${inr(r.D)}</td><td>${t?Math.round(r.A/t*100)+"%":"—"}</td></tr>`}).join("")}</table>`;
+
+const pct=(a,t)=>t?Math.round(a/t*100)+"%":"—";
+const LGC={M:"#2e7d32",B:"#8bc34a",N:"#8fa33a",R:"#26a69a"};const spDot=k=>`<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${LGC[k]}"></i> `;
+const ofFarm=uid=>x=>normId((D.f[x[4]]||[])[1])===normId(uid);
+/* ek prakar ki ginti: drone + sheet (lagaye, zinda, mare, survival) */
+function spRows(k,uid,ixFilter){const dr=counts(x=>x[0]===k&&ixFilter(x))[k]||{A:0,D:0};
+  return ps().then(P=>{let sh=null;if(P){const ids=uid?[normId(uid)]:Object.keys(P.pl);ids.forEach(id=>{const q=(P.pl[id]||{})[k];if(q){sh=sh||{P:0,A:0,D:0,X:0};sh.P+=q.P;sh.A+=q.A;sh.D+=q.D;sh.X+=q.X}})}
+   const row=(lbl,P_,A,Dd,note)=>`<tr><td>${lbl}${note||""}</td><td>${P_==null?"—":inr(P_)}</td><td>${inr(A)}</td><td>${inr(Dd)}</td><td><b>${pct(A,P_==null?A+Dd:P_)}</b></td></tr>`;
+   return `<table class="mt"><tr><th></th><th>${T("Lagaye","Planted")}</th><th>${T("Zinda","Alive")}</th><th>${T("Mare","Dead")}</th><th>${T("Survival","Survival")}</th></tr>`+
+    (sh?row(T("Sheet","Sheet"),sh.P,sh.A,sh.D,sh.X?`<div class="note">${T("Badle gaye","Replaced")}: ${inr(sh.X)}</div>`:""):`<tr><td>${T("Sheet","Sheet")}</td><td colspan="4" class="note">${P?T("Sheet me nahi","Not in sheet"):T("Sheet nahi aayi","Sheet not loaded")}</td></tr>`)+
+    (dr.A+dr.D?row(T("Drone","Drone")+` <span class="note">${esc(D.date)}</span>`,dr.A+dr.D,dr.A,dr.D,""):`<tr><td>${T("Drone","Drone")}</td><td colspan="4" class="note">${T("Drone ne nahi gine","Not counted by drone")}</td></tr>`)+`</table>`})}
+function openPlant(i){const p=D.pts[i],k=p[0],t=PT[k],f=farmOf(p);const fid=f.uid||(f.fm&&f.fm.id)||"";
+  openSide(`<h2>${p[1]==="D"?"🥀":"🌳"} ${T(t.h,t.e)} · ${ST[p[1]]}</h2><span class="chip">${T("Drone survey","Drone survey")}: ${esc(D.date)}</span>
+   <div class="kv"><span>${T("Kisan","Farmer")}</span><b data-notr>${esc(f.name||(f.fm&&f.fm.n)||"—")}${fid?" · "+esc(fid):""}</b><span>${T("Jagah","Location")}</span><b>${p[3].toFixed(6)}, ${p[2].toFixed(6)}</b></div>
+   <h3>${spDot(k)}${T("Is kisan ke","This farmer's")} ${T(t.h,t.e)}</h3><div id="sx1" class="note">…</div>
+   <h3>${spDot(k)}${T("Poore patch ke","Whole patch")} ${T(t.h,t.e)}</h3><div id="sx2" class="note">…</div>
+   <p class="note">${T("Sheet = patch sheet ka Plantation tab (sabse nayi survey). Drone = Datasee ki ginti; drone sirf dikhne wale paudhe ginta hai.","Sheet = Plantation tab of the patch sheet (latest survey). Drone = Datasee count; the drone counts only plants it can see.")}</p>`);
+  if(fid)fill("sx1",spRows(k,fid,f.uid?ofFarm(f.uid):(x=>inGeom(x[2],x[3],f.fm.g))));else $("sx1").textContent="—";
+  fill("sx2",spRows(k,"",()=>true))}
+function openPond(i){const r=D.wb[i],m2=ringArea(r);
+  openSide(`<h2>💧 ${T("Talab / paani","Pond / water")}</h2><span class="chip">${T("Drone survey","Drone survey")}: ${esc(D.date)}</span>
+   <div class="kv"><span>${T("Paani ka area","Water area")}${IB("mp_pond")}</span><b>${inr(m2)} m² · ${(m2/4046.86).toFixed(2)} ${T("acre","acres")}</b><span>${T("Ghera","Perimeter")}</span><b>${inr(ringLen(r))} m</b></div>
+   <h3>💧 ${T("Paani par kharcha (patch)","Water expenses (patch)")}${IB("mp_water")}</h3><div id="sx1" class="note">…</div>`);fill("sx1",expPatch("water"))}
+function openFence(){const len=FEN.len,poles=FEN.poles.length;
+  openSide(`<h2>🚧 ${T("Fencing","Fencing")} · ${code}</h2>${FEN.kml?`<span class="chip">${T("Patch KML ki seema par (fencing isi ke saath)","On the patch KML boundary (fence along it)")}</span>`:FEN.traced||FEN.chk?`<span class="chip">${FEN.traced?T("Drone photo se kheenchi","Traced from drone photo"):T("Drone photo me khambe seema par hi dikhe","Poles seen on the boundary in the drone photo")}</span>`:`<span class="chip bad">${T("Andaaz: patch ki seema par","Estimate: on the patch boundary")}</span>`}
+   <div class="kv"><span>${T("Lambai","Length")}${IB("mp_fence")}</span><b>${inr(len)} m</b><span>${T("Khambe (har 3 m, andaaz)","Poles (every 3 m, estimate)")}</span><b>${inr(poles)}</b>${FEN.n>1?`<span>${T("Alag hisse","Separate blocks")}</span><b>${FEN.n}</b>`:""}<span>${T("Andar ka area","Area inside")}</span><b>${(FEN.area/4046.86).toFixed(2)} ${T("acre","acres")}</b></div>
+   <h3>🚧 ${T("Fencing / suraksha ka kharcha","Fencing / protection expenses")}</h3><div id="sx1" class="note">…</div><div id="sx2" class="note"></div>
+   ${FEN.kml||FEN.traced||FEN.chk?"":`<p class="note">${T("Asli fencing line abhi kheenchi nahi gayi, isliye seema ki lakeer par dikhayi hai. Map ke \"✏ Fencing\" tool se kheenchne par yahan wahi dikhegi.","The real fence line is not traced yet, so it is shown on the boundary. Once traced with the map's \"✏ Fencing\" tool, that line will show here.")}</p>`}`);
+  const p=expPatch("fence");fill("sx1",p);ps().then(P=>{if(!P)return;const t=P.exp.filter(r=>expGroup(r.cat,r.i)==="fence").reduce((s,r)=>s+r.a,0);if(t&&$("sx2"))$("sx2").innerHTML=`<b>₹${inr(t/len)}</b> ${T("prati metre (lagbhag)","per metre (approx.)")}${poles?` · <b>₹${inr(t/poles)}</b> ${T("prati khamba (sab milakar)","per pole (all-in)")}`:""}`})}
+function openGate(gi){openSide(`<h2>🚪 ${T("Gate","Gate")} · ${code}</h2><span class="chip">${T("Drone photo me dekha","Seen in the drone photo")}</span>
+   <div class="kv"><span>${T("Jagah","Location")}</span><b>${D.gates[gi][1].toFixed(6)}, ${D.gates[gi][0].toFixed(6)}</b></div>
+   <h3>🚪 ${T("Gate ka kharcha","Gate expenses")}</h3><div id="sx1" class="note">…</div><h3>🚧 ${T("Poori fencing","Whole fencing")}</h3><div id="sx2" class="note">…</div>`);
+  fill("sx1",ps().then(P=>P?expTable(P.exp.filter(r=>/gate/i.test(r.i)),true):""));fill("sx2",expPatch("fence"))}
+function openFarm(i){const f=D.farms[i];const mine=p=>{const fr=D.f[p[4]]||[];return fr[1]?normId(fr[1])===normId(f.id):inGeom(p[2],p[3],f.g)};const dr=counts(mine);
+  openSide(`<h2>🧑‍🌾 <span data-notr>${esc(f.n)}</span></h2><span class="chip">${esc(f.id||"")}</span>
+   <div class="kv"><span>${T("Area (map par napa)","Area (measured on map)")}</span><b>${(+f.a||0).toFixed(2)} ${T("acre","acres")}</b><span>${T("Labharthi (parivar)","Beneficiaries (family)")}</span><b id="fben">…</b><span>${T("Kul aay","Total income")}</span><b id="finc">…</b><span>${T("Kul kharcha","Total expense")}</span><b id="fexp">…</b></div>
+   <h3>🌱 ${T("Paudhe (prakar ke hisaab se)","Plants by type")}</h3><div id="sx1" class="note">…</div>
+   <h3>₹ ${T("Aay","Income")}</h3><div id="sx2" class="note">…</div>
+   <h3>₹ ${T("Kharcha","Expenses")}${IB("mp_farm")}</h3><div id="sx3" class="note">…</div>`);
+  ps().then(P=>{const id=normId(f.id);const set=(k,v)=>{const e=$(k);if(e)e.innerHTML=v};
+    if(!P){["fben","finc","fexp"].forEach(k=>set(k,"—"));set("sx1",cTable(dr));set("sx2","");set("sx3",`<div class="note">${T("Sheet nahi aayi","Sheet not loaded")}</div>`);return}
+    set("fben",P.ben[id]!=null?inr(P.ben[id]):"—");
+    const inc=P.inc[id]||[],ti=inc.find(x=>/^total income$/i.test(x.h));set("finc",ti?"₹"+inr(ti.a):"—");
+    const b=P.bexp[id];set("fexp",b?"₹"+inr(b.tot||b.it.reduce((s,x)=>s+x.a,0)):"—");
+    const pl=P.pl[id]||{},ks=Object.keys(PT).filter(k=>pl[k]||dr[k]);
+    set("sx1",ks.length?`<table class="mt"><tr><th></th><th>${T("Lagaye","Planted")}</th><th>${T("Zinda","Alive")}</th><th>${T("Mare","Dead")}</th><th>${T("Survival","Survival")}</th></tr>`+ks.map(k=>{const q=pl[k],r=dr[k];
+      return `<tr><td>${spDot(k)}${T(PT[k].h,PT[k].e)}</td>${q?`<td>${inr(q.P)}</td><td>${inr(q.A)}</td><td>${inr(q.D)}</td><td><b>${pct(q.A,q.P)}</b></td>`:`<td colspan="4" class="note">${T("Sheet me nahi","Not in sheet")}</td>`}</tr>`+
+       (r?`<tr><td class="note" style="padding-left:20px">${T("Drone","Drone")}</td><td class="note">${inr(r.A+r.D)}</td><td class="note">${inr(r.A)}</td><td class="note">${inr(r.D)}</td><td class="note">${pct(r.A,r.A+r.D)}</td></tr>`:"")}).join("")+`</table><div class="note">${T("Upar: patch sheet (Plantation tab, nayi survey). Neeche halke me: drone ki ginti","Top: patch sheet (Plantation tab, latest survey). Lighter row: drone count")} (${esc(D.date)}).</div>`:`<div class="note">—</div>`);
+    set("sx2",inc.length?`<table class="mt">${inc.filter(x=>x.a).map(x=>`<tr${/^total/i.test(x.h)?' class="sub"':""}><td>${esc(x.h)}</td><td>${/^total/i.test(x.h)?"<b>₹"+inr(x.a)+"</b>":"₹"+inr(x.a)}</td></tr>`).join("")||`<tr><td class="note">${T("Abhi koi aay nahi","No income yet")}</td><td></td></tr>`}</table><div class="note">${T("Patch sheet ka Total Income tab","Total Income tab of the patch sheet")}</div>`:`<div class="note">${T("Is kisan ki aay sheet me nahi mili","No income found for this farmer in the sheet")}</div>`);
+    if(!b){set("sx3",`<div class="note">${T("Is kisan ka kharcha sheet me nahi mila","No expense found for this farmer in the sheet")}</div>`);return}
+    const g={};b.it.forEach(x=>{const k=expGroup(x.cat,x.i);g[k]=(g[k]||0)+x.a});
+    set("sx3",`<table class="mt">${["fence","water","plant","other"].filter(k=>g[k]).map(k=>`<tr><td>${EG[k].ic} ${T(EG[k].h,EG[k].e)}</td><td>₹${inr(g[k])}</td></tr>`).join("")}<tr class="sub"><td><b>${T("Kul","Total")}</b></td><td><b>₹${inr(b.tot||b.it.reduce((s,x)=>s+x.a,0))}</b></td></tr></table><details style="margin-top:6px"><summary class="note" style="cursor:pointer">${T("Sabhi cheezein dekhein","See all items")} (${b.it.length})</summary>${expTable(b.it,false)}</details>`)})}
+
+function addOthers(A,skip,onPick){const C=Object.keys(A).filter(c=>c!==skip);
+  const PA={type:"FeatureCollection",features:C.map(c=>({type:"Feature",properties:{c},geometry:{type:"MultiPolygon",coordinates:A[c].r.map(r=>[r])}}))};
+  const before=map.getLayer("drone")?"drone":undefined;
+  map.addSource("op",{type:"geojson",data:PA});
+  map.addLayer({id:"op-fill",type:"fill",source:"op",paint:{"fill-color":"#ff3b30","fill-opacity":["interpolate",["linear"],["zoom"],12,.35,15,.02]}},before);
+  map.addLayer({id:"op-line",type:"line",source:"op",paint:{"line-color":"#ff3b30","line-width":1.6}},before);
+  C.forEach(c=>Promise.all([loadImg("/map/3d/"+c+".s.jpg"),loadImg("/map/3d/"+c+".m.png")]).then(([im,mk])=>{const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;const g=cv.getContext("2d");g.drawImage(mk,0,0,cv.width,cv.height);g.globalCompositeOperation="source-in";g.drawImage(im,0,0);
+    return new Promise(ok=>cv.toBlob(ok,"image/png")).then(bl=>{map.addSource("d_"+c,{type:"image",url:URL.createObjectURL(bl),coordinates:A[c].img});map.addLayer({id:"d_"+c,type:"raster",source:"d_"+c,paint:{"raster-fade-duration":0}},"op-fill")})}).catch(()=>{}));
+  (skip?C.concat([skip]):C).forEach(c=>{const b=A[c].b,el=document.createElement("button");el.type="button";el.textContent=c;el.setAttribute("data-notr","");el.title=(A[c].n||c)+" · "+T("click karein","click");
+    el.style.cssText="font:700 12px system-ui;color:#fff;background:#b3261e;border:2px solid #fff;border-radius:999px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer";el.addEventListener("click",ev=>{ev.stopPropagation();onPick(c)});
+    if(c===skip){el.style.background="#1b6b4a";el.classList.add("selfpatch")}
+    new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([(b[0]+b[2])/2,b[3]]).addTo(map)});
+  map.on("click","op-fill",e=>{const f=e.features&&e.features[0];if(f)onPick(f.properties.c)});map.on("mouseenter","op-fill",()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave","op-fill",()=>map.getCanvas().style.cursor="");
+  $("pickrow").hidden=false;const all=Object.keys(A).sort();$("pick").innerHTML=`<option value="">${T("Doosra patch chunein…","Choose another patch…")}</option>`+all.map(c=>`<option value="${esc(c)}"${c===skip?" selected":""}>${esc(c)}${A[c].n?" · "+esc(A[c].n):""}</option>`).join("");
+  $("pick").onchange=e=>{if(e.target.value)onPick(e.target.value)};
+  let x0=180,y0=90,x1=-180,y1=-90;all.forEach(c=>{const b=A[c].b;x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])});return [[x0,y0],[x1,y1]]}
+/* ---- sabhi patch ek saath (halki photo; patch chunne par uska poora 3D) ---- */
+function buildAll(){
+  $("cPl").closest(".row").style.display="none";$("lg").style.display="none";$("pickrow").hidden=false;
+  $("ttl").innerHTML=T("Sabhi patch · 3D","All patches · 3D")+IB("mp_3d");$("bhome").textContent=T("⌂ Sab dikhayein","⌂ Show all");
+  $("nt").textContent=T("Patch ke naam par click karein: wahan udkar jayenge aur jaankari khulegi. Paudhe, fencing, kisan ke liye us patch ka poora 3D kholen.","Click a patch name to fly there and see its details. Open that patch's full 3D for plants, fencing and farmers.");
+  fetch("3d/all.json").then(r=>r.json()).then(A=>{const C=Object.keys(A).sort();
+    let tot=0;C.forEach(c=>Object.values(A[c].c).forEach(v=>tot+=v[0]+v[1]));$("sub").textContent=C.length+" "+T("patch","patches")+" · "+inr(tot)+" "+T("paudhe (drone)","plants (drone)");
+    let x0=180,y0=90,x1=-180,y1=-90;C.forEach(c=>{const b=A[c].b;x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])});const home=[[x0,y0],[x1,y1]];
+    map=new maplibregl.Map({container:"map",attributionControl:{compact:true},maxPitch:80,
+      style:{version:8,sources:{esri:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:17,attribution:"Imagery © Esri"}},
+        layers:[{id:"bg",type:"background",paint:{"background-color":"#1d211c"}},{id:"esri",type:"raster",source:"esri"}]},
+      bounds:home,fitBoundsOptions:{padding:60},pitch:45,bearing:-15});
+    window.__map3d=map;map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+    const open=c=>{const a=A[c];const b=a.b;map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:{top:60,bottom:60,left:60,right:380},pitch:55,bearing:-20,duration:1600});$("pick").value=c;
+      const ks=Object.keys(PT).filter(k=>a.c[k]);
+      openSide(`<h2>🧊 <span data-notr>${esc(c)}</span></h2>${a.n?`<span class="chip" data-notr>${esc(a.n)}</span>`:""}<span class="chip">${T("Drone survey","Drone survey")}: ${esc(a.d)}</span>
+        <div class="kv">${a.a?`<span>${T("Area (map)","Area (map)")}</span><b>${(+a.a).toFixed(2)} ${T("acre","acres")}</b>`:""}<span>${T("Kisan plot","Farm plots")}</span><b>${a.f}</b></div>
+        <h3>🌱 ${T("Drone se gine paudhe","Plants counted by drone")}</h3>${ks.length?`<table class="mt"><tr><th></th><th>${T("Zinda","Alive")}</th><th>${T("Mare","Dead")}</th><th>${T("Survival","Survival")}</th></tr>${ks.map(k=>{const v=a.c[k];return `<tr><td>${spDot(k)}${T(PT[k].h,PT[k].e)}</td><td>${inr(v[0])}</td><td>${inr(v[1])}</td><td><b>${pct(v[0],v[0]+v[1])}</b></td></tr>`}).join("")}</table>`:`<div class="note">${T("Is survey me paudhon ki ginti nahi","No plant count in this survey")}</div>`}
+        <p style="margin-top:14px"><a class="btn" style="background:var(--brand);color:#fff;border-color:var(--brand)" href="3d.html?p=${encodeURIComponent(c)}">🧊 ${T("Is patch ka poora 3D kholen","Open this patch's full 3D")}</a></p>
+        <p class="note">${T("Poore 3D me: har paudha, fencing, gate, talab, aur kisan ke naam par click karke aay-kharcha.","Full 3D has every plant, fencing, gate, pond, and farmer income/expense on click.")}</p>`)};
+    map.on("load",()=>addOthers(A,"",open));
+
+    $("b3d").onclick=()=>{const on=map.getPitch()<10;map.easeTo({pitch:on?55:0,duration:700});$("b3d").setAttribute("aria-pressed",on)};
+    let rot=null;$("brot").onclick=()=>{if(rot){cancelAnimationFrame(rot);rot=null;$("brot").setAttribute("aria-pressed","false");return}$("brot").setAttribute("aria-pressed","true");const step=()=>{map.setBearing(map.getBearing()+.15);rot=requestAnimationFrame(step)};step()};
+    $("bhome").onclick=()=>{$("drw").hidden=true;$("pick").value="";map.fitBounds(home,{padding:60,pitch:45,bearing:-15})};
+  }).catch(()=>{$("sub").textContent=T("Sabhi patch ki list nahi aa payi","Could not load the patch list")})}
+
+/* ---- data ---- */
+if(code==="ALL")buildAll();else fetch("3d/"+code+".json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;return droneSrc().then(build)}).catch(()=>{$("sub").textContent=T("Is patch ka 3D abhi nahi bana. Abhi sirf DG1 ka namoona hai.","3D is not ready for this patch yet. Only DG1 is available as a sample.")});
+
+/* drone photo: bahar ka kala hissa paardarshi (mask PNG se), photo ki quality wahi */
+function loadImg(u){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u})}
+function droneSrc(){return Promise.all([loadImg("/map/3d/"+code+".jpg"),loadImg("/map/3d/"+code+".m.png")]).then(([im,mk])=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext("2d");
+  g.imageSmoothingQuality="high";g.drawImage(mk,0,0,c.width,c.height);g.globalCompositeOperation="source-in";g.drawImage(im,0,0);return {type:"canvas",canvas:c,coordinates:D.img,animate:false}}).catch(()=>({type:"image",url:"/map/3d/"+code+".jpg",coordinates:D.img}))}
+function labelPt(g){let best=null,bd=-1;const poly=g.reduce((a,b)=>ringArea(b[0])>ringArea(a[0])?b:a,g[0]),r=poly[0];let x0=180,x1=-180,y0=90,y1=-90;r.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+  for(let i=1;i<14;i++)for(let j=1;j<14;j++){const x=x0+(x1-x0)*i/14,y=y0+(y1-y0)*j/14;if(!inGeom(x,y,[poly]))continue;let m=1e9;for(let k=0;k<r.length-1;k++){m=Math.min(m,dist([x,y],r[k]))}if(m>bd){bd=m;best=[x,y]}}return best||r[0]}
+function build(drone){
+  $("sub").textContent=T("Drone photo","Drone photo")+": "+D.date+" · "+inr(D.pts.length)+" "+T("paudhe","plants");
+  $("nt").textContent=T("Har paudha Datasee drone ki ginti wali jagah par. Aakaar aur oonchai andaaz se (aam ~2 m, baans ~3.5 m), napi hui nahi.","Each plant stands where the Datasee drone counted it. Shape and height are approximate (mango ~2 m, bamboo ~3.5 m), not measured.");
+  const pg=D.patch.g, outer=pg.map(p=>p[0]);
+  // sirf patch ke andar (ya seema par) wale talab; bahar wale nahi
+  D.wb=(D.wb||[]).filter(r=>{let x=0,y=0;r.forEach(q=>{x+=q[0];y+=q[1]});return inGeom(x/r.length,y/r.length,pg)||r.some(q=>inGeom(q[0],q[1],pg))});
+  // fencing: kheenchi hui line, warna patch ki seema
+  // fencing: kheenchi hui line, warna patch ke HAR hisse ki seema (kai patch me 2-6 alag hisse hain)
+  const rings=D.fence&&D.fence.p&&D.fence.p.length>2?[D.fence.p.concat([D.fence.p[0]])]:outer.filter(r=>ringArea(r)>400).map(r=>{const q=r.slice();if(dist(q[0],q[q.length-1])>.01)q.push(q[0]);return q});
+  const poles=[];let len=0;rings.forEach(fr=>{let acc=0;for(let i=0;i<fr.length-1;i++){const a=fr[i],b=fr[i+1],L=dist(a,b);let s=(3-acc%3)%3;while(s<=L){poles.push([a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L]);s+=3}acc+=L}len+=acc});
+  FEN={rings,len,poles,area:rings.reduce((s,r)=>s+ringArea(r.slice(0,-1)),0),traced:!!(D.fence&&D.fence.traced),kml:!!(D.fence&&D.fence.kml),chk:!!D.fchk,n:rings.length};
+  const F=[],P=[];
+  D.pts.forEach((p,i)=>{P.push({type:"Feature",properties:{k:"pl",i,ic:p[1]==="D"?"dead":ICON[p[0]]||"native",s:.85+((i*9301+49297)%233280)/233280*.3},geometry:{type:"Point",coordinates:[p[2],p[3]]}})});
+  // fence wall: chhote tukde (har kinare ka patla polygon)
+  rings.forEach(fr=>{for(let i=0;i<fr.length-1;i++){const a=fr[i],b=fr[i+1],L=dist(a,b);if(!L)continue;const nx=-(b[1]-a[1])*R*rad/L*.08,ny=(b[0]-a[0])*R*rad*Math.cos(a[1]*rad)/L*.08;
+    F.push({type:"Feature",properties:{k:"fe",c:"#cfd8dc",b:.15,h:1.6},geometry:{type:"Polygon",coordinates:[[off(a[0],a[1],nx,ny),off(b[0],b[1],nx,ny),off(b[0],b[1],-nx,-ny),off(a[0],a[1],-nx,-ny),off(a[0],a[1],nx,ny)]]}})}});
+  poles.forEach(q=>F.push({type:"Feature",properties:{k:"fe",c:"#fafafa",b:0,h:2.1},geometry:{type:"Polygon",coordinates:circ(q[0],q[1],.11,4)}}));
+  const GT=(D.gates||[]).map((q,gi)=>{let best=0,bd=1e9,fr=rings[0];rings.forEach(rr=>{for(let i=0;i<rr.length-1;i++){const dd=dist(q,rr[i])+dist(q,rr[i+1]);if(dd<bd){bd=dd;best=i;fr=rr}}});
+    const a=fr[best],b=fr[best+1],dx=(b[0]-a[0])*R*rad*Math.cos(a[1]*rad),dy=(b[1]-a[1])*R*rad,L=Math.hypot(dx,dy)||1,ex=dx/L,ey=dy/L;
+    const p1=off(q[0],q[1],-ex*1.8,-ey*1.8),p2=off(q[0],q[1],ex*1.8,ey*1.8),w=.07,c=(z,s)=>off(z[0],z[1],-ey*w*s,ex*w*s);
+    F.push({type:"Feature",properties:{k:"gt",gi,c:"#546e7a",b:.15,h:1.5},geometry:{type:"Polygon",coordinates:[[c(p1,1),c(p2,1),c(p2,-1),c(p1,-1),c(p1,1)]]}});
+    [p1,p2].forEach(z=>F.push({type:"Feature",properties:{k:"gt",gi,c:"#37474f",b:0,h:2.2},geometry:{type:"Polygon",coordinates:circ(z[0],z[1],.16,4)}}));
+    return {type:"Feature",properties:{k:"gt",gi,t:"🚪 "+T("Gate","Gate")},geometry:{type:"Point",coordinates:q}}});
+  if(GT.length){const gq=D.gates;for(let i=F.length-1;i>=0;i--){const f=F[i];if(f.properties.k==="fe"&&f.properties.h>=2){const c0=f.geometry.coordinates[0][0];if(gq.some(q=>dist(q,c0)<2.2))F.splice(i,1)}}}
+  const W={type:"FeatureCollection",features:D.wb.map((r,i)=>({type:"Feature",properties:{k:"wb",i},geometry:{type:"Polygon",coordinates:[r.concat([r[0]])]}}))};
+  const FA={type:"FeatureCollection",features:D.farms.map((f,i)=>({type:"Feature",properties:{k:"fa",i,n:f.n},geometry:{type:"MultiPolygon",coordinates:f.g}}))};
+  const PA={type:"FeatureCollection",features:[{type:"Feature",properties:{},geometry:{type:"MultiPolygon",coordinates:pg}}]};
+  let x0=180,x1=-180,y0=90,y1=-90;outer.flat().forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+  const home={bounds:[[x0,y0],[x1,y1]]};
+  map=new maplibregl.Map({container:"map",attributionControl:{compact:true},maxPitch:80,
+    style:{version:8,sources:{
+      esri:{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:17,attribution:"Imagery © Esri"},
+      drone,fline:{type:"geojson",data:{type:"FeatureCollection",features:rings.map(r=>({type:"Feature",properties:{k:"fl"},geometry:{type:"LineString",coordinates:r}}))}},
+      farms:{type:"geojson",data:FA},patch:{type:"geojson",data:PA},wb:{type:"geojson",data:W},
+      fence:{type:"geojson",data:{type:"FeatureCollection",features:F}},gates:{type:"geojson",data:{type:"FeatureCollection",features:GT}},plants:{type:"geojson",data:{type:"FeatureCollection",features:P}}},
+     layers:[{id:"bg",type:"background",paint:{"background-color":"#1d211c"}},{id:"esri",type:"raster",source:"esri"},
+      {id:"drone",type:"raster",source:"drone",paint:{"raster-fade-duration":0}},
+      {id:"fa-fill",type:"fill",source:"farms",paint:{"fill-color":"#ffffff","fill-opacity":0.01}},
+      {id:"fa-line",type:"line",source:"farms",paint:{"line-color":"#ffffff","line-width":1.4,"line-opacity":.85}},
+      {id:"pa-line",type:"line",source:"patch",paint:{"line-color":"#ff3b30","line-width":1.8}},
+      {id:"fline",type:"line",source:"fline",paint:{"line-color":"#f5f5f5","line-width":["interpolate",["linear"],["zoom"],15,2,19,3.5],"line-dasharray":[2,1],"line-opacity":["interpolate",["linear"],["zoom"],18,1,20.5,.35]}},
+      {id:"wb",type:"fill",source:"wb",paint:{"fill-color":"#1565c0","fill-opacity":.35}},
+      {id:"wb-edge",type:"line",source:"wb",paint:{"line-color":"#81d4fa","line-width":2.5}},
+
+      {id:"fence",type:"fill-extrusion",source:"fence",filter:["<",["get","h"],2],paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-base":["get","b"],"fill-extrusion-height":["get","h"],"fill-extrusion-opacity":.5}},
+      {id:"poles",type:"fill-extrusion",source:"fence",filter:[">=",["get","h"],2],paint:{"fill-extrusion-color":["get","c"],"fill-extrusion-base":["get","b"],"fill-extrusion-height":["get","h"],"fill-extrusion-opacity":1}},
+      {id:"plants",type:"symbol",source:"plants",layout:{"icon-image":["get","ic"],"icon-anchor":"bottom","icon-allow-overlap":true,"icon-ignore-placement":true,"icon-pitch-alignment":"viewport","icon-rotation-alignment":"viewport","symbol-z-order":"viewport-y",
+        "icon-size":["interpolate",["exponential",2],["zoom"],17,["*",.04,["get","s"]],22,["*",1.28,["get","s"]]]}},
+
+      {id:"hl",type:"line",source:"farms",filter:["==",["get","i"],-1],paint:{"line-color":"#00e5ff","line-width":3}}]},
+    bounds:home.bounds,fitBoundsOptions:{padding:40},pitch:55,bearing:-20});
+  window.__map3d=map;
+  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-right");
+  const lab=(txt,bg,ll,fn)=>{const el=document.createElement("button");el.type="button";el.textContent=txt;el.style.cssText="font:600 12px system-ui;color:#fff;background:"+bg+";border:0;border-radius:999px;padding:3px 9px;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer";el.addEventListener("click",ev=>{ev.stopPropagation();fn()});return new maplibregl.Marker({element:el,anchor:"bottom",offset:[0,-6]}).setLngLat(ll).addTo(map)};
+  MK.wb=D.wb.map((r,i)=>{let x=0,y=0;r.forEach(q=>{x+=q[0];y+=q[1]});return lab("💧 "+T("Talab","Pond"),"#1565c0",[x/r.length,y/r.length],()=>openPond(i))});
+  MK.fa=D.farms.map((f,i)=>{const m=lab("🧑‍🌾 "+String(f.n||"").replace(/\s*\(\d+\)\s*$/,""),"rgba(255,255,255,.92)",labelPt(f.g),()=>{openFarm(i);hl(i)});const el=m.getElement();el.style.color="#1b3a2a";el.style.fontWeight="600";el.style.fontSize="11.5px";el.setAttribute("data-notr","");el.title=f.n+(f.id?" · "+f.id:"");return m});
+  MK.gt=(D.gates||[]).map((q,gi)=>lab("🚪 "+T("Gate","Gate"),"#455a64",q,()=>openGate(gi)));
+  map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
+  map.on("load",()=>{map.fitBounds(home.bounds,{padding:40,pitch:55,bearing:-20,duration:0});
+    fetch("3d/all.json").then(r=>r.json()).then(A=>{const allB=addOthers(A,code,c=>{if(c===code)map.fitBounds(home.bounds,{padding:40,pitch:55,bearing:-20,duration:1500});else location.href="3d.html?p="+encodeURIComponent(c)});
+      const zt=()=>{const far=map.getZoom()<14.5;document.querySelectorAll(".selfpatch").forEach(e=>e.style.display=far?"":"none");
+        [].concat(MK.wb,MK.gt,MK.fa).forEach(m=>{const e=m.getElement();if(far){if(e.style.display!=="none"){e.dataset.zh="1";e.style.display="none"}}else if(e.dataset.zh){delete e.dataset.zh;e.style.display=""}})};map.on("zoomend",zt);zt();
+      $("ball").removeAttribute("href");$("ball").style.cursor="pointer";$("ball").onclick=e=>{e.preventDefault();$("drw").hidden=true;map.fitBounds(allB,{padding:60,pitch:45,bearing:-15,duration:1500})}}).catch(()=>{})});
+  const order=["plants","poles","fence","fline","wb","fa-fill"];
+  map.on("styleimagemissing",e=>{if(IMG[e.id]&&!map.hasImage(e.id))map.addImage(e.id,IMG[e.id])});
+  map.on("click",e=>{const f=map.queryRenderedFeatures(e.point,{layers:order.filter(l=>map.getLayoutProperty(l,"visibility")!=="none")});if(!f.length){$("drw").hidden=true;hl(null);return}
+    f.sort((a,b)=>order.indexOf(a.layer.id)-order.indexOf(b.layer.id));const q=f[0].properties;
+    if(q.k==="pl")openPlant(q.i);else if(q.k==="gt")openGate(q.gi);else if(q.k==="fe"||q.k==="fl")openFence();else if(q.k==="wb")openPond(q.i);else if(q.k==="fa"){openFarm(q.i);hl(q.i)}});
+  order.forEach(l=>{map.on("mouseenter",l,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",l,()=>map.getCanvas().style.cursor="")});
+  const vis=(ids,on)=>ids.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,"visibility",on?"visible":"none"));
+  $("cPl").onchange=e=>vis(["plants"],e.target.checked);$("cFe").onchange=e=>{vis(["fence","poles","fline"],e.target.checked);MK.gt.forEach(m=>m.getElement().style.display=e.target.checked?"":"none")};$("cWb").onchange=e=>{vis(["wb","wb-edge"],e.target.checked);MK.wb.forEach(m=>m.getElement().style.display=e.target.checked?"":"none")};$("cFa").onchange=e=>{vis(["fa-fill","fa-line"],e.target.checked);MK.fa.forEach(m=>m.getElement().style.display=e.target.checked?"":"none")};
+  $("b3d").onclick=()=>{const on=map.getPitch()<10;map.easeTo({pitch:on?55:0,duration:700});$("b3d").setAttribute("aria-pressed",on)};
+  let rot=null;$("brot").onclick=()=>{if(rot){cancelAnimationFrame(rot);rot=null;$("brot").setAttribute("aria-pressed","false");return}$("brot").setAttribute("aria-pressed","true");const step=()=>{map.setBearing(map.getBearing()+.15);rot=requestAnimationFrame(step)};step()};
+  $("bhome").onclick=()=>map.fitBounds(home.bounds,{padding:40,pitch:55,bearing:-20});
+  ps(); // kharcha pehle se mangwa lo
+}
+function hl(i){if(map&&map.getLayer("hl"))map.setFilter("hl",["==",["get","i"],i==null?-1:i])}
+})();
+</script>
+</body>
+</html>

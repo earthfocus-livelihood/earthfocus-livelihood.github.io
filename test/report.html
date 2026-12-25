@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roz ki report</title>
+<link rel="icon" type="image/png" href="/icons/favicon-32.png"><script src="auth.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f5f8f1;--card:#fff;--ink:#383838;--mut:#5f665c;--line:#cdd6c6;--go:#3f7f22;--on:#fff;--bad:#b3362b;--wait:#8a5a00;--leaf:var(--go);--leaf2:#ebf5e1;--amber:#c98a12;--muted:var(--mut)}
+@media(prefers-color-scheme:dark){:root{--bg:#141614;--card:#1c201b;--ink:#e8ebe6;--mut:#a3aa9f;--line:#3a4237;--go:#8fd14f;--on:#10180b;--bad:#ef8a7f;--wait:#e6b450;--leaf2:#22301a;--amber:#e8b555}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px;display:grid;gap:16px}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0;flex:1 0 auto}h2{font-size:17px;margin:0}
+a{color:var(--go)}nav{display:flex;gap:8px;flex-wrap:wrap}button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:none;color:inherit;cursor:pointer}
+nav button[aria-pressed=true],.go{background:var(--go);color:var(--on);border-color:var(--go)}button:disabled{opacity:.6}:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+form,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}label{display:grid;gap:4px;font-weight:600;font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;width:100%;min-width:0}textarea{min-height:76px;resize:vertical}
+p{margin:0;overflow-wrap:anywhere;white-space:pre-line}.mut{color:var(--mut);font-size:14px}[data-t]{min-width:0}.won{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 12px;padding:12px 14px;background:var(--leaf2);border:1px solid var(--go);border-radius:14px}.won .lh-tick{width:48px;height:48px;grid-row:1/4}.won h2{font-size:18px}.won p{font-size:15px;line-height:1.35}
+.won i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;opacity:0}@media(prefers-reduced-motion:no-preference){.won i{animation:fall 2.2s ease-in both}}@keyframes fall{0%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(150px) rotate(560deg)}}
+#v-form .lh-st{--bg:var(--card);margin:0}.lg button{padding:6px 12px;font-size:14px}#msg.bad,.Wapas{color:var(--bad)}#msg:empty{display:none}#msg{color:var(--go);font-weight:600}.Dekhna{color:var(--wait)}.Theek{color:var(--go)}
+.row{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}.list{display:grid;gap:12px}.ph{display:flex;gap:10px;flex-wrap:wrap}.ph figure{margin:0;display:grid;gap:6px;width:150px;font-size:13px}.ph img{width:150px;height:112px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--bg)}.ph button{padding:6px 8px;font-size:13px}.pick{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px dashed var(--mut);border-radius:10px;cursor:pointer;font-weight:600}.pick:focus-within{outline:3px solid var(--go);outline-offset:2px}.pick input{position:absolute;opacity:0;width:1px;height:1px}
+</style></head><body><main>
+<header><h1 data-t="h">Roz ki report</h1><a href="./" data-t="home">App par wapas</a><nav class="lg" id="lg" aria-label="Language"><button type="button" data-l="hl">Hinglish</button><button type="button" data-l="en">English</button><button type="button" data-l="hi">हिंदी</button></nav></header>
+<nav id="nav"></nav><p id="msg" role="status">Ruk jaiye…</p>
+<section id="v-form" class="list" hidden><div id="won" class="won" role="status" hidden></div><div id="due" hidden></div>
+<form id="f"><div class="two"><label><span data-t="date">Tareekh</span><input id="date" type="date" required></label><label><span data-t="patch">Patch</span><select id="patch" required></select></label></div>
+<label><span data-t="met">Kitne kisan mile</span><input id="met" type="text" inputmode="numeric" maxlength="3"></label>
+<label><span data-t="work">Mukhya kaam</span><textarea id="work" maxlength="1500" required></textarea></label>
+<label><span data-t="issue">Samasya (ho to)</span><textarea id="issue" maxlength="1500"></textarea></label>
+<label><span data-t="plan">Kal ka plan</span><textarea id="plan" maxlength="1500"></textarea></label>
+<label class="pick"><span data-t="addph">Photo jodein (3 tak)</span><input id="file" type="file" accept="image/*" multiple></label><div id="ph" class="ph" hidden></div>
+<button class="go" id="send" data-t="send">Report bhejein</button></form></section>
+<section id="v-list" class="list" hidden></section><section id="v-log" class="list" hidden></section>
+</main><script>
+(function(){if(!AUTH.me())return;var $=function(i){return document.getElementById(i)},M=AUTH.me(),D=null,view=location.hash==='#list'?'list':'form';
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function msg(t,bad){$('msg').textContent=t||'';$('msg').className=bad?'bad':''}
+var T={
+ w1:['Shabaash, {0} ji!','Well done, {0} ji!','शाबाश, {0} जी!'],
+ w2:['Aapne {0} ki report safalta se update kar di hai.','You have successfully updated the report for {0}.','आपने {0} की रिपोर्ट सफलता से अपडेट कर दी है।'],
+ w3:['Aapki mehnat ab record me hai. Dhanyavaad!','Your hard work is now on record. Thank you!','आपकी मेहनत अब रिकॉर्ड में है। धन्यवाद!'],
+ more:['Ab ye patch baaki: {0}','Still pending: {0}','अब ये पैच बाकी: {0}'],
+ date:['Tareekh','Date','तारीख'],
+ met:['Kitne kisan mile','Farmers met','कितने किसान मिले'],
+ work:['Mukhya kaam','Main work','मुख्य काम'],
+ issue:['Samasya (ho to)','Problem (if any)','समस्या (हो तो)'],
+ plan:['Kal ka plan','Plan for tomorrow','कल का प्लान'],
+ addph:['Photo jodein (3 tak)','Add photos (up to 3)','फ़ोटो जोड़ें (3 तक)'],
+ patch:['Patch','Patch','पैच'],
+ send:['Report bhejein','Send report','रिपोर्ट भेजें'],
+ h:['Roz ki report','Daily report','रोज़ की रिपोर्ट'],
+ home:['App par wapas','Back to app','ऐप पर वापस'],
+ e_date:['Tareekh pichhle 7 din ke andar ki honi chahiye.','The date must be within the last 7 days.','तारीख पिछले 7 दिन के अंदर की होनी चाहिए।'],
+ e_work:['Mukhya kaam likhein.','Write the main work.','मुख्य काम लिखें।'],
+ e_met:['Kisan ki ginti sirf ank me likhein.','Write the number of farmers in digits only.','किसान की गिनती सिर्फ़ अंक में लिखें।'],
+ e_done:['Ye report manzoor ho chuki hai, ab nahi badal sakti.','This report is already approved and can’t be changed.','यह रिपोर्ट मंज़ूर हो चुकी है, अब नहीं बदल सकती।'],
+ e_denied:['Iski permission nahi hai.','You don’t have permission for this.','इसकी अनुमति नहीं है।'],
+ e_note:['Wapas karne ki wajah likhein.','Write the reason for returning it.','वापस करने की वजह लिखें।'],
+ e_photo:['Ye photo nahi chali. Doosri photo chunein.','This photo didn’t work. Choose another one.','यह फ़ोटो नहीं चली। दूसरी फ़ोटो चुनें।'],
+ e_many:['Ek report me 3 photo hi ja sakti hain.','Only 3 photos can go in one report.','एक रिपोर्ट में 3 फ़ोटो ही जा सकती हैं।'],
+ e_full:['Is patch ki is mahine 5 photo donor folder me ja chuki hain.','This patch already has 5 photos in the donor folder this month.','इस पैच की इस महीने 5 फ़ोटो डोनर फ़ोल्डर में जा चुकी हैं।'],
+ e_nodonor:['Is patch ka donor nahi mila, isliye photo donor folder me nahi jaati.','No donor was found for this patch, so its photos don’t go to a donor folder.','इस पैच का डोनर नहीं मिला, इसलिए फ़ोटो डोनर फ़ोल्डर में नहीं जाती।'],
+ e_folder:['Donor ka is mahine ka folder "Photo folder" list me nahi mila. Rajesh ji ko batayein.','This month’s donor folder is not in the "Photo folder" list. Please tell Rajesh ji.','डोनर का इस महीने का फ़ोल्डर "Photo folder" सूची में नहीं मिला। राजेश जी को बताएँ।'],
+ e_notok:['Pehle report ko "Theek hai" karein.','Approve the report first.','पहले रिपोर्ट को "ठीक है" करें।'],
+ later:['Nahi ho paya. Internet dekh kar phir koshish karein.','That didn’t work. Check the internet and try again.','नहीं हो पाया। इंटरनेट देखकर फिर कोशिश करें।'],
+ rm:['Hatayein','Remove','हटाएँ'],
+ phn:['Chuni hui photo {0}','Chosen photo {0}','चुनी हुई फ़ोटो {0}'],
+ up:['Photo {0} / {1} ja rahi hai…','Sending photo {0} of {1}…','फ़ोटो {0} / {1} जा रही है…'],
+ pof:['{0} ki photo {1}','{0} photo {1}','{0} की फ़ोटो {1}'],
+ phx:['Photo nahi khuli','Photo did not open','फ़ोटो नहीं खुली'],
+ ind:['✓ Donor folder me','✓ In donor folder','✓ डोनर फ़ोल्डर में'],
+ tod:['Donor folder me bhejein','Send to donor folder','डोनर फ़ोल्डर में भेजें'],
+ going:['Ja rahi hai…','Sending…','जा रही है…'],
+ gone:['Photo donor folder me chali gayi.','Photo is now in the donor folder.','फ़ोटो डोनर फ़ोल्डर में चली गई।'],
+ n1:['Report bharein','Fill report','रिपोर्ट भरें'],
+ n2:['Report dekhein','View reports','रिपोर्ट देखें'],
+ n3:['Meri report','My reports','मेरी रिपोर्ट'],
+ n4:['Kaun kab aaya','Who logged in','कौन कब आया'],
+ ch:['Chunein','Choose','चुनें'],
+ none:['Pichhle 14 din me koi report nahi hai.','No reports in the last 14 days.','पिछले 14 दिन में कोई रिपोर्ट नहीं है।'],
+ ok:['Theek hai','Approved','ठीक है'],
+ wait:['Dekhna baaki','To be checked','देखना बाकी'],
+ ret:['Wapas','Returned','वापस'],
+ mk:['{0} kisan mile','{0} farmers met','{0} किसान मिले'],
+ is:['Samasya','Problem','समस्या'],
+ phs:['Photo dekhein','View photos','फ़ोटो देखें'],
+ why:['Wapas ki wajah','Reason for returning','वापस की वजह'],
+ ed:['Badlein','Edit','बदलें'],
+ yes:['Theek hai','Approve','ठीक है'],
+ rb:['Wapas karein','Return','वापस करें'],
+ rw:['Wapas karne ki wajah','Reason for returning','वापस करने की वजह'],
+ rs:['Wapas bhejein','Send back','वापस भेजें'],
+ mz:['Report manzoor hui.','Report approved.','रिपोर्ट मंज़ूर हुई।'],
+ wb:['Report wapas bheji.','Report returned.','रिपोर्ट वापस भेजी।'],
+ rj:['Ruk jaiye…','Please wait…','रुक जाइए…'],
+ g1:['Aaj aaye','Came today','आज आए'],
+ g2:['Pichhle 7 din me aaye','Came in the last 7 days','पिछले 7 दिन में आए'],
+ g3:['7 din se nahi aaye','Not seen for 7 days','7 दिन से नहीं आए'],
+ g4:['Abhi tak ek baar bhi nahi','Never logged in','अभी तक एक बार भी नहीं'],
+ wr:['{0} galat koshish','{0} wrong tries','{0} गलत कोशिश'],
+ bh:['Bhej rahe hain…','Sending…','भेज रहे हैं…'],
+ bad:['Report chali gayi, par {0} photo nahi gayi.','The report was sent, but {0} photos were not.','रिपोर्ट चली गई, पर {0} फ़ोटो नहीं गई।'],
+ again:['"Report bhejein" dobara dabayein.','Press "Send report" again.','"रिपोर्ट भेजें" दोबारा दबाएँ।'],
+ wph:['{0} photo bhi gayi.','{0} photos sent too.','{0} फ़ोटो भी गई।'],
+ kept:['Likha hua bacha hai.','What you wrote is saved.','लिखा हुआ बचा है।'],
+ px:['Page nahi khula. Internet dekh kar dobara kholein.','The page did not open. Check the internet and open it again.','पेज नहीं खुला। इंटरनेट देखकर दोबारा खोलें।']};
+function t(k,a){return AUTH.say(T,k,a)}function err(e){return T['e_'+e]?t('e_'+e):t('later')}
+var ST={'Theek hai':'ok','Dekhna baaki':'wait',Wapas:'ret'};
+function day(s){var p=s.slice(0,10).split('-');return p[2]+'-'+p[1]+'-'+p[0]+s.slice(10)}
+var DRAFT='lh2-draft';     // logout par ye bhi mit jaata hai
+function keep(){try{localStorage.setItem(DRAFT,JSON.stringify(['date','patch','met','work','issue','plan'].map(function(i){return $(i).value})))}catch(e){}}
+function draft(){try{return JSON.parse(localStorage.getItem(DRAFT))}catch(e){return null}}
+var P=[];                  // bhejne wali photo: {b: base64, u: dikhane ka link}
+function shrink(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),i=new Image();i.onload=function(){var k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);var d=c.toDataURL('image/jpeg',.75);ok({u:d,b:d.slice(d.indexOf(',')+1)})};i.onerror=function(){URL.revokeObjectURL(u);no()};i.src=u})}
+function photos(){var v=$('ph');v.textContent='';v.hidden=!P.length;P.forEach(function(p,n){var g=el('figure'),i=el('img'),b=el('button','',t('rm'));i.src=p.u;i.alt=t('phn',[n+1]);b.type='button';b.addEventListener('click',function(){P.splice(n,1);photos()});g.append(i,b);v.append(g)})}
+$('file').addEventListener('change',function(){var l=[].slice.call(this.files);this.value='';msg('');l.reduce(function(q,f){return q.then(function(){if(P.length>=3)return msg(err('many'),1);return shrink(f).then(function(p){P.push(p)},function(){msg(err('photo'),1)})})},Promise.resolve()).then(photos)});
+function upload(id,total){if(!P.length)return Promise.resolve('');msg(t('up',[total-P.length+1,total]));
+ return AUTH.call({path:'rep/photo',id:id,jpg:P[0].b}).then(function(d){if(!d.saved){if(d.error==='many'){P=[];photos()}return err(d.error)}P.shift();photos();return upload(id,total)},function(){return t('later')})}
+var IMG={};
+function img(r,f){var k=r.id+f;return IMG[k]||(IMG[k]=AUTH.call({path:'rep/img',id:r.id,f:f}).then(function(d){if(!d.jpg)throw 0;return 'data:image/jpeg;base64,'+d.jpg}).catch(function(e){delete IMG[k];throw e}))}
+var OPEN={};
+function gallery(r,c){var v=el('div','ph');c.append(v);r.ph.forEach(function(f,n){var g=el('figure'),i=el('img');i.alt=t('pof',[r.patch,n+1]);g.append(i);v.append(g);img(r,f).then(function(s){i.src=s}).catch(function(){g.append(el('span','mut',t('phx')))});
+ if(r.pk.indexOf(f)>=0)g.append(el('b','Theek',t('ind')));else if(D.ok&&r.st==='Theek hai'){var b=el('button','',t('tod'));b.type='button';b.addEventListener('click',function(){b.disabled=true;b.textContent=t('going');AUTH.call({path:'rep/pick',id:r.id,f:f}).then(function(d){if(!d.saved){b.disabled=false;b.textContent=t('tod');return msg(err(d.error),1)}r.pk.push(f);b.replaceWith(el('b','Theek',t('ind')));msg(t('gone'))}).catch(function(){b.disabled=false;b.textContent=t('tod');msg(t('later'),1)})});g.append(b)}})}
+function load(){return AUTH.call({path:'rep/list'}).then(function(d){if(d.error)throw 0;D=d;if(d.aaj)AUTH.aajSet(d.aaj);draw()})}
+function nav(){var n=$('nav'),w=D.rows.filter(function(r){return r.st==='Dekhna baaki'}).length;n.textContent='';
+ [['form',t('n1')],['list',D.ok?t('n2')+(w?' ('+w+')':''):t('n3')]].concat(M.all?[['log',t('n4')]]:[]).forEach(function(x){var b=el('button','',x[1]);b.type='button';b.setAttribute('aria-pressed',view===x[0]);b.addEventListener('click',function(){view=x[0];msg('');draw()});n.append(b)})}
+function draw(){nav();['form','list','log'].forEach(function(v){$('v-'+v).hidden=v!==view});
+ var d=$('due'),k=D.aaj&&AUTH.card(D.aaj,true);d.textContent='';d.hidden=!k;if(k)d.append(k)
+ var s=$('patch');if(!s.options.length){s.append(new Option(t('ch'),''));D.patches.forEach(function(p){s.append(new Option(p,p))});if(D.patches.length===1)s.value=D.patches[0];$('date').value=$('date').max=D.today;$('date').min=D.back;
+  var o=draft();if(o&&o[0]>=D.back&&o[0]<=D.today)['date','patch','met','work','issue','plan'].forEach(function(i,n){$(i).value=o[n]})}
+ if(view==='list')list();if(view==='log')log()}
+function list(){var v=$('v-list');v.textContent='';if(!D.rows.length)v.append(el('p','mut',t('none')));
+ D.rows.slice().sort(function(a,b){return (b.st==='Dekhna baaki')-(a.st==='Dekhna baaki')}).forEach(function(r){var c=el('div','card'),h=el('div','row');h.append(el('h2','',r.patch+', '+day(r.date)),el('b',r.st.split(' ')[0],t(ST[r.st])));c.append(h,el('p','mut',r.by+(r.met?', '+t('mk',[r.met]):'')),el('p','',r.work));
+  if(r.issue)c.append(el('p','',t('is')+': '+r.issue));if(r.plan)c.append(el('p','',t('plan')+': '+r.plan));if(r.ph.length){if(OPEN[r.id])gallery(r,c);else{var o=el('button','',t('phs')+' ('+r.ph.length+')');o.type='button';o.addEventListener('click',function(){OPEN[r.id]=1;var h=el('div');o.replaceWith(h);gallery(r,h)});c.append(o)}}
+  if(r.note)c.append(el('p','Wapas',t('why')+': '+r.note));
+  if(r.mine&&r.st!=='Theek hai'){var e=el('button','',t('ed'));e.type='button';e.addEventListener('click',function(){['date','patch','met','work','issue','plan'].forEach(function(i){$(i).value=r[i]});view='form';draw();scrollTo(0,0)});c.append(e)}
+  if(D.ok&&r.st==='Dekhna baaki'){var b=el('div','row'),y=el('button','go',t('yes')),n=el('button','',t('rb'));y.type=n.type='button';
+   y.addEventListener('click',function(){act(r.id,true,'',[y,n])});n.addEventListener('click',function(){var l=el('label','',t('rw')),q=el('input'),g=el('button','',t('rs'));g.type='button';l.append(q);b.replaceChildren(l,g);q.focus();g.addEventListener('click',function(){act(r.id,false,q.value,[g])})});b.append(y,n);c.append(b)}
+  v.append(c)})}
+function act(id,yes,note,bs){bs.forEach(function(b){b.disabled=true});AUTH.call({path:'rep/ok',id:id,yes:yes,note:note}).then(function(d){if(!d.saved){bs.forEach(function(b){b.disabled=false});return msg(err(d.error),1)}msg(yes?t('mz'):t('wb'));return load()}).catch(function(){bs.forEach(function(b){b.disabled=false});msg(t('later'),1)})}
+function log(){var v=$('v-log');v.textContent='';v.append(el('p','mut',t('rj')));AUTH.call({path:'log'}).then(function(d){if(d.error)throw 0;v.textContent='';
+ var G=[[t('g1'),function(p){return p.last.slice(0,10)===d.today}],[t('g2'),function(p){return p.last&&p.last.slice(0,10)<d.today&&p.last.slice(0,10)>=d.week}],[t('g3'),function(p){return p.last&&p.last.slice(0,10)<d.week}],[t('g4'),function(p){return !p.last}]];
+ G.forEach(function(g){var l=d.people.filter(g[1]);if(!l.length)return;l.sort(function(a,b){return a.last<b.last?1:-1});var c=el('div','card');c.append(el('h2','',g[0]+' ('+l.length+')'));l.forEach(function(p){var w=el('div','row');w.append(el('span','',p.name),el('span','mut',[p.last?day(p.last):p.role,p.dev,p.wrong?t('wr',[p.wrong]):''].filter(Boolean).join(', ')));c.append(w)});v.append(c)})
+ }).catch(function(){v.textContent='';msg(t('later'),1)})}
+function won(p,np){var v=$('won'),h=el('h2','',t('w1',[M.name.split(' ')[0]]));v.textContent='';
+ v.append(AUTH.tick(),h,el('p','',t('w2',[p])+(np?' '+t('wph',[np]):'')),el('p','mut',D.aaj&&D.aaj.due.length&&!D.ok?t('more',[D.aaj.due.join(', ')]):t('w3')));
+ for(var i=0;i<24;i++){var c=el('i');c.style.cssText='left:'+(i*4.1+1)+'%;background:'+['#7cc242','#f0a92e','#2e9d8b','#e2654f'][i%4]+';animation-delay:'+(i*7%10)/12+'s';v.append(c)}v.hidden=false;if(D.aaj&&!D.aaj.due.length)$('due').hidden=true}
+function labels(){$('won').hidden=true;document.documentElement.lang=AUTH.lang()==='en'?'en':'hi';document.title=t('h');document.querySelectorAll('[data-t]').forEach(function(e){e.textContent=t(e.dataset.t)});document.querySelectorAll('#lg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.l===AUTH.lang())});if($('patch').options.length)$('patch').options[0].text=t('ch')}
+$('lg').addEventListener('click',function(e){var l=e.target.dataset.l;if(!l)return;AUTH.setLang(l);labels();msg('');if(D)draw()});labels();msg(t('rj'));
+$('f').addEventListener('input',function(){keep();$('won').hidden=true});
+$('f').addEventListener('submit',function(e){e.preventDefault();$('send').disabled=true;msg(t('bh'));var b={path:'rep/save'};['date','patch','met','work','issue','plan'].forEach(function(i){b[i]=$(i).value});
+ AUTH.call(b).then(function(d){$('send').disabled=false;if(!d.saved)return msg(err(d.error),1);var np=P.length;$('send').disabled=true;return upload(d.id,np).then(function(bad){$('send').disabled=false;if(!bad)try{localStorage.removeItem(DRAFT)}catch(x){}if(bad)return load().then(function(){msg(t('bad',[P.length])+' '+bad+(P.length?' '+t('again'):''),1)});
+  ['met','work','issue','plan'].forEach(function(i){$(i).value=''});return load().then(function(){msg('');won(b.patch,np);scrollTo(0,0)})})}).catch(function(){$('send').disabled=false;msg(t('later')+' '+t('kept'),1)})});
+load().then(function(){msg('')}).catch(function(e){if(e&&e.message==='login')return;msg(t('px'),1)})})();
+</script></body></html>

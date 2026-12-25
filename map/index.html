@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../auth.js"></script>
+<script src="../fast.js"></script><script src="../lang.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map: patch aur kisan ki zameen</title>
+<link rel="stylesheet" href="/map/leaflet/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--soft:#f5f8f1;--ink:#383838;--muted:#6a6f68;--line:#e3e8de;--brand:#7cc242;--leaf:#3f7f22;--amber:#c98a12;--bad:#b3362b;--f:"Jost","Hind",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141614;--soft:#1c201b;--ink:#e8ebe6;--muted:#a3aa9f;--line:#2e342c;--brand:#8fd14f;--leaf:#9bd66a;--amber:#e8b555;--bad:#ef8a7f}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f)}
+#wrap{display:grid;grid-template-columns:370px 1fr;height:100vh}
+#opts[hidden]{display:none!important}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}.act .btn,.act .xbtn{font-size:13.5px;padding:7px 12px;border-radius:9px;text-decoration:none;margin:0}.act .pri{background:var(--leaf);color:#fff;border-color:var(--leaf);font-weight:600}
+#side{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+#map{height:100%;min-height:0;background:#1b1f1a}
+.bar{padding:12px 14px 10px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.bar select,.bar input{width:100%;font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.bar .row{display:flex;gap:6px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:3px}
+.seg button,.btn{font:inherit;font-size:13px;border:0;background:none;color:var(--ink);padding:4px 10px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--bg)}
+.btn:hover{border-color:var(--brand)}
+.tabs{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;border:0;background:none;color:var(--muted);padding:6px 10px 8px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brand);font-weight:600}
+.pane{overflow:auto;padding:12px 14px 30px;flex:1;min-height:0}
+h2{font-size:19px;font-weight:600;margin:0 0 2px}
+h3{font-size:14px;font-weight:600;margin:16px 0 6px}
+.note{color:var(--muted);font-size:12.5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0;font-size:13.5px}
+.kv span:nth-child(odd){color:var(--muted)}
+.kv b{font-variant-numeric:tabular-nums;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.tiles div{background:var(--soft);border-radius:9px;padding:7px 8px}
+.tiles b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.tiles span{font-size:11.5px;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline}
+.list li:hover{background:var(--soft)}
+.list li.off{cursor:default;color:var(--muted)}
+.list li.off:hover{background:none}
+.list .r{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:11px;border-radius:99px;padding:0 7px;background:var(--soft);color:var(--muted);margin-left:4px}
+.chip.ok{background:color-mix(in srgb,var(--brand) 22%,transparent);color:var(--leaf)}
+.chip.no{background:color-mix(in srgb,var(--amber) 22%,transparent);color:var(--amber)}
+.tree{list-style:none;margin:0;padding:0 0 0 14px;font-size:13.5px}
+.tree.root{padding-left:0}
+.tree li{margin:1px 0}
+.tree .n{display:flex;align-items:center;gap:5px;padding:2px 0}
+.tree .tw{width:14px;border:0;background:none;color:var(--muted);cursor:pointer;padding:0;font-size:11px}
+.tree .tw.x{visibility:hidden}
+.tree .sw{width:12px;height:12px;border-radius:2px;flex:none}
+.tree .lab{cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree .lab:hover{text-decoration:underline}
+.tree input{margin:0;accent-color:var(--leaf)}
+.empty{color:var(--muted);padding:10px 0}
+.leaflet-container{font:13px/1.4 var(--f)}
+.leaflet-popup-content{margin:10px 14px;min-width:220px}
+.pop h4{margin:0 0 2px;font-size:15px}
+.pop .d{white-space:pre-line;margin:4px 0;color:#444}
+.pop table{border-collapse:collapse;font-size:12px;margin-top:6px}
+.pop td{border-top:1px solid #e6e6e6;padding:2px 8px 2px 0}
+.pop .more{margin-top:8px}
+.pop a{color:#3f7f22;cursor:pointer;font-weight:600}
+.flab{background:none;border:0}
+.htip{font:12.5px/1.3 var(--f);border-radius:6px;padding:3px 8px}
+.flab div{transform:translate(-50%,-50%);display:inline-flex;flex-direction:column;align-items:center;white-space:nowrap;cursor:pointer;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.8);line-height:1.15;font-family:var(--f)}
+.flab b{font-weight:600;font-size:12px}
+.flab span{font-size:10.5px;opacity:.9}
+.flab div:hover b{text-decoration:underline}
+.plab div{transform:translate(-50%,-50%);display:inline-block;cursor:pointer;background:rgba(20,22,20,.78);color:#ffd23f;border:1.5px solid #ffd23f;border-radius:99px;padding:1px 9px;font:600 12.5px/1.4 var(--f);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.plab div small{color:#fff;font-weight:400;margin-left:4px;opacity:.85}
+#map.zlo .flab{display:none}
+#map.zfar .plab small{display:none}
+#map.nolbl .flab,#map.nolbl .plab{display:none}
+.legend{background:rgba(255,255,255,.95);color:#383838;border-radius:10px;padding:8px 11px;box-shadow:0 1px 6px rgba(0,0,0,.25);font:12.5px/1.6 var(--f)}
+.legend i{display:inline-block;width:16px;height:11px;margin-right:7px;vertical-align:-1px;border-radius:2px}
+.leaflet-popup-content-wrapper{border-radius:12px}
+.pop .sub{color:#6a6f68;font-size:12px;margin-bottom:6px}
+.pop .g{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px;margin:6px 0}
+.pop .g span{color:#6a6f68}
+.pop .g b{font-weight:600;font-variant-numeric:tabular-nums}
+.pop .sec{border-top:1px solid #eee;margin-top:8px;padding-top:6px}
+.pop .fix{font-size:11.5px;color:#8a6d1a;background:#fcf1d9;border-radius:6px;padding:3px 7px;margin-top:6px}
+.imgdate{background:rgba(20,22,20,.8);color:#fff;border-radius:8px;padding:4px 9px;font:12px/1.4 var(--f);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.imgdate b{color:#ffd23f;font-weight:600}
+.legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 2px;vertical-align:0;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.legend .dead{background:#ff3b30!important}
+.legend .lg2{border-top:1px solid #e3e3e3;margin-top:4px;padding-top:3px}
+.dtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.dtiles div{background:#f4f7f1;border-radius:8px;padding:5px 7px;font-size:12px}
+.dtiles b{display:block;font-size:15px}
+.dtiles .sv{color:#3f7f22;font-weight:600}
+.pop .dpl{font-size:12.5px}
+.pop .dpl td b{font-variant-numeric:tabular-nums}
+.mt{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 6px}
+.mt th{font-weight:600;color:#6a6f68;text-align:right;padding:3px 4px;border-bottom:1px solid #e3e8de;white-space:nowrap}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt td{text-align:right;padding:3px 4px;border-bottom:1px solid #f0f2ee;font-variant-numeric:tabular-nums}
+.mt .bad{color:#b3362b;font-weight:600}.mt .ok{color:#3f7f22}
+.mt tr.sub td{color:#6a6f68}
+details.mil{margin:6px 0}details.mil summary{cursor:pointer;font-weight:600;color:#3f7f22;font-size:13px}
+.xbtn{display:inline-flex;gap:5px;align-items:center;border:1px solid #cfd8c6;background:#fff;border-radius:8px;padding:4px 10px;font:600 12px/1.4 var(--f);color:#3f7f22;cursor:pointer;margin:4px 0}
+.xbtn:hover{background:#f4f7f1}
+.s2tiles{filter:contrast(1.35) saturate(1.25) brightness(.95)}
+.locbtn{width:34px;height:34px;display:grid;place-items:center;font-size:18px;cursor:pointer;background:#fff;color:#333}
+#toggle{display:none}
+#drw{position:fixed;right:0;top:0;bottom:0;width:370px;max-width:100vw;background:var(--bg);color:var(--ink);z-index:1100;overflow:auto;padding:16px 16px 40px;box-shadow:-6px 0 24px rgba(0,0,0,.25);border-left:1px solid var(--line)}
+#drw .x{position:sticky;top:0;float:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;width:32px;height:32px;cursor:pointer;font-size:15px;z-index:2}
+#drw .sh{display:flex;gap:10px;align-items:center;margin:2px 40px 6px 0}#drw .si{font-size:24px;display:grid;place-items:center;min-width:30px}
+#drw .chips{margin:4px 0 8px}#drw .tag{display:inline-block;font-size:11.5px;border-radius:99px;padding:1px 9px;margin:0 4px 4px 0;background:var(--soft);color:var(--muted)}
+#drw .tag.ok{background:color-mix(in srgb,var(--brand) 22%,transparent);color:var(--leaf)}#drw .tag.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+#drw .g{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;margin:8px 0}#drw .g span{color:var(--muted)}#drw .g b{font-weight:600}
+#drw .sec{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}#drw a{color:var(--leaf);cursor:pointer;font-weight:600}
+#drw table{border-collapse:collapse;font-size:12.5px}#drw td{padding:2px 8px 2px 0}#drw .mt td{border-bottom:1px solid var(--line)}
+#drw .dot,.dash .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+body.drw-open .leaflet-top.leaflet-right{right:370px}
+.dash{background:rgba(255,255,255,.96);color:#383838;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.28);padding:9px 12px;width:300px;max-height:calc(100vh - 110px);overflow:auto;font:12.5px/1.45 var(--f)}
+.dash .dh{display:flex;justify-content:space-between;align-items:center}.dash .dh button{border:1px solid #ddd;background:#fff;border-radius:7px;width:24px;height:22px;cursor:pointer;color:#333}
+.dash .dsc{font-weight:600;font-size:14px;margin-top:2px}.dash .note{color:#6a6f68}
+.dash .dk{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:7px 0}.dash .dk div{background:#f4f7f1;border-radius:8px;padding:5px 6px;text-align:center}
+.dash .dk b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.dash .dk span{font-size:11px;color:#6a6f68}
+.dash .bad{color:#b3362b}.dash .ok{color:#3f7f22}.dash details.dl summary{cursor:pointer;font-weight:600;color:#3f7f22;margin-top:4px}
+.dash .mt tr[data-sel]:hover,.dash .mt tr[data-node]:hover{background:#f4f7f1}
+@media (max-width:760px){#drw{top:auto;height:62vh;width:100vw;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}body.drw-open .leaflet-top.leaflet-right{right:0}.dash{width:230px}}
+
+@media (max-width:760px){
+  #wrap{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  #map{grid-row:1}
+  #side{grid-row:2;border-right:0;border-top:1px solid var(--line);max-height:46vh}
+  #side.min .tabs,#side.min .pane{display:none}
+  #toggle{display:inline-block}
+}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <aside id="side">
+    <div class="bar">
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><select id="f-patch" aria-label="Patch" data-notr></select><button class="btn" id="toggle" type="button">▾</button></div>
+      <div class="row" style="flex-wrap:nowrap;gap:6px"><input id="q" type="search" list="ql" placeholder="Kisan khojein: naam ya ID" data-tx="Kisan khojein: naam ya ID|Search farmer: name or ID|ph" autocomplete="off" style="flex:1"><button class="btn" id="optT" type="button" aria-expanded="false" title="Map settings" style="white-space:nowrap">⚙ <span data-tx="Settings|Settings">Settings</span> ▾</button></div><datalist id="ql"></datalist>
+      <div id="opts" hidden style="display:grid;gap:8px">
+      <div class="row">
+        <span class="seg" id="base"><button data-b="sat" aria-pressed="true" data-tx="Satellite|Satellite">Satellite</button><button data-b="hyb" aria-pressed="false" data-tx="Satellite + naam|Satellite + names">Satellite + naam</button><button data-b="osm" aria-pressed="false" data-tx="Map|Map">Map</button></span>
+        <label class="note" style="display:flex;align-items:center;gap:4px"><input type="checkbox" id="lbl" checked> <span data-tx="Labels|Labels">Labels</span></label>
+      </div>
+      <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="note" style="white-space:nowrap" data-tx="Satellite photo|Satellite photo">Satellite photo</span><select id="wb" aria-label="Satellite photo" style="flex:1"></select>
+      </div>
+      <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="note" style="white-space:nowrap" data-tx="Saal|Year">Saal</span><button type="button" class="efi" data-i="mp_yr" data-notr aria-label="info">i</button><select id="yr" aria-label="Year" style="flex:1"></select></div>
+      <div class="row" style="align-items:center;flex-wrap:nowrap"><span class="note" style="white-space:nowrap" data-tx="Drone photo|Drone photo">Drone photo</span><button type="button" class="efi" data-i="mp_drone" data-notr aria-label="info">i</button><select id="dr" aria-label="Drone photo" style="flex:1"></select>
+        <label class="note" style="display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" id="pl" checked> <span data-tx="Paudhe|Plants">Paudhe</span></label><button type="button" class="efi" data-i="mp_pl" data-notr aria-label="info">i</button>
+      </div>
+      <div class="row">
+        <span class="seg" id="cmode"><button data-c="one" aria-pressed="true" data-tx="Ek rang|One colour">Ek rang</button><button data-c="each" aria-pressed="false" data-tx="Har kisan alag rang|Colour per farmer">Har kisan alag rang</button></span>
+        <button class="btn" id="fdraw" type="button" data-tx="✏ Fencing|✏ Fencing">✏ Fencing</button><button type="button" class="efi" data-i="mp_fd" data-notr aria-label="info">i</button>
+        <a class="btn" href="Patch-Farmer-Datasee.kmz" download style="text-decoration:none" title="Isi map jaisa KMZ (Datasee boundary), Google Earth ke liye" data-tx="Isi map jaisa KMZ (Datasee boundary), Google Earth ke liye|KMZ like this map (Datasee boundaries), for Google Earth|title">⬇ KMZ</a>
+      </div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist"><button role="tab" data-tab="info" aria-selected="true" data-tx="Jaankari|Details">Jaankari</button><button role="tab" data-tab="tree" aria-selected="false" data-tx="Folders|Folders">Folders</button></nav>
+    <div class="pane" id="p-info"></div>
+    <div class="pane" id="p-tree" hidden></div>
+  </aside>
+  <div id="map"></div>
+  <aside id="drw" hidden aria-label="Details"><button type="button" id="drwx" class="x" aria-label="Close">✕</button><div id="drwb"></div></aside>
+</div>
+<script src="/map/leaflet/leaflet.js"></script>
+<script type="text/plain" id="mapjs">
+(function(){
+{const ob=document.getElementById("opts"),ot=document.getElementById("optT"),k="map-opts-open",set=o=>{ob.hidden=!o;ot.setAttribute("aria-expanded",o);ot.lastChild.textContent=o?" ▴":" ▾";try{localStorage.setItem(k,o?"1":"")}catch(e){}};
+ let o0=false;try{o0=!!localStorage.getItem(k)}catch(e){}set(o0);ot.addEventListener("click",()=>set(ob.hidden))}
+const HI={"Google (sharp, recent)": "Google (साफ़, नई)", "Sharp photo (Esri 0.6 m, 2018-2023)": "साफ़ फ़ोटो (Esri 0.6 मीटर, 2018-2023)", "Recent but blurry (Sentinel-2, 10 m, this month)": "ताज़ा पर धुंधली (Sentinel-2, 10 मीटर, इसी महीने की)", "Esri, ": "Esri, ", "as of end": "के अंत तक", "Google imagery could not load (check the key).": "Google फ़ोटो नहीं खुल पाई (key जाँचें)।", "Drone photo taken": "ड्रोन फ़ोटो ली गई", "Google satellite imagery (see date in Google Earth)": "Google सैटेलाइट फ़ोटो (तारीख़ Google Earth में देखें)", "Photo taken": "फ़ोटो ली गई", "My location": "मेरी लोकेशन", "Could not get location. Allow location access, or open the map in a new tab.": "लोकेशन नहीं मिली। फ़ोन/ब्राउज़र में लोकेशन की अनुमति दें, या मैप को नए टैब में खोलें।", "Patch boundary": "पैच की सीमा", "Farm plot": "किसान का प्लॉट", "Selected": "चुना हुआ", "Plant data could not be loaded from the patch sheet": "पैच शीट से पौधों की जानकारी नहीं आ पाई", "planted": "लगाए", "now": "अभी", "No plants recorded for this farmer in the patch sheet": "पैच शीट में इस किसान के पौधे दर्ज नहीं हैं", "Land": "ज़मीन", "acres": "एकड़", "Baseline income": "बेसलाइन आय", "Project income": "प्रोजेक्ट से आय", "Note": "नोट", "Farmer not found in the sheet": "यह किसान शीट में नहीं मिला", "Matched to the sheet by name": "नाम के आधार पर शीट से मिलाया", "Loading plants and survival…": "पौधे और जीवित दर आ रहे हैं…", "Overlap with neighbour removed": "पड़ोसी प्लॉट से चढ़ा हिस्सा हटाया", "Area": "क्षेत्रफल", "Started": "शुरुआत", "Full patch details": "पैच की पूरी जानकारी", "Plants (from patch sheet)": "पौधे (पैच शीट से)", "h": "घंटे", "ago": "पहले का", "All patches": "सभी पैच", "on map": "मैप पर", "no KML": "KML नहीं", "Patches and farm plots": "पैच और किसानों की ज़मीन", "patches mapped": "पैच मैप पर", "farm plots": "किसानों के प्लॉट", "patches without KML": "पैच का KML नहीं", "Click a boundary for its name, area and sheet details. Colours and lines are the same as in the KML / Google Earth.": "किसी सीमा पर क्लिक करें: नाम, क्षेत्रफल और शीट की जानकारी खुलेगी।", "Patches": "पैच", "plots": "प्लॉट", "No KML yet for these": "इनका KML अभी नहीं है", "all": "सभी", "Farmer HH": "किसान परिवार", "This patch has no KML on the map yet.": "इस पैच का KML अभी मैप में नहीं है।", "Farmers": "किसान", "in sheet": "शीट में", "found on map": "मैप पर मिले", "not on map": "मैप पर नहीं", "not in sheet": "शीट में नहीं मिला", "Loading sheet data…": "शीट की जानकारी आ रही है…", "Folders from the KML/KMZ file. Untick to hide on the map.": "KML/KMZ फ़ाइल के फ़ोल्डर। टिक हटाने से वह सीमा मैप से छिप जाएगी।", "Newest (each patch)": "सबसे नई (हर पैच)", "Off (satellite only)": "बंद (सिर्फ़ सैटेलाइट)", "Drone survey": "ड्रोन सर्वे", "Plants (drone)": "पौधे (ड्रोन)", "Dead": "मरे / सूखे", "zoom in to see": "ज़ूम करके देखें", "alive": "जीवित", "dead": "मरे", "Plants counted by drone": "ड्रोन से गिने पौधे", "No plants found in this plot in the drone survey": "ड्रोन सर्वे में इस प्लॉट में कोई पौधा नहीं मिला", "Drone photo": "ड्रोन फ़ोटो", "older": "पुरानी", "plants counted": "पौधे गिने", "Mango": "आम", "Bamboo": "बांस", "Native": "देसी पेड़", "Alive": "जीवित", "Planted (no survival survey)": "लगाए (जीवित-दर सर्वे नहीं)", "Survival": "जीवित दर", "Mobile": "मोबाइल", "Cluster": "क्लस्टर", "Donor": "डोनर", "Satellite": "सैटेलाइट", "Satellite + names": "सैटेलाइट + नाम", "Map": "नक्शा", "Labels": "नाम", "Satellite photo": "सैटेलाइट फ़ोटो", "Plants": "पौधे", "One colour": "एक रंग", "Colour per farmer": "हर किसान अलग रंग", "Details": "जानकारी", "Folders (KML)": "फ़ोल्डर (KML)", "Search farmer: name or ID": "किसान खोजें: नाम या ID", "Clean KMZ like this map, for Google Earth": "इसी मैप जैसा साफ़ KMZ, Google Earth के लिए", "Patch": "पैच"};
+Object.assign(HI,{"Download Excel (all patches)":"Excel डाउनलोड करें (सभी पैच)","preparing":"बन रहा है","Each cell: sheet % / drone % (alive). Red = more than 10 points apart.":"हर खाने में: शीट % / ड्रोन % (जीवित)। लाल = 10 अंक से ज़्यादा अंतर।","Patch-wise":"पैच-वार","Farmer-wise":"किसान-वार","Drone vs sheet": "ड्रोन बनाम शीट", "Sheet": "शीट", "Drone": "ड्रोन", "Planted": "लगाए", "Alive": "जीवित", "Difference": "अंतर", "Farmer-wise match": "किसान-वार मिलान", "Download Excel": "Excel डाउनलोड करें", "All patches: drone vs sheet": "सभी पैच: ड्रोन बनाम शीट", "Type": "प्रकार", "Farmer": "किसान", "points": "अंक", "Red = drone and sheet differ by more than 10 points.": "लाल = ड्रोन और शीट में 10 अंक से ज़्यादा अंतर।", "Loading…": "आ रहा है…", "Sheet survival from the patch sheet (latest survey); drone from the Datasee survey.": "शीट का जीवित दर पैच शीट के आख़िरी सर्वे से; ड्रोन Datasee सर्वे से।", "Excel could not be made (internet?)": "Excel नहीं बन पाया (इंटरनेट?)", "Patch": "पैच", "Drone date": "ड्रोन की तारीख़", "Sheet %": "शीट %", "Drone %": "ड्रोन %", "Dead": "मरे / सूखे", "Plot": "प्लॉट", "acres": "एकड़", "Survey date": "सर्वे की तारीख़", "only planted count in drone": "ड्रोन में सिर्फ़ लगाए की गिनती"});
+Object.assign(HI,{"Fencing": "फेंसिंग", "Fence length": "फेंसिंग की लंबाई", "Area inside fence": "फेंसिंग के अंदर क्षेत्र", "Poles (estimate, one per 3 m)": "खंभे (अंदाज़ा, 3 मीटर पर एक)", "Draw fencing": "फेंसिंग खींचें", "Undo": "पिछला हटाओ", "Finish": "पूरा", "Cancel": "रद्द", "points": "बिंदु", "Delete": "मिटाएँ", "See the fence line": "फेंसिंग की लाइन देखें", "per metre of fence": "प्रति मीटर फेंसिंग", "Drawn in this browser (not saved yet)": "इस ब्राउज़र में खींची (अभी सेव नहीं)", "Traced from drone photo": "ड्रोन फ़ोटो से खींची", "All years": "सभी साल", "patches": "पैच", "Click along the fence poles on the drone photo (zoom 19-21 shows poles clearly). Click the first point or \"Finish\" to close.": "ड्रोन फ़ोटो पर खंभों के साथ-साथ क्लिक करते जाएँ (ज़ूम 19-21 पर खंभे साफ़ दिखते हैं)। पहले बिंदु पर क्लिक या \"पूरा\" से बंद होगा।", "Download the KML and send it; it will be added to the map for everyone.": "KML डाउनलोड करके भेज दें, इसे सबके लिए मैप में जोड़ दिया जाएगा।"});
+Object.assign(HI,{"No survey this year": "इस साल सर्वे नहीं हुआ", "No drone count": "ड्रोन गिनती नहीं", "patches surveyed": "पैच का ड्रोन सर्वे", "latest survey": "सबसे नया सर्वे", "All years (latest survey)": "सभी साल (सबसे नया सर्वे)", "Latest in this year": "इस साल का सबसे नया", "photo only": "सिर्फ़ फ़ोटो", "Year": "साल", "No drone survey of this patch in this year": "इस साल इस पैच का ड्रोन सर्वे नहीं हुआ", "surveys": "सर्वे", "Pond / water": "तालाब / पानी", "Pond / water (drone)": "तालाब / पानी (ड्रोन)", "Water area": "पानी का क्षेत्र", "Perimeter": "घेरा (किनारे की लंबाई)", "In farm plot of": "किसान के प्लॉट में", "Water expenses (patch)": "पानी पर ख़र्च (पैच)", "Open farm plot": "किसान का प्लॉट खोलें", "This farmer's": "इस किसान के", "In the whole patch": "पूरे पैच में", "Plantation expenses": "पौधारोपण का ख़र्च", "On this farmer": "इस किसान पर", "On the whole patch": "पूरे पैच पर", "Location": "जगह", "Fencing / protection expenses": "फेंसिंग / सुरक्षा का ख़र्च", "Total patch expenses": "पैच का कुल ख़र्च", "Boundary length": "सीमा की लंबाई", "Expenses on this farmer": "इस किसान पर ख़र्च", "Total expense (till date)": "कुल ख़र्च (शुरू से अब तक)", "Total": "कुल", "For": "किस चीज़ पर", "Item": "आइटम", "Fencing / protection": "फेंसिंग / सुरक्षा", "Water (pond, borewell)": "पानी (तालाब, बोरवेल)", "Plantation": "पौधारोपण", "Other": "बाक़ी ख़र्च", "No expense recorded": "कोई ख़र्च दर्ज नहीं", "per metre of boundary": "प्रति मीटर सीमा", "About": "लगभग", "Only": "सिर्फ़", "FYs": "वाले FY", "Plant summary": "पौधों का हिसाब", "Farmer-wise": "किसान-वार", "Patch-wise": "पैच-वार", "Planted": "लगाए", "Alive": "ज़िंदा", "Dead": "मरे", "Survival": "सर्वाइवल", "Collapse / expand": "छोटा / बड़ा", "Boundary = outer edge of the Datasee farm plots. It will be exact once a fencing KML is available.": "सीमा = Datasee के किसान प्लॉट की बाहरी लकीर। असली फेंसिंग की KML मिलने पर यह और सही होगा।", "Area is measured from water visible in the drone photo (Datasee \"Waterbodies\"), on the survey day.": "क्षेत्र ड्रोन फ़ोटो में दिखे पानी से नापा गया (Datasee \"Waterbodies\"), सर्वे के दिन जितना पानी था उतना।", "plants were only counted (alive/dead not checked in that survey)": "पौधों की सिर्फ़ गिनती हुई (उस सर्वे में ज़िंदा/मरे नहीं देखे गए)", "Patch boundary (Datasee)": "पैच की सीमा (Datasee)", "Area (map)": "क्षेत्र (मैप)", "Boundary": "सीमा", "Boundaries are from the Datasee drone survey. Click a farm plot, plant, pond or patch boundary: details and expenses open on the right.": "सीमाएँ Datasee ड्रोन सर्वे की हैं। किसान प्लॉट, पौधे, तालाब या पैच की सीमा पर क्लिक करें: दाईं ओर पूरी जानकारी और ख़र्च खुलेगा।", "Expenses could not be loaded from the patch sheet": "ख़र्च पैच शीट से नहीं आ पाया", "No expense found for this farmer in the sheet": "इस किसान का ख़र्च शीट में नहीं मिला", "Folders": "फ़ोल्डर"});
+const LG=window.LANG||"hl";
+const T=(hl,en)=>LG==="hi"&&HI[en]?HI[en]:(window.T?window.T(hl,en):hl);
+/* Google satellite (Map Tiles API) ki key yahan daalein; khaali ho to Google ka option nahi dikhta. Key Google Cloud me sirf earthfocus-livelihood.github.io ke liye restrict rakhein. */
+const GKEY="";
+document.querySelectorAll("[data-tx]").forEach(e=>{const [h,en,at]=e.dataset.tx.split("|");const v=T(h,en);if(at==="ph")e.placeholder=v;else if(at==="title")e.title=v;else e.textContent=v;if(LG==="hi")e.setAttribute("data-notr","")});
+const API="https://script.google.com/macros/s/AKfycbw_VGrkTUQ1nfjJMBo3VA7gM-xwd39XF5Y4JMSmsB57KRkAmPzlAH5hTSBU8a0y69fu/exec";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=s=>{const v=parseFloat(String(s??"").replace(/[,₹\s]/g,""));return isNaN(v)?0:v};
+const inr=v=>Math.round(v).toLocaleString("en-IN");
+const ac=v=>(+v||0).toFixed(2);
+
+/* ---------- KML tree → nodes ---------- */
+const ALL=[],PM=[];   // ALL: every node; PM: placemarks
+(function walk(list,parent){list.forEach(n=>{n.par=parent;n.on=n.v!==0;n.i=ALL.length;ALL.push(n);if(n.t==="f")walk(n.c,n);else PM.push(n)})})((window.MAPDATA||{}).tree||[],null);
+const normId=s=>String(s||"").replace(/\s+/g,"").toUpperCase();
+const baseId=s=>normId(s).replace(/_[A-Z]$/,"");
+// KML colour aabbggrr → css
+const kc=c=>{c=String(c||"ffffffff").padStart(8,"f");return {col:"#"+c.slice(6,8)+c.slice(4,6)+c.slice(2,4),a:parseInt(c.slice(0,2),16)/255}};
+const PAL=["#7cc242","#f2b134","#4fb3bf","#e8765c","#a98bd9","#5fa8e8","#d9c84f","#e58fb5","#6fcf97","#f29e4c"];
+let cmode="one";try{cmode=localStorage.getItem("map-cmode")||"one"}catch(e){}
+function farmColor(n){if(cmode!=="each")return "#7cc242";let h=0;const k=n.id||n.fn||n.n;for(const ch of String(k))h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]}
+function styleOf(n){
+  if(n.k==="patch")return {color:"#ffd23f",weight:3,opacity:1,fill:false,dashArray:null};
+  return {color:"#ffffff",weight:1.2,opacity:.9,fill:true,fillColor:farmColor(n),fillOpacity:cmode==="each"?.38:.22}}
+const HL={color:"#00e5ff",weight:4,opacity:1};
+
+/* ---------- map ---------- */
+const map=L.map("map",{preferCanvas:true,renderer:L.canvas({padding:.3,tolerance:3}),zoomControl:true,attributionControl:true,maxZoom:22});
+const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/";
+const sat=L.tileLayer(ESRI+"World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19,attribution:"Imagery © Esri, Maxar, Earthstar Geographics"});
+const ref=L.tileLayer(ESRI+"Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19,attribution:"Labels © Esri"});
+const roads=L.tileLayer(ESRI+"Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",{maxZoom:22,maxNativeZoom:19});
+const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:22,maxNativeZoom:19,attribution:"© OpenStreetMap"});
+/* Satellite photo: Esri World Imagery. "Sabse nayi" = live layer (har mahine naya release). Purane saal Esri Wayback se. */
+const WB0={"latest": ["2026-12-17", 12718, "World_Imagery_Metadata_2026_r12"], "years": [["2014-12-30", 5844, "World_Imagery_Metadata_2014_r21"], ["2015-12-16", 28163, "World_Imagery_Metadata_2015_r23"], ["2016-12-20", 18966, "World_Imagery_Metadata_2016_r22"], ["2017-11-16", 25521, "World_Imagery_Metadata_2017_r19"], ["2018-12-14", 23448, "World_Imagery_Metadata_2018_r17"], ["2019-12-12", 4756, "World_Imagery_Metadata_2019_r16"], ["2020-12-16", 29260, "World_Imagery_Metadata_2020_r16"], ["2021-12-21", 26120, "World_Imagery_Metadata_2021_r17"], ["2022-12-14", 45134, "World_Imagery_Metadata_2022_r15"], ["2023-12-07", 56102, "World_Imagery_Metadata_2023_r11"], ["2024-12-12", 16453, "World_Imagery_Metadata_2024_r13"], ["2025-12-18", 13192, "World_Imagery_Metadata_2025_r12"], ["2026-12-17", 12718, "World_Imagery_Metadata_2026_r12"]]};
+let WB=WB0,wbSel=(()=>{let v=null;try{v=localStorage.getItem("map-wb3")}catch(e){}return v||(GKEY?"g":"live")})();
+/* Sabse taaza: Sentinel-2 (ESA/Copernicus, Esri ke zariye, bina key). Har 5 din naya, par 10 m ka (kheton ki shakal dikhti hai, ek-ek ped nahi). Har jagah sabse nayi badal-rahit photo pehle. */
+const S2="https://sentinel.arcgis.com/arcgis/rest/services/Sentinel2/ImageServer";
+const S2MR=JSON.stringify({mosaicMethod:"esriMosaicAttribute",sortField:"acquisitiondate",sortValue:"2099/01/01",ascending:true,mosaicOperation:"MT_FIRST",where:"cloudcover<0.1"});
+const S2Layer=L.TileLayer.extend({getTileUrl(c){const ts=this.getTileSize(),nw=c.scaleBy(ts),se=nw.add(ts),m=this._map;
+  const a=L.CRS.EPSG3857.project(m.unproject(nw,c.z)),b=L.CRS.EPSG3857.project(m.unproject(se,c.z));
+  return S2+"/exportImage?"+new URLSearchParams({f:"image",bbox:[a.x,b.y,b.x,a.y].map(v=>v.toFixed(1)).join(","),bboxSR:"3857",imageSR:"3857",size:ts.x+","+ts.y,format:"jpgpng",mosaicRule:S2MR,renderingRule:JSON.stringify({rasterFunction:"Natural Color"})})}});
+const WBT=r=>"https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/"+r+"/{z}/{y}/{x}";
+const mon=d=>{const m=String(d).match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return d;return (+m[3])+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]+" "+m[1]};
+function fillWb(){$("wb").innerHTML=(GKEY?`<option value="g">${T("Google (saaf aur nayi)","Google (sharp, recent)")}</option>`:"")+`<option value="live">${T("Saaf photo (Esri 0.6 m, 2018-2023)","Sharp photo (Esri 0.6 m, 2018-2023)")}</option><option value="s2">${T("Taaza photo, dhundhli (Sentinel-2, 10 m, is mahine ki)","Recent but blurry (Sentinel-2, 10 m, this month)")}</option>`+WB.years.slice().reverse().filter(y=>y[1]!==WB.latest[1]).map(y=>`<option value="${y[1]}">${T("Esri, ","Esri, ")}${y[0].slice(0,4)} ${T("ke ant tak ki","as of end")}</option>`).join("");$("wb").value=wbSel}
+fetch("https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json").then(r=>r.json()).then(d=>{const rs=Object.keys(d).map(k=>{const m=(d[k].itemTitle||"").match(/(\d{4}-\d{2}-\d{2})/);return m?[m[1],+k,(d[k].metadataLayerUrl||"").split("/services/")[1].split("/")[0]]:null}).filter(Boolean).sort((a,b)=>a[0]<b[0]?-1:1);
+  if(!rs.length)return;const by={};rs.forEach(r=>by[r[0].slice(0,4)]=r);WB={latest:rs[rs.length-1],years:Object.values(by).sort((a,b)=>a[0]<b[0]?-1:1)};fillWb();imgDate()}).catch(()=>{});
+const wbl=L.tileLayer(WBT(WB0.latest[1]),{maxZoom:22,maxNativeZoom:19,attribution:"Imagery © Esri World Imagery Wayback"});
+/* Google satellite (Map Tiles API). Key yahan daalein; khaali ho to yeh option nahi dikhta. Key Google Cloud me sirf earthfocus-livelihood.github.io ke liye restrict rakhein. */
+const GT="https://tile.googleapis.com/v1/";
+let gSess=null;try{const g=JSON.parse(localStorage.getItem("map-gsess")||"null");if(g&&g.k===GKEY&&g.exp*1000>Date.now()+864e5)gSess=g.s}catch(e){}
+const gl=L.tileLayer("",{maxZoom:22,maxNativeZoom:21,attribution:""});
+async function gReady(){if(!GKEY)return false;if(gSess){gl.setUrl(GT+"2dtiles/{z}/{x}/{y}?session="+gSess+"&key="+GKEY);return true}
+  try{const r=await fetch(GT+"createSession?key="+GKEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mapType:"satellite",language:"en-US",region:"IN"})});const d=await r.json();if(!d.session)return false;
+    gSess=d.session;try{localStorage.setItem("map-gsess",JSON.stringify({k:GKEY,s:d.session,exp:+d.expiry}))}catch(e){}gl.setUrl(GT+"2dtiles/{z}/{x}/{y}?session="+gSess+"&key="+GKEY);return true}catch(e){return false}}
+async function gAttr(){if(wbSel!=="g"||!gSess)return;const b=map.getBounds();try{const d=await (await fetch(GT+"viewport?"+new URLSearchParams({session:gSess,key:GKEY,zoom:Math.round(map.getZoom()),north:b.getNorth(),south:b.getSouth(),east:b.getEast(),west:b.getWest()}))).json();
+  const a=map.attributionControl;if(gl._gA)a.removeAttribution(gl._gA);gl._gA=d.copyright?"Imagery "+d.copyright:"";if(gl._gA)a.addAttribution(gl._gA)}catch(e){}}
+const s2l=new S2Layer("",{maxZoom:22,maxNativeZoom:17,minZoom:3,className:"s2tiles",attribution:"Sentinel-2 © ESA Copernicus, via Esri"});
+const BASES={sat:[sat],hyb:[sat,roads,ref],osm:[osm]};let base="sat";
+function setBase(b){if(!BASES[b])b="sat";[sat,wbl,s2l,gl,ref,roads,osm].forEach(l=>map.hasLayer(l)&&map.removeLayer(l));BASES[b].map(l=>l===sat?(wbSel==="g"?gl:wbSel==="s2"?s2l:wbSel!=="live"?wbl:sat):l).forEach(l=>l.addTo(map));wbl.bringToBack();sat.bringToBack();base=b;imgDate&&setTimeout(imgDate,0);window.__drApply&&window.__drApply();
+  document.querySelectorAll("#base button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.b===b));try{localStorage.setItem("map-base",b)}catch(e){}}
+const b0=(()=>{try{return localStorage.getItem("map-base")}catch(e){return null}})()||"sat";
+if(wbSel==="g"){wbSel="live";setBase(b0);gReady().then(ok=>{if(ok){wbSel="g";setBase(base);fillWb&&$("wb").options.length&&($("wb").value="g")}})}else setBase(b0);
+$("wb").addEventListener("change",async e=>{wbSel=e.target.value;if(wbSel==="g"&&!(await gReady())){alert(T("Google photo abhi nahi khul payi (key check karein).","Google imagery could not load (check the key)."));wbSel="live";fillWb()}try{localStorage.setItem("map-wb3",wbSel)}catch(x){}if(wbSel!=="live"&&wbSel!=="s2")wbl.setUrl(WBT(wbSel));setBase(base==="osm"?"sat":base)});
+// photo kab ki hai: Esri metadata (capture date, source, resolution) map ke beech ke point par
+let dateBox=null,dTimer=null,dSeq=0;
+const DateCtl=L.Control.extend({options:{position:"bottomleft"},onAdd(){dateBox=L.DomUtil.create("div","imgdate");dateBox.style.display="none";return dateBox}});
+function imgDate(){if(!dateBox)return;clearTimeout(dTimer);dTimer=setTimeout(async()=>{
+  if(base==="osm"){dateBox.style.display="none";return}
+  const dd=window.droneHere&&droneHere();if(dd){dateBox.innerHTML=`${T("Drone photo khinchi gayi","Drone photo taken")}: <b>${mon(dd.d)}</b> · <span data-notr>${esc(dd.c)}</span> · Datasee`;dateBox.style.display="";return}
+  if(wbSel==="g"){gAttr();dateBox.innerHTML=T("Google satellite photo (tareekh Google Earth me dekhein)","Google satellite imagery (see date in Google Earth)");dateBox.style.display="";return}
+  if(wbSel==="s2"){const c=map.getCenter(),q=++dSeq;try{const d=await (await fetch(S2+"/query?"+new URLSearchParams({f:"json",where:"cloudcover<0.1",geometry:c.lng+","+c.lat,geometryType:"esriGeometryPoint",inSR:"4326",spatialRel:"esriSpatialRelIntersects",outFields:"acquisitiondate",orderByFields:"acquisitiondate DESC",resultRecordCount:"1",returnGeometry:"false"}))).json();if(q!==dSeq)return;
+      const a=d&&d.features&&d.features[0]&&d.features[0].attributes;if(!a){dateBox.style.display="none";return}const dt=new Date(a.acquisitiondate);
+      dateBox.innerHTML=`${T("Yeh photo khinchi gayi","Photo taken")}: <b>${dt.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()]} ${dt.getFullYear()}</b> · Sentinel-2 · 10 m`;dateBox.style.display=""}catch(e){dateBox.style.display="none"}return}
+  const rel=wbSel==="live"?WB.latest:(WB.years.find(y=>String(y[1])===String(wbSel))||WB.latest);
+  const z=Math.max(10,Math.min(23,Math.round(map.getZoom()))),c=map.getCenter(),q=++dSeq;
+  const u="https://metadata.maptiles.arcgis.com/arcgis/rest/services/"+rel[2]+"/MapServer/"+Math.min(13,23-z)+"/query?"+new URLSearchParams({f:"json",where:"1=1",outFields:"SRC_DATE2,NICE_DESC,SAMP_RES",geometry:JSON.stringify({spatialReference:{wkid:4326},x:c.lng,y:c.lat}),returnGeometry:"false",geometryType:"esriGeometryPoint",spatialRel:"esriSpatialRelIntersects"});
+  try{const d=await (await fetch(u)).json();if(q!==dSeq)return;const a=d&&d.features&&d.features[0]&&d.features[0].attributes;if(!a||!a.SRC_DATE2){dateBox.style.display="none";return}
+    const dt=new Date(a.SRC_DATE2),ds=dt.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()]+" "+dt.getFullYear();
+    dateBox.innerHTML=`${T("Yeh photo khinchi gayi","Photo taken")}: <b>${ds}</b>${a.NICE_DESC?" · "+esc(a.NICE_DESC):""}${a.SAMP_RES?" · "+(+a.SAMP_RES).toFixed(1)+" m":""}`;dateBox.style.display=""}catch(e){dateBox.style.display="none"}},500)}
+$("base").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(b)setBase(b.dataset.b)});
+
+// patches drawn first, farms on top (so a click inside a farm opens the farm)
+const order=PM.filter(n=>n.k==="patch").concat(PM.filter(n=>n.k!=="patch"));
+const labelled=new Set();
+order.forEach(n=>{
+  const lyr=L.polygon(n.g.map(p=>p.map(r=>r.map(([x,y])=>[y,x]))),styleOf(n));
+  lyr.node=n;n.lyr=lyr;
+  lyr.on("click",e=>{L.DomEvent.stop(e);openNode(n,e.latlng)});
+  if(n.k==="farm")lyr.bindTooltip(()=>`<b>${esc(farmShort(n))}</b> · ${ac(n.a)} ac`,{sticky:true,direction:"top",opacity:.95,className:"htip"});
+  if(n.k==="farm"){lyr.on("mouseover",()=>{if(!hl||!hl.includes(lyr))lyr.setStyle({fillOpacity:.5})});lyr.on("mouseout",()=>{if(!hl||!hl.includes(lyr))lyr.setStyle(styleOf(n))})}
+  // clickable name labels: one per farm plot, one per patch (Farmer Wise boundary)
+  if(n.lp){let html=null,cls="";
+    if(n.k==="farm"){html=`<div><b>${esc(farmShort(n))}</b><span>${ac(n.a)} ac</span></div>`;cls="flab"}
+    else if(n.pc&&!labelled.has(n.pc)&&!/year/i.test(pathOf(n).join(" "))){labelled.add(n.pc);html=`<div>${esc(n.pc)}<small data-notr></small></div>`;cls="plab"}
+    if(html){const m=L.marker(n.lp,{icon:L.divIcon({className:cls,html,iconSize:null}),keyboard:false,riseOnHover:true});m.on("click",e=>{L.DomEvent.stop(e);n.k==="patch"?selectPatch(n.pc):openNode(n,L.latLng(n.lp))});m.node=n;n.lab=m}}
+});
+function pathOf(n){const p=[];let x=n.par;while(x){p.unshift(x.n);x=x.par}return p}
+function farmShort(n){const f=window.__ready&&farmerOf(n);const src=f&&!f.byName?f.name:n.n;const m=String(src||"").replace(/\s+/g," ").match(/^([^/(,]+)/);return (m?m[1]:src).replace(/\s*-\s*\d+\s*$/,"").trim()}
+function effOn(n){if(n.pc&&window.__pOn&&!window.__pOn(n.pc))return false;let x=n;while(x){if(!x.on)return false;x=x.par}return true}
+function sync(){PM.forEach(n=>{const want=effOn(n);[n.lyr,n.lab].forEach(l=>{if(!l)return;if(want&&!map.hasLayer(l))l.addTo(map);else if(!want&&map.hasLayer(l))map.removeLayer(l)})})}
+sync();
+const allB=L.latLngBounds([]);PM.forEach(n=>allB.extend(n.lyr.getBounds()));
+map.fitBounds(allB,{padding:[20,20]});
+function zcls(){const z=map.getZoom(),m=$("map");m.classList.toggle("zlo",z<16);m.classList.toggle("zfar",z<13)}
+map.on("zoomend",zcls);zcls();
+/* Zoom par "Map data not yet available" na aaye: is jagah satellite photo kis zoom tak hai, Esri se poochh kar usse aage photo ko bada karke dikhate hain */
+const NZ={};let nzSeq=0;
+async function nativeZoom(){const z0=map.getZoom();if(base==="osm"||wbSel==="s2"||wbSel==="g"||z0<15)return;const c=map.getCenter(),rel=wbSel,q=++nzSeq;
+  const key=rel+"|"+map.project(c,14).divideBy(256).floor().toString();let nz=NZ[key];
+  if(nz==null){nz=16;for(const z of [19,18,17]){const t=map.project(c,z).divideBy(256).floor();
+      const u=rel==="live"?ESRI+"World_Imagery/MapServer/tilemap/"+z+"/"+t.y+"/"+t.x+"/1/1":"https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tilemap/"+rel+"/"+z+"/"+t.y+"/"+t.x;
+      try{const d=await (await fetch(u)).json();if(d&&d.data&&d.data[0]){nz=z;break}}catch(e){nz=17;break}}
+    NZ[key]=nz}
+  if(q!==nzSeq)return;
+  [sat,wbl].forEach(l=>{if(l.options.maxNativeZoom!==nz){l.options.maxNativeZoom=nz;if(map.hasLayer(l)){map.removeLayer(l);l.addTo(map);l.bringToBack()}}})}
+map.on("moveend",nativeZoom);
+/* Saaf dikhe: kisan ka naam tabhi jab woh apne plot me sama jaye aur doosre naam par na chadhe (bada plot pehle). Chhupe naam plot par mouse le jaane / click par dikhte hain. */
+function declutter(){const z=map.getZoom(),placed=[],sz=map.getSize();
+  const labs=PM.filter(n=>n.lab&&map.hasLayer(n.lab)).sort((a,b)=>(a.k==="patch"?-1:0)-(b.k==="patch"?-1:0)||b.a-a.a);
+  labs.forEach(n=>{const el=n.lab.getElement();if(!el)return;const d=el.firstElementChild;if(!d)return;
+    if(n.k==="farm"&&z<16){el.style.visibility="hidden";return}
+    const pt=map.latLngToContainerPoint(n.lab.getLatLng());
+    if(pt.x<-200||pt.y<-100||pt.x>sz.x+200||pt.y>sz.y+100){el.style.visibility="";return}
+    const w=d.offsetWidth||60,h=d.offsetHeight||24,r=[pt.x-w/2-2,pt.y-h/2-1,pt.x+w/2+2,pt.y+h/2+1];
+    let ok=!placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
+    if(ok&&n.k==="farm"){const b=n.lyr.getBounds(),p1=map.latLngToContainerPoint(b.getNorthWest()),p2=map.latLngToContainerPoint(b.getSouthEast());
+      if((p2.x-p1.x)<w*0.7||(p2.y-p1.y)<h*0.9)ok=false}
+    el.style.visibility=ok?"":"hidden";if(ok)placed.push(r)})}
+map.on("zoomend moveend",()=>requestAnimationFrame(declutter));setTimeout(declutter,400);
+$("lbl").addEventListener("change",e=>$("map").classList.toggle("nolbl",!e.target.checked));
+
+// my location (field me kaam aata hai)
+const Loc=L.Control.extend({options:{position:"topleft"},onAdd(){const d=L.DomUtil.create("div","leaflet-bar");const a=L.DomUtil.create("a","locbtn",d);a.href="#";a.title=T("Meri location","My location");a.innerHTML="◎";
+  L.DomEvent.on(a,"click",e=>{L.DomEvent.stop(e);map.locate({setView:true,maxZoom:18,enableHighAccuracy:true})});return d}});
+new Loc().addTo(map);let me=null;
+map.on("locationfound",e=>{me&&map.removeLayer(me);me=L.layerGroup([L.circle(e.latlng,{radius:e.accuracy,color:"#4aa3ff",weight:1,fillOpacity:.12}),L.circleMarker(e.latlng,{radius:7,color:"#fff",weight:2,fillColor:"#1a73e8",fillOpacity:1})]).addTo(map)});
+map.on("locationerror",()=>alert(T("Location nahi mili. Phone/browser me location ki anumati dein, ya map ko poori screen (naye tab) me kholein.","Could not get location. Allow location access, or open the map in a new tab.")));
+L.control.scale({imperial:false}).addTo(map);
+new DateCtl().addTo(map);fillWb();map.on("moveend",imgDate);setTimeout(imgDate,300);
+const Leg=L.Control.extend({options:{position:"bottomright"},onAdd(){const d=L.DomUtil.create("div","legend");d.innerHTML=`<div><i style="border:3px solid #ffd23f"></i>${T("Patch ki seema","Patch boundary")}</div><div><i style="background:rgba(124,194,66,.45);border:1.5px solid #fff;outline:1px solid #999"></i>${T("Kisan ka plot","Farm plot")}</div><div><i style="border:3px solid #00e5ff"></i>${T("Chuna hua","Selected")}</div><div><i style="border:3px solid #ff7a00"></i>${T("Fencing","Fencing")}</div><div class="lg2" id="lgd"></div>`;setTimeout(()=>window.__drLeg&&window.__drLeg(),0);return d}});
+
+new Leg().addTo(map);
+function setCmode(c){cmode=c;try{localStorage.setItem("map-cmode",c)}catch(e){}document.querySelectorAll("#cmode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));PM.forEach(n=>{if(!hl||!hl.includes(n.lyr))n.lyr.setStyle(styleOf(n))})}
+$("cmode").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)setCmode(b.dataset.c)});
+document.querySelectorAll("#cmode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===cmode));
+
+/* ---------- sheet data (same cache as the Patch report) ---------- */
+let C={};try{C=JSON.parse(localStorage.getItem("lh2-cache")||"{}")||{}}catch(e){}
+const parseJ=d=>{try{return d&&d.j?JSON.parse(d.j):d}catch(e){return null}};
+async function getDoc(p){if(C.docs&&p in C.docs)return parseJ(C.docs[p]);
+  try{const r=await fetch(API+"?api=1&path="+encodeURIComponent(p));if(!r.ok)return null;return parseJ(await r.json())}catch(e){return null}}
+const REF={patches:[],beneficiaries:[],members:[],survival:[]};let PATCH={},BEN={},BENP={},MOB={};let ready=false;
+async function loadSheet(){
+  const names=Object.keys(REF);const got=await Promise.all(names.map(n=>getDoc("ref/"+n)));
+  names.forEach((n,i)=>REF[n]=(got[i]&&got[i].rows)||[]);
+  const h=REF.patches[0]||[];REF.patches.slice(1).filter(r=>r[0]).forEach(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]??"");o.id=String(r[0]).trim();PATCH[o.id]=o});
+  REF.beneficiaries.slice(1).forEach(r=>{const id=normId(r[1]);if(!id)return;BEN[id]={p:r[0],id:r[1],name:r[2],acres:r[3],inc:num(r[4]),base:r[5]};(BENP[r[0]]=BENP[r[0]]||[]).push(BEN[id])});
+  REF.members.slice(1).forEach(r=>{const id=normId(r[1]);if(r[13]&&!MOB[id])MOB[id]=r[13];
+    if(!BEN[id]&&id){BEN[id]={p:r[0],id:r[1],name:r[2],noFin:true};(BENP[r[0]]=BENP[r[0]]||[]).push(BEN[id])}});
+  ready=true;window.__ready=true;setTimeout(()=>window.__yr&&window.__yr(),0);PM.forEach(n=>{if(n.k==="farm"&&n.lab)n.lab.setIcon(L.divIcon({className:"flab",html:`<div><b>${esc(farmShort(n))}</b><span>${ac(n.a)} ac</span></div>`,iconSize:null}))});fillPatchSelect();fillSearch();render();
+}
+// farm plot → sheet farmer (EFF Unique ID; plots without an ID are matched by name inside the patch)
+// naam ki spelling alag ho sakti hai (Mehtrin / Mehatrin, Javaharlal / Jawahar Lal, Kodusingh / Kodu Singh): swar, h aur "singh" hata kar milate hain
+const skel=w=>w.replace(/h/g,"").replace(/[aeiouy]/g,"").replace(/d/g,"r").replace(/w/g,"v").replace(/(.)\1+/g,"$1");
+const DV={"अ":"a","आ":"a","इ":"i","ई":"i","उ":"u","ऊ":"u","ए":"e","ऐ":"ai","ओ":"o","औ":"au","क":"k","ख":"kh","ग":"g","घ":"gh","च":"ch","छ":"chh","ज":"j","झ":"jh","ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n","प":"p","फ":"f","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h","ा":"a","ि":"i","ी":"i","ु":"u","ू":"u","े":"e","ै":"ai","ो":"o","ौ":"au","ं":"n","ँ":"n","्":""};
+const clean=s=>String(s||"").replace(/[\u0900-\u097f]/g,c=>DV[c]??"").toLowerCase().split("/")[0].replace(/\(.*?\)/g," ").replace(/singh|\bpart\b|\bbai\b|\bji\b|\bkumar\b/g," ").replace(/[^a-z\u0900-\u097f ]/g," ").trim();
+const toks=s=>clean(s).split(/\s+/).filter(w=>w.length>1).map(w=>/[a-z]/.test(w)?skel(w)||w:w);
+const full=s=>skel(clean(s).replace(/[^a-z]/g,""));
+function nameScore(a,b){const fa=full(a),fb=full(b);if(fa.length>=3&&fa===fb)return 10;
+  const t=toks(a),bt=toks(b);if(!t.length||!bt.length)return 0;let s=0;t.forEach(w=>{if(bt.includes(w))s+=w===t[0]?2:1});if(bt[0]===t[0])s+=1;
+  if(s<3&&fa.length>=2&&fb.length>=2&&(fa.startsWith(fb)||fb.startsWith(fa))&&fa[0]===fb[0])s=Math.max(s,(t[0].startsWith(bt[0])||bt[0].startsWith(t[0]))?4:0);
+  return s}
+function farmerOf(n){if(n.k!=="farm")return null;
+  if(n.id){const b=BEN[normId(n.id)]||BEN[baseId(n.id)];if(b)return b}
+  const cand=BENP[n.pc]||[];if(!cand.length)return null;
+  let best=null,bs=0;cand.forEach(b=>{const sc=Math.max(nameScore(n.n,b.name),n.fn?nameScore(n.fn,b.name):0);if(sc>bs){bs=sc;best=b}});
+  return bs>=3?Object.assign({byName:true},best):null}
+
+/* ---------- farmer plants & survival (patch sheet "Plantation" tab, same rules as the Patch report) ---------- */
+/* Paudhon ka data tez: patch sheet badi hai (har tab aata hai), isliye har patch ka sirf kisan-wise hisaab browser me rakh lete hain.
+   Agli baar turant dikhta hai, aur 30 min se purana ho to peeche se naya aa jata hai. Map khulte hi sab patch peeche-peeche load hote hain. */
+const PS={},PSK="map-ps-lh2";let PSC={};try{PSC=JSON.parse(localStorage.getItem(PSK)||"{}")||{}}catch(e){PSC={}}
+const psSave=()=>{try{localStorage.setItem(PSK,JSON.stringify(PSC))}catch(e){}};
+function psFetch(code){if(PS[code])return PS[code];
+  PS[code]=(window.FAST?FAST.get("ps/"+code,{maxAge:600000}):fetch(API+"?api=1&path="+encodeURIComponent("ps/"+code)).then(r=>r.json())).then(d=>{if(!d)throw 0;if(d.error){PSC[code]={t:Date.now(),d:null};psSave();return null}
+    const v={bamboo:psPlant(d,"bamboo"),mango:psPlant(d,"mango"),native:psPlant(d,"native"),exp:psExp(d),bexp:psBexp(d)};PSC[code]={t:Date.now(),d:v};psSave();
+    const b=$("pp");if(b&&b.dataset.pc===code)b.dispatchEvent(new Event("ps"));return v}).catch(()=>null).finally(()=>{delete PS[code]});
+  return PS[code]}
+function psGet(code){const c=PSC[code];if(c&&(c.d||Date.now()-c.t<12*3600e3)){if(Date.now()-c.t>30*60e3)psFetch(code);return Promise.resolve(c.d)}return psFetch(code)}
+// map khulte hi sab patch ka data peeche se (2-2 karke), sirf jo 12 ghante se purana / nahi hai
+setTimeout(()=>{const todo=[...new Set(PM.map(n=>n.pc).filter(Boolean))].filter(c=>!PSC[c]||Date.now()-PSC[c].t>12*3600e3);
+  if(sel)todo.sort((a,b)=>(b===sel)-(a===sel));
+  const next=()=>{const c=todo.shift();if(c)psFetch(c).then(next)};next();next()},1500);
+function psPlant(d,kind){
+  const t=(d.tabs||[]).find(t=>/^plantation/i.test(String(t.name||"").trim()));if(!t)return null;
+  const R=(t.rows||[]).map(r=>(r||[]).map(v=>v==null?"":String(v).trim()));
+  const want={bamboo:/bamboo/i,mango:/horticulture|mango/i,native:/native/i}[kind],out={};
+  for(let i=0;i<R.length;i++){const h=R[i];if(!/^EFF Unique ID$/i.test(h[0]||""))continue;
+    const title=[R[i-1],R[i-2]].map(r=>(r||[]).join(" ")).join(" ");if(!want.test(title))continue;
+    const B=[];h.forEach((c,k)=>{if(!/^Dead Saplings/i.test(c))return;let tk=3;for(let j=k-1;j>=0;j--)if(/Total (Number of )?Saplings/i.test(h[j])){tk=j;break}
+      let ck=-1,dk=-1;for(let j=k+1;j<h.length;j++){if(/^Dead Saplings/i.test(h[j]))break;if(ck<0&&/^Current Number/i.test(h[j]))ck=j;if(/^Survey Date/i.test(h[j])){dk=j;break}}B.push({tk,k,ck,dk})});
+    for(let j=i+1;j<R.length;j++){const r=R[j];if(!r[0]||/^total/i.test(r[0])||/^EFF Unique/i.test(r[0]))break;
+      if(kind==="mango"&&r[2]&&!/mango|आम/i.test(r[2]))continue;
+      const o=out[normId(r[0])]=out[normId(r[0])]||{pl:0,s:[]};o.pl+=num(r[3]);
+      B.forEach((b,bi)=>{if(r[b.k]===""&&!(b.dk>=0&&r[b.dk]))return;
+        const tot=num(r[b.tk]),dead=num(r[b.k]);if(!tot&&!dead)return;const x=o.s[bi]=o.s[bi]||{t:0,d:0,c:0,dt:""};x.t+=tot;x.d+=dead;x.c+=b.ck>=0?num(r[b.ck]):tot-dead;if(!x.dt&&b.dk>=0)x.dt=r[b.dk]})}}
+  Object.values(out).forEach(o=>{o.s=o.s.filter(x=>x&&x.t>0)});return out}
+const svPct=x=>Math.max(0,Math.min(100,(x.t-x.d)/x.t*100));
+function plantsHtml(P,fid){if(!P)return `<div class="note">${T("Paudhon ki jaankari patch sheet se nahi aa payi","Plant data could not be loaded from the patch sheet")}</div>`;
+  const rows=[[T("Baans","Bamboo"),"bamboo"],[T("Aam","Mango"),"mango"],[T("Desi ped","Native"),"native"]].map(([l,k])=>{const o=P[k]&&(P[k][normId(fid)]||P[k][baseId(fid)]);if(!o||!o.pl)return"";const z=o.s[o.s.length-1];
+    return `<tr><td>${l}</td><td><b>${inr(o.pl)}</b> ${T("lage","planted")}</td><td>${z?`${T("abhi","now")} <b>${inr(z.c)}</b> · <b>${svPct(z).toFixed(0)}%</b>`:""}</td></tr>`}).join("");
+  return rows?`<table>${rows}</table>`:`<div class="note">${T("Patch sheet me is kisan ke paudhe darj nahi","No plants recorded for this farmer in the patch sheet")}</div>`}
+
+/* ---------- popups (Google Earth jaisa: naam, description, data) + sheet ki jaankari ---------- */
+let hl=null;
+function highlight(ls){if(hl)hl.forEach(l=>l.setStyle(styleOf(l.node)));hl=ls;ls.forEach(l=>{l.setStyle(HL);l.bringToFront&&l.bringToFront()})}
+const M3D=["A1","A2","B1","B2","BH","BH1","BK1","BP1","BP2","BP3","CG","CG1","CH","DD1","DG1","DG2","DH1","DH2","GK1","GK2","HT1","HT2","IT1","KG1","KJ1","KL1","KP1","KP2","KR1","KT1","KT2","L2","L3","L4","M1","M2","M3","M4","M5","M6","NR1","NR2","NS1","PM1","RJ1","S1","SD1","SP1","SP2","SP3"];   // jin patch ka 3D view bana hai (map/3d/<code>.json + .jpg)
+const IB=k=>`<button type="button" class="efi" data-i="${k}" data-notr aria-label="info">i</button>`;
+function openNode(n,ll){
+  const f=farmerOf(n),fid=n.id||(f&&f.id)||"",P=PATCH[n.pc]||{};
+  const title=n.k==="farm"?(f&&!f.byName?f.name:farmShort(n)):(n.pc?n.pc+(P.Village?" · "+P.Village:""):n.n);
+  const g=[];const add=(k,v)=>{if(v!==""&&v!=null)g.push(`<span>${k}</span><b>${v}</b>`)};
+  let h=`<div class="pop"><h4 data-notr>${esc(title)}${IB(n.k==="farm"?"mp_farm":"mp_patch")}</h4><div class="sub" data-notr>${n.k==="farm"?esc([fid,n.pc,P.Village].filter(Boolean).join(" · ")):esc(T("Patch ki seema (Datasee)","Patch boundary (Datasee)")+" · "+((n.x&&n.x.name)||n.n))}</div>`;
+  if(n.k==="farm"){
+    add(T("Zameen","Land"),ac(n.a)+" "+T("acre","acres"));
+    if(f){
+      const mob=MOB[normId(f.id)];if(mob)add(T("Mobile","Mobile"),`<a href="tel:${esc(mob)}" data-notr>${esc(mob)}</a>`);
+      if(!f.noFin){if(f.base!=null)add(T("Baseline aay","Baseline income"),"₹"+inr(f.base));add(T("Project se aay","Project income"),"₹"+inr(f.inc||0))}}
+    if(n.d&&!/^Area\s*-/i.test(n.d))add(T("Note","Note"),`<span data-notr>${esc(n.d)}</span>`);
+    h+=`<div class="g">${g.join("")}</div>`;
+    if(!f&&ready)h+=`<div class="note">${T("Sheet me yeh kisan nahi mila","Farmer not found in the sheet")}</div>`;
+    if(f&&f.byName)h+=`<div class="note">${T("Sheet se naam ke aadhaar par milaya","Matched to the sheet by name")}: <span data-notr>${esc(f.name)} (${esc(f.id)})</span></div>`;
+    h+=`<div id="dp" class="sec dpl" hidden></div>`;
+    if(fid&&n.pc)h+=`<div id="pp" data-pc="${esc(n.pc)}" class="sec note">${T("Paudhe aur survival aa rahe hain…","Loading plants and survival…")}</div>`;
+    if(fid&&n.pc)h+=`<div class="sec"><h3 style="margin-top:0">₹ ${T("Is kisan par kharcha","Expenses on this farmer")}</h3><div id="sx1" class="note">${T("Aa raha hai…","Loading…")}</div></div>`;
+    if(n.fx)h+=`<div class="fix">${T("Padosi plot se chadha hua hissa hataya","Overlap with neighbour removed")}: ${n.fx.map(x=>`<span data-notr>${esc(farmShortName(x[0]))}</span> ${x[1]} ac`).join(", ")}</div>`;
+  }else{
+    add(T("Area","Area"),ac(n.a)+" "+T("acre","acres"));
+    if(P.Cluster)add(T("Cluster","Cluster"),`<span data-notr>${esc(P.Cluster)}</span>`);if(P.Donor)add(T("Donor","Donor"),`<span data-notr>${esc(P.Donor)}</span>`);
+    const yr=P["Start year"]||(PM.find(x=>x.pc===n.pc&&x.yr)||{}).yr;if(yr)add(T("Shuru","Started"),esc(yr));
+    if(n.per)add(T("Seema ki lambai","Boundary length")+IB("mp_patch"),inr(n.per)+" m");
+    h+=`<div class="g">${g.join("")}</div><div class="sec"><a data-sel="${esc(n.pc)}">${T("Patch ki poori jaankari","Full patch details")} ›</a></div>${M3D.includes(n.pc)?`<div class="sec"><a href="3d.html?p=${esc(n.pc)}">🧊 ${T("3D me dekhein (drone photo par paudhe, talab, fencing)","See in 3D (plants, pond, fencing on the drone photo)")} ›</a></div>`:""}
+      <div class="sec"><h3 style="margin-top:0">🚧 ${T("Fencing / suraksha ka kharcha","Fencing / protection expenses")}${IB("mp_fence")}</h3><div class="note">${T("Seema = Datasee ke kisan plots ki bahari lakeer. Asli fencing ki KML milne par yeh aur sahi hoga.","Boundary = outer edge of the Datasee farm plots. It will be exact once a fencing KML is available.")}</div><div id="sx1" class="note">${T("Aa raha hai…","Loading…")}</div></div>
+      <div class="sec"><h3 style="margin-top:0">₹ ${T("Patch ka kul kharcha","Total patch expenses")}</h3><div id="sx2" class="note">${T("Aa raha hai…","Loading…")}</div></div>`;
+  }
+  h+="</div>";
+  openSide(h,()=>openNode(n,ll));
+  highlight([n.lyr]);DSC=n.k==="farm"?{k:"farm",n}:{k:"patch",c:n.pc};dashUpdate();
+  if(n.k==="farm"&&fid&&n.pc)fillAsync("sx1",expHtml(n.pc,null,fid));
+  if(n.k!=="farm"&&n.pc){fillAsync("sx1",expHtml(n.pc,"fence").then(h=>{const P2=PSC[n.pc]&&PSC[n.pc].d;const f=P2&&P2.exp?P2.exp.filter(r=>inYr(r[0])&&expGroup(r[1],r[2])==="fence").reduce((s,r)=>s+r[4],0):0;const fz=fenceOf(n.pc);return (fz?`<div class="note">🚧 <a data-fence="${esc(n.pc)}">${T("Fencing ki line dekhein","See the fence line")} ›</a></div>`:"")+h+(f&&n.per&&!fz?`<div class="note">${T("Lagbhag","About")} ₹${inr(f/n.per)} ${T("prati meter seema","per metre of boundary")}</div>`:"")}));fillAsync("sx2",expHtml(n.pc,null))}
+  if(n.k==="farm"&&n.pc)droneFarm(n);
+  if(n.k==="farm"&&fid&&n.pc){const show=Pp=>{const b=$("pp");if(!b)return;const c=PSC[n.pc],age=c?Math.round((Date.now()-c.t)/60e3):0;
+      b.className="sec";b.innerHTML=`<div class="note">${T("Paudhe (patch sheet se)","Plants (from patch sheet)")}${c&&age>=2?` · ${age<60?age+" min":Math.round(age/60)+" "+T("ghante","h")} ${T("pehle ka","ago")}`:""}</div>${plantsHtml(Pp,fid)}`};
+    const b=$("pp");if(b)b.addEventListener("ps",()=>show(PSC[n.pc]&&PSC[n.pc].d));psGet(n.pc).then(Pp=>{if(Pp||!PS[n.pc])show(Pp)})}
+}
+function farmShortName(s){const m=String(s||"").match(/^([^/(,]+)/);return (m?m[1]:s).trim()}
+map.on("popupclose",()=>{if(hl&&$("drw").hidden){hl.forEach(l=>l.setStyle(styleOf(l.node)));hl=null}});
+document.addEventListener("click",e=>{const fz=e.target.closest("[data-fence]");if(fz){openFence(fz.dataset.fence);return}const a=e.target.closest("[data-sel]");if(a){e.preventDefault();selectPatch(a.dataset.sel)}
+  const z=e.target.closest("[data-node]");if(z){const n=ALL[+z.dataset.node];if(n.t==="p"){if(!effOn(n)){let x=n;while(x){x.on=true;x=x.par}sync();drawTree()}map.fitBounds(n.lyr.getBounds(),{maxZoom:18,padding:[30,30]});setTimeout(()=>openNode(n),250)}else{const ls=[];(function w(m){m.c.forEach(k=>k.t==="f"?w(k):ls.push(k.lyr))})(n);if(ls.length)map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[30,30]})}}});
+
+/* ---------- patch select + side panel ---------- */
+const codes=[...new Set(PM.map(n=>n.pc).filter(Boolean))].sort();
+let sel="";
+function fillPatchSelect(){const all=[...new Set(codes.concat(Object.keys(PATCH)))].sort();
+  $("f-patch").innerHTML=`<option value="">${T("Sabhi patch","All patches")} (${codes.length} ${T("map par","on map")})</option>`+all.map(c=>`<option value="${esc(c)}">${esc(c)}${PATCH[c]&&PATCH[c].Village?" · "+esc(PATCH[c].Village):""}${codes.includes(c)?"":" — "+T("KML nahi","no KML")}</option>`).join("");
+  $("f-patch").value=sel}
+$("f-patch").addEventListener("change",e=>selectPatch(e.target.value));
+function patchLayers(c){return PM.filter(n=>n.pc===c).map(n=>n.lyr)}
+function selectPatch(c,noZoom){sel=c||"";if(sel&&codes.includes(sel))psGet(sel);$("f-patch").value=sel;map.closePopup();
+  if(sel){const ls=patchLayers(sel);if(ls.length&&!noZoom)map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[30,30],maxZoom:18});if(ls.length)highlight(ls.filter(l=>l.node.k==="patch"))}
+  else if(!noZoom)map.fitBounds(allB,{padding:[20,20]});
+  try{history.replaceState(null,"",location.pathname+(sel?"?patch="+encodeURIComponent(sel):""))}catch(e){}
+  showTab("info");render()}
+function render(){const box=$("p-info");
+  if(!sel){const S=codes.filter(c=>!window.__pOn||window.__pOn(c)).map(c=>{const ps=PM.filter(n=>n.pc===c);return {c,farms:new Set(ps.filter(n=>n.k==="farm").map(n=>n.id||n.fn||n.n)).size}});
+    const miss=Object.keys(PATCH).filter(c=>!codes.includes(c)).sort();
+    const nf=new Set(PM.filter(n=>n.k==="farm").map(n=>n.id||n.pc+"|"+(n.fn||n.n))).size;
+    box.innerHTML=`<h2>${T("Patch aur kisan ki zameen","Patches and farm plots")}</h2><div class="act"><a class="btn pri" href="3d.html">🧊 ${T("3D me dekhein (sabhi patch)","See in 3D (all patches)")}</a>${ready&&Object.keys(D).length?`<button class="btn xbtn" data-notr data-xl="*">⬇ ${T("Excel download karein (sabhi patch)","Download Excel (all patches)")}</button>`:""}</div>
+      <div class="tiles"><div><b>${codes.length}</b><span>${T("patch map par","patches mapped")}</span></div><div><b>${nf}</b><span>${T("kisan ke plot","farm plots")}</span></div><div><b>${ready?miss.length:"…"}</b><span>${T("patch ka KML nahi","patches without KML")}</span></div></div>
+      <p class="note">${T("Boundary Datasee drone survey ki hai. Kisan plot, paudhe, talab ya patch ki seema par click karein: right side me poori jaankari aur kharcha khulega.","Boundaries are from the Datasee drone survey. Click a farm plot, plant, pond or patch boundary: details and expenses open on the right.")}</p>
+      <h3>${T("Patch","Patches")}</h3><ul class="list">${S.map(x=>`<li data-sel="${esc(x.c)}"><span><b data-notr>${esc(x.c)}</b> <span class="note" data-notr>${esc(PATCH[x.c]?PATCH[x.c].Village||"":"")}</span></span><span class="r">${x.farms} ${T("plot","plots")}</span></li>`).join("")}</ul>
+      ${miss.length?`<h3>${T("Inka KML abhi nahi hai","No KML yet for these")}</h3><p class="note" data-notr>${miss.map(esc).join(", ")}</p>`:""}
+      ${ready?allMilHtml():""}`;
+    return}
+  const P=PATCH[sel]||{},ps=PM.filter(n=>n.pc===sel),farms=ps.filter(n=>n.k==="farm"),bnd=ps.filter(n=>n.k==="patch");
+  const yr=(ps.find(n=>n.yr)||{}).yr;
+  const sv=(REF.survival||[]).slice(1).filter(r=>r[0]===sel);
+  const lastY=r=>[r[5],r[4],r[3]].find(v=>v!=null&&v!=="");
+  const sheetF=(BENP[sel]||[]),mapped=new Map();farms.forEach(n=>{const f=farmerOf(n);if(f){const k=normId(f.id);(mapped.get(k)||mapped.set(k,[]).get(k)).push(n)}});
+  const unk=farms.filter(n=>!farmerOf(n));
+  const main=bnd.slice().sort((a,b)=>b.a-a.a)[0];
+  box.innerHTML=`<div class="row" style="display:flex;justify-content:space-between;align-items:baseline"><h2 data-notr>${esc(sel)}${P.Village?" · "+esc(P.Village):""}</h2><a class="note" data-sel="" style="cursor:pointer">✕ ${T("sabhi","all")}</a></div>
+    <div class="act">${M3D.includes(sel)?`<a class="btn pri" href="3d.html?p=${esc(sel)}">🧊 ${T("3D me dekhein","See in 3D")}</a>`:""}${D[sel]?`<button class="btn xbtn" data-notr data-xl="${esc(sel)}">⬇ ${T("Excel download karein","Download Excel")}</button>`:""}</div>
+    <div class="kv">${P.Cluster?`<span>${T("Cluster","Cluster")}</span><b data-notr>${esc(P.Cluster)}</b>`:""}${P.Donor?`<span>${T("Donor","Donor")}</span><b data-notr>${esc(P.Donor)}</b>`:""}${P["Start year"]||yr?`<span>${T("Shuru","Started")}</span><b>${esc(P["Start year"]||yr)}</b>`:""}
+      <span>${T("Area (map)","Area (map)")}</span><b>${main?ac(main.a):"—"} ${T("acre","acres")}</b>${main&&main.per?`<span>${T("Seema","Boundary")}</span><b>${inr(main.per)} m</b>`:""}
+      ${P["Farmer households (HH)"]?`<span>${T("Kisan parivar","Farmer HH")}</span><b>${esc(P["Farmer households (HH)"])}</b>`:""}</div>
+    ${P["Total plants"]?`<div class="tiles"><div><b>${esc(P["Mango plants"]||0)}</b><span>${T("Aam","Mango")}</span></div><div><b>${esc(P["Bamboo plants"]||0)}</b><span>${T("Baans","Bamboo")}</span></div><div><b>${esc(P["Native plants"]||0)}</b><span>${T("Desi ped","Native")}</span></div></div>`:""}
+    ${sv.length?`<div class="note">${T("Survival","Survival")}: ${sv.map(r=>`${esc(r[1])} <b>${lastY(r)!=null?(+lastY(r)).toFixed(0)+"%":"—"}</b>`).join(" · ")}</div>`:""}
+    <div id="drsum" data-pc="${esc(sel)}">${droneSumHtml(sel)}${ready?milaanPatchHtml(sel):""}</div>
+    ${!ps.length?`<p class="empty">${T("Is patch ka KML abhi map me nahi hai.","This patch has no KML on the map yet.")}</p>`:""}
+    <h3>${T("Kisan","Farmers")} <span class="note">(${sheetF.length} ${T("sheet me","in sheet")} · ${mapped.size} ${T("map par mile","found on map")})</span></h3>
+    <ul class="list">${sheetF.map(b=>{const ns=mapped.get(normId(b.id));return ns?`<li data-node="${ns[0].i}"><span><b data-notr>${esc(b.name)}</b> <span class="note" data-notr>${esc(b.id)}</span></span><span class="r">${ac(ns.reduce((s,n)=>s+n.a,0))} ac${ns.length>1?" · "+ns.length+" "+T("plot","plots"):""}</span></li>`
+      :`<li class="off"><span><span data-notr>${esc(b.name)}</span> <span class="note" data-notr>${esc(b.id)}</span></span><span class="chip no">${T("map par nahi","not on map")}</span></li>`}).join("")}
+      ${unk.map(n=>`<li data-node="${n.i}"><span><b data-notr>${esc(farmShort(n))}</b> <span class="note" data-notr>${esc(n.id||"")}</span></span><span class="r">${ac(n.a)} ac <span class="chip">${T("sheet me nahi mila","not in sheet")}</span></span></li>`).join("")}</ul>
+    ${!ready?`<p class="note">${T("Sheet ki jaankari aa rahi hai…","Loading sheet data…")}</p>`:""}`;
+}
+
+/* ---------- search ---------- */
+function fillSearch(){const seen=new Set(),opts=[];
+  PM.filter(n=>n.k==="farm").forEach(n=>{const f=farmerOf(n);const label=(f?f.name:n.n)+" — "+(n.id||(f&&f.id)||"")+" ("+(n.pc||"")+")";if(seen.has(label))return;seen.add(label);opts.push([label,n.i])});
+  window.__SO=new Map(opts);$("ql").innerHTML=opts.map(([l])=>`<option value="${esc(l)}">`).join("")}
+$("q").addEventListener("change",e=>{const v=e.target.value.trim();if(!v)return;let i=window.__SO&&window.__SO.get(v);
+  if(i==null){const q=v.toLowerCase();const hit=[...(window.__SO||new Map()).entries()].find(([l])=>l.toLowerCase().includes(q));if(hit)i=hit[1]}
+  if(i!=null){const n=ALL[i];if(!effOn(n)){let x=n;while(x){x.on=true;x=x.par}sync();drawTree()}map.fitBounds(n.lyr.getBounds(),{maxZoom:18,padding:[30,30]});setTimeout(()=>openNode(n),250)}});
+
+/* ---------- folders tree (Google Earth ke "Places" jaisa) ---------- */
+const open=new Set();ALL.forEach(n=>{if(n.t==="f"&&pathOf(n).length<2)open.add(n.i)});
+function swatch(n){const s=styleOf(n);return `<span class="sw" style="border:2px solid ${s.color};background:${s.fill?s.fillColor:"transparent"};opacity:${Math.max(.5,s.opacity)}"></span>`}
+function li(n){const kids=n.t==="f"?n.c:[];
+  return `<li><div class="n"><button class="tw${kids.length?"":" x"}" data-tw="${n.i}" aria-label="open">${open.has(n.i)?"▾":"▸"}</button><input type="checkbox" data-on="${n.i}"${n.on?" checked":""}>${n.t==="p"?swatch(n):"📁"}<span class="lab" data-node="${n.i}" data-notr title="${esc(n.n)}">${esc(n.n)}</span></div>${kids.length&&open.has(n.i)?`<ul class="tree">${kids.map(li).join("")}</ul>`:""}</li>`}
+function drawTree(){$("p-tree").innerHTML=`<p class="note">${T("Datasee boundary ke folder (saal-wise patch, kisan-wise). Tick hatane se woh boundary map se chhup jaayegi.","Folders of the Datasee boundaries (patches by year, farmers). Untick to hide on the map.")}</p><ul class="tree root">${((window.MAPDATA||{}).tree||[]).map(li).join("")}</ul>`}
+$("p-tree").addEventListener("click",e=>{const t=e.target.closest("[data-tw]");if(t){const i=+t.dataset.tw;open.has(i)?open.delete(i):open.add(i);drawTree()}});
+$("p-tree").addEventListener("change",e=>{const c=e.target.closest("[data-on]");if(c){ALL[+c.dataset.on].on=c.checked;sync()}});
+function showTab(t){document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));$("p-info").hidden=t!=="info";$("p-tree").hidden=t!=="tree";if(t==="tree")drawTree();$("side").classList.remove("min")}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)});
+$("toggle").addEventListener("click",()=>{$("side").classList.toggle("min");$("toggle").textContent=$("side").classList.contains("min")?"▴":"▾";setTimeout(()=>map.invalidateSize(),50)});
+
+
+/* ---------- Drone photo + paudhe + talab (Datasee drone survey) ----------
+   Photo: Datasee ki public tiles. Har patch ke sab survey drone/index.js me; paudhe, kisan plot aur talab drone/<patch>/<survey>.json me.
+   Saal filter: us saal ka sabse naya survey (photo, paudhe, talab, ginti sab usi ke). */
+const D=window.DRONE||{},DS3="https://datasee-ai-public-assets.s3.ap-south-1.amazonaws.com/Asset/";
+const PT={Mango:{c:"#ffb020",h:"Aam",e:"Mango"},Bamboo:{c:"#3ddc5a",h:"Baans",e:"Bamboo"},Native:{c:"#c58cff",h:"Desi ped",e:"Native"}};
+const ST={A:["Zinda","Alive"],D:["Mara / sukha","Dead"],P:["Lagaya (survival survey nahi)","Planted (no survival survey)"]};
+map.createPane("drone");map.getPane("drone").style.zIndex=250;
+const BLANK="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const DB={};Object.keys(D).forEach(c=>{const ls=PM.filter(n=>n.pc===c).map(n=>n.lyr);if(ls.length)DB[c]=L.featureGroup(ls).getBounds().pad(.15)});
+let YR=(()=>{try{return localStorage.getItem("map-yr")||""}catch(e){return ""}})();
+// Saal = patch report me patch ka "Start year" (us saal ki barsat me plantation)
+const pYear=c=>{const v=String((PATCH[c]||{})["Start year"]||"").match(/20\d\d/);return v?v[0]:""};
+const pOn=c=>!YR||!ready||pYear(c)===YR;
+window.__pOn=pOn;
+const sv=s=>s?{d:s[0],f:s[1],o:s[2],c:s[3]||{},nb:s[4],nw:s[5]}:null;
+const hasCnt=s=>Object.values(s[3]||{}).some(v=>v>0);
+function svList(c){return (D[c]||{}).s||[]}
+const drPick={};
+function drSurvey(c){const L0=svList(c);if(!L0.length)return null;const p=drPick[c];return sv(L0.find(s=>s[0]===p)||L0.find(hasCnt)||L0[0])}
+function drDate(c){const s=drSurvey(c);return s?[s.d,s.o]:null}
+const DL={};let drSel=(()=>{try{return localStorage.getItem("map-dr")||"new"}catch(e){return "new"}})();
+function drApply(){Object.keys(D).forEach(c=>{if(!DB[c])return;const s=drSurvey(c);let l=DL[c];
+    if(drSel==="off"||base==="osm"||!s||!pOn(c)){if(l&&map.hasLayer(l))map.removeLayer(l);return}
+    const url=DS3+s.o+"{z}/{x}/{y}.png";
+    if(!l){l=DL[c]=L.tileLayer(url,{pane:"drone",bounds:DB[c],minZoom:13,maxZoom:22,maxNativeZoom:22,errorTileUrl:BLANK,attribution:"Drone photo © Datasee.AI"})}
+    else if(l._url!==url)l.setUrl(url);
+    l._dd=s;if(!map.hasLayer(l))l.addTo(map)});imgDate()}
+function fillYr(){const ys={};Object.keys(PATCH).forEach(c=>{const y=pYear(c);if(y)ys[y]=(ys[y]||0)+1});const Y=Object.keys(ys).sort().reverse();if(ready&&YR&&!ys[YR])YR="";
+  $("yr").innerHTML=`<option value="">${T("Sabhi saal","All years")}</option>`+Y.map(y=>`<option value="${y}">${y} (${ys[y]} ${T("patch","patches")})</option>`).join("")+(!ready&&YR?`<option value="${YR}">${YR}</option>`:"");$("yr").value=YR}
+window.__yr=()=>{fillYr();yrApply(true)};
+function yrApply(noFit){fenceDraw&&fenceDraw();sync();drApply();plSync();wbSync();render();dashUpdate();if(!noFit&&!sel){const ls=PM.filter(n=>n.pc&&pOn(n.pc)).map(n=>n.lyr);if(ls.length)map.fitBounds(L.featureGroup(ls).getBounds(),{padding:[20,20]})}}
+function fillDr(){const o=sel&&D[sel]?svList(sel):[];
+  $("dr").innerHTML=`<option value="new">${T("Sabse nayi (har patch)","Newest (each patch)")}</option>`+o.map(x=>`<option value="d:${x[0]}">${esc(sel)} · ${mon(x[0])}${hasCnt(x)?"":" ("+T("sirf photo","photo only")+")"}</option>`).join("")+`<option value="off">${T("Band (sirf satellite)","Off (satellite only)")}</option>`;
+  $("dr").value=drSel==="off"?"off":(sel&&drPick[sel]&&o.some(x=>x[0]===drPick[sel])?"d:"+drPick[sel]:"new")}
+function drChanged(){drApply();plSync();wbSync();render();dashUpdate()}
+$("dr").addEventListener("change",e=>{const v=e.target.value;if(v==="off")drSel="off";else{drSel="new";if(v==="new"){if(sel)delete drPick[sel]}else if(sel)drPick[sel]=v.slice(2)}
+  try{localStorage.setItem("map-dr",drSel)}catch(x){}drChanged()});
+$("yr").addEventListener("change",e=>{YR=e.target.value;try{localStorage.setItem("map-yr",YR)}catch(x){}if(sel&&!pOn(sel))selectPatch("");yrApply();if(SIDE.re)SIDE.re()});
+window.droneHere=function(){if(drSel==="off"||base==="osm"||map.getZoom()<14)return null;const c=map.getCenter();for(const k in DB)if(DB[k].contains(c)){const s=drSurvey(k);if(s)return {d:s.d,c:k}}return null};
+// survey file: paudhe + talab
+const PD={},PF={};
+function pdGet(c){const s=drSurvey(c);if(!s)return Promise.resolve(null);const k=c+"/"+s.f;
+  if(!PF[c])PF[c]=fetch("drone/"+c+".v2.json").then(r=>r.ok?r.json():null).catch(()=>null);
+  if(!PD[k])PD[k]=PF[c].then(all=>{const d=all&&all[s.f];if(!d)return null;d.c=c;d.pts=[];
+    Object.entries(d.g).forEach(([kk,a])=>{const [t,st]=kk.split("|");let x=0,y=0;for(let i=0;i<a.length;i+=3){x+=a[i];y+=a[i+1];const fr=d.f[a[i+2]]||["",""];d.pts.push({t,st,lat:y/1e6,lng:x/1e6,f:fr[0],u:fr[1]})}});return d}).catch(()=>null);
+  return PD[k]}
+// paudhe
+const PG={};let plOn=(()=>{try{return localStorage.getItem("map-pl")!=="0"}catch(e){return true}})();$("pl").checked=plOn;
+const PZ=16;
+const prad=()=>{const z=map.getZoom();return z<17?1.6:z<18?2.1:z<19?2.8:z<20?3.6:4.5};
+function plStyle(p){const t=PT[p.t]||PT.Native,r=prad();if(r>=3.6)return p.st==="D"?{radius:r+1,color:"#ff3b30",weight:2.2,fillColor:"#ff3b30",fillOpacity:.15}:{radius:r+1,color:t.c,weight:2,fillColor:t.c,fillOpacity:.12};return p.st==="D"?{radius:r+.4,color:t.c,weight:r<2.5?1:1.6,fillColor:"#ff3b30",fillOpacity:1}:p.st==="P"?{radius:r,color:"#1d1d1d",weight:.7,fillColor:t.c,fillOpacity:.95}:{radius:r,color:"#ffffff",weight:r<2.5?.4:.7,fillColor:t.c,fillOpacity:1}}
+let prLast=0;map.on("zoomend",()=>{const r=prad();if(r===prLast)return;prLast=r;Object.values(PG).forEach(g=>g.eachLayer(m=>m.setStyle(plStyle(m._p))))});
+async function plBuild(c){const s=drSurvey(c);if(!s)return null;const k=c+"/"+s.f;if(PG[k])return PG[k];const d=await pdGet(c);if(!d)return null;if(PG[k])return PG[k];
+  const g=L.layerGroup();d.pts.forEach(p=>{const m=L.circleMarker([p.lat,p.lng],plStyle(p));m._p=p;m.on("click",e=>{L.DomEvent.stop(e);openPlant(p,d,e.latlng)});g.addLayer(m)});
+  g._k=k;return PG[k]=g}
+let plSeq=0;
+async function plSync(){const q=++plSeq,z=map.getZoom(),vb=map.getBounds();const want=new Set();
+  for(const c of Object.keys(DB)){const s=drSurvey(c);if(plOn&&s&&pOn(c)&&z>=PZ&&DB[c].intersects(vb)){const g=await plBuild(c);if(q!==plSeq)return;if(g){want.add(g._k);if(!map.hasLayer(g))g.addTo(map)}}}
+  Object.values(PG).forEach(g=>{if(!want.has(g._k)&&map.hasLayer(g))map.removeLayer(g)});
+  droneLegend()}
+$("pl").addEventListener("change",e=>{plOn=e.target.checked;try{localStorage.setItem("map-pl",plOn?"1":"0")}catch(x){}plSync()});
+map.on("moveend",plSync);
+// talab (Datasee "Waterbodies")
+const WBG={};let wbSeq=0;
+function geoArea(ring){const R=6378137,rad=Math.PI/180;let a=0;for(let i=0;i<ring.length;i++){const [y1,x1]=ring[i],[y2,x2]=ring[(i+1)%ring.length];a+=(x2-x1)*rad*(2+Math.sin(y1*rad)+Math.sin(y2*rad))}return Math.abs(a*R*R/2)}
+function geoLen(ring){let s=0;for(let i=0;i<ring.length;i++){const a=L.latLng(ring[i]),b=L.latLng(ring[(i+1)%ring.length]);s+=a.distanceTo(b)}return s}
+async function wbSync(){const q=++wbSeq,z=map.getZoom(),vb=map.getBounds();const want=new Set();
+  for(const c of Object.keys(DB)){const s=drSurvey(c);if(!s||!pOn(c)||z<14||!DB[c].intersects(vb))continue;const k=c+"/"+s.f;
+    if(!WBG[k]){const d=await pdGet(c);if(q!==wbSeq)return;if(!d)continue;const g=L.layerGroup();
+      (d.wb||[]).forEach((r,i)=>{const pg=L.polygon(r,{color:"#4fc3ff",weight:2,fillColor:"#1e88e5",fillOpacity:.35,dashArray:"5 4"});pg._wb={c,i,r,d};
+        pg.bindTooltip(()=>T("Talab / paani","Pond / water")+" · "+Math.round(geoArea(r)).toLocaleString("en-IN")+" m²",{sticky:true,className:"htip"});
+        pg.on("click",e=>{L.DomEvent.stop(e);openPond(pg._wb,pg)});g.addLayer(pg)});g._k=k;WBG[k]=g}
+    want.add(k);if(!map.hasLayer(WBG[k]))WBG[k].addTo(map)}
+  Object.values(WBG).forEach(g=>{if(!want.has(g._k)&&map.hasLayer(g))map.removeLayer(g)})}
+map.on("moveend",wbSync);
+function droneLegend(){const b=document.getElementById("lgd");if(!b)return;const z=map.getZoom();
+  b.innerHTML=`<div><i style="background:rgba(30,136,229,.45);border:2px dashed #4fc3ff"></i>${T("Talab / paani (drone)","Pond / water (drone)")}</div>`+(plOn?`<div>${T("Paudhe (drone)","Plants (drone)")}:${Object.values(PT).map(t=>`<span class="dot" style="background:${t.c}"></span>${T(t.h,t.e)}`).join(" ")}</div><div><span class="dot dead" style="border-color:#ffb020"></span>${T("Mara / sukha","Dead")}${z<PZ?` · <span style="color:#8a6d1a">${T("zoom karke dekhein","zoom in to see")}</span>`:""}</div>`:"")}
+// kisan ke paudhe: Datasee har paudhe par kisan ka UID/naam deta hai; woh na ho to plot ke andar gine
+function inPoly(x,y,ring){let ins=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins}
+function inGeom(x,y,g){return g.some(poly=>poly.length&&inPoly(x,y,poly[0])&&!poly.slice(1).some(h=>inPoly(x,y,h)))}
+function countIn(d,n){const r={};const id=normId(n.id||"");const byId=id&&d.pts.some(p=>normId(p.u)===id);
+  const b=n.lyr.getBounds();d.pts.forEach(p=>{if(byId){if(normId(p.u)!==id)return}else{if(p.lat<b.getSouth()||p.lat>b.getNorth()||p.lng<b.getWest()||p.lng>b.getEast())return;if(!inGeom(p.lng,p.lat,n.g))return}
+    (r[p.t]=r[p.t]||{A:0,D:0,P:0})[p.st]++});return r}
+function cntRows(r){return Object.keys(PT).filter(t=>r[t]).map(t=>{const x=r[t],tot=x.A+x.D;return `<tr><td><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${PT[t].c};margin-right:5px"></span>${T(PT[t].h,PT[t].e)}</td>`+(tot?`<td><b>${x.A}</b> ${T("zinda","alive")}</td><td><b>${x.D}</b> ${T("mare","dead")}</td><td class="sv"><b>${Math.round(x.A/tot*100)}%</b></td>`:`<td colspan="3"><b>${x.P}</b> ${T("lagaye","planted")}</td>`)+`</tr>`}).join("")}
+async function droneFarm(n){if(!D[n.pc])return;const d=await pdGet(n.pc);const b=$("dp");if(!b)return;if(!d){b.hidden=false;b.innerHTML=`<div class="note">${YR?T("Is saal is patch ka drone survey nahi hua","No drone survey of this patch in this year"):""}</div>`;return}const r=countIn(d,n);
+  b.hidden=false;b.innerHTML=Object.keys(r).length?`<div class="note">${T("Drone se gine paudhe","Plants counted by drone")} · ${mon(d.d)}</div><table>${cntRows(r)}</table>`:`<div class="note">${T("Drone survey me is plot me koi paudha nahi mila","No plants found in this plot in the drone survey")} (${mon(d.d)})</div>`}
+function sumC(c){const r={};const s=drSurvey(c);Object.entries(s?s.c:{}).forEach(([k,v])=>{const [t,st]=k.split("|");(r[t]=r[t]||{A:0,D:0,P:0})[st]+=v});return r}
+function droneSumHtml(c){const x=D[c];if(!x)return "";const s=drSurvey(c);if(!s)return `<h3>${T("Drone survey","Drone survey")}</h3><div class="note">${T("Is saal is patch ka drone survey nahi hua","No drone survey of this patch in this year")}</div>`;const r=sumC(c);const all=svList(c);
+  const photo=`${T("Drone survey","Drone survey")}: <b>${mon(s.d)}</b>${all.length>1?` <span class="note">(${all.length} ${T("survey","surveys")})</span>`:""}`;
+  return `<h3>${T("Drone survey","Drone survey")} <span class="note">· Datasee</span>${IB("mp_ds")}</h3><div class="note">${photo}</div>
+    <div class="dtiles">${Object.keys(PT).filter(t=>r[t]).map(t=>{const v=r[t],tot=v.A+v.D;return `<div><span style="color:${PT[t].c};text-shadow:0 0 1px #555">●</span> ${T(PT[t].h,PT[t].e)}<b>${tot?v.A.toLocaleString("en-IN"):v.P.toLocaleString("en-IN")}</b>${tot?`<span class="sv">${Math.round(v.A/tot*100)}% ${T("zinda","alive")}</span> <span class="note">· ${v.D} ${T("mare","dead")}</span>`:`<span class="note">${T("lagaye","planted")}</span>`}</div>`}).join("")}</div>`}
+
+/* ---------- Kharcha (patch sheet: Expenses + Beneficiary Expenses tab) ---------- */
+const EG={fence:{h:"Fencing / suraksha",e:"Fencing / protection",ic:"🚧",re:/jali|chain|fenc|pole|gate|barb|wire|trench/i,cat:/protection/i},
+  water:{h:"Paani (talab, borewell)",e:"Water (pond, borewell)",ic:"💧",re:/pond|talab|bore|well|water|pipe|drip|sprinkl|tank|motor|solar/i,cat:/water/i},
+  plant:{h:"Paudharopan",e:"Plantation",ic:"🌱",re:/pit|compost|sapling|plant|pest|manure|dap|vermi|husk|spray|fertili/i,cat:/plantation|sapling/i},
+  other:{h:"Baaki kharcha",e:"Other",ic:"📦"}};
+function expGroup(cat,item){for(const k of ["fence","water"])if(EG[k].re.test(item))return k;for(const k of ["fence","water","plant"])if(EG[k].cat.test(cat))return k;if(EG.plant.re.test(item))return "plant";return "other"}
+function psExp(d){const t=(d.tabs||[]).find(t=>/^expenses$/i.test(String(t.name||"").trim()));if(!t)return [];const R=(t.rows||[]).map(r=>(r||[]).map(v=>v==null?"":String(v).trim()));
+  const hi=R.findIndex(r=>r.some(c=>/^Expense Category$/i.test(c))&&r.some(c=>/^Item$/i.test(c)));if(hi<0)return [];const h=R[hi],ix=re=>h.findIndex(c=>re.test(c));
+  const cY=ix(/^Year$/i),cC=ix(/^Expense Category$/i),cI=ix(/^Item$/i),cT=ix(/^Type$/i),cA=ix(/Total Amount/i),cM=ix(/^Month/i);const out=[];
+  for(let i=hi+1;i<R.length;i++){const r=R[i];if(!r[cI]&&!r[cC])continue;const a=num(r[cA]);if(!a)continue;out.push([r[cY]||"",r[cC]||"",r[cI]||"",r[cT]||"",a,r[cM]||""])}return out}
+function psBexp(d){const t=(d.tabs||[]).find(t=>/^beneficiary expenses$/i.test(String(t.name||"").trim()));if(!t)return {};const R=(t.rows||[]).map(r=>(r||[]).map(v=>v==null?"":String(v).trim()));const out={};
+  R.forEach(r=>{if(/^[A-Z]{2,4}_\d+/i.test(r[1])&&!r[0]&&num(r[2])){const k=normId(r[1]);(out[k]=out[k]||{tot:0,it:[]}).tot=num(r[2])}
+    if(/^[A-Z]{2,4}_\d+/i.test(r[0])&&r[3]&&num(r[5])){const k=normId(r[0]);(out[k]=out[k]||{tot:0,it:[]}).it.push([r[2],r[3],num(r[5])])}});return out}
+const fyYears=fy=>{const m=String(fy).match(/(20\d\d)\s*[-–]\s*(\d{2,4})/);if(!m)return [];const a=+m[1],b=m[2].length===2?2000+ +m[2]:+m[2];return [String(a),String(b)]};
+const inYr=fy=>true;
+function expTable(rows,showFy){if(!rows.length)return `<div class="note">${T("Koi kharcha darj nahi","No expense recorded")}</div>`;const tot=rows.reduce((s,r)=>s+r.a,0);
+  return `<table class="mt"><tr><th>${T("Item","Item")}</th>${showFy?`<th>FY</th>`:""}<th>₹</th></tr>${rows.map(r=>`<tr><td data-notr>${esc(r.i)}</td>${showFy?`<td>${esc(r.fy)}</td>`:""}<td>${inr(r.a)}</td></tr>`).join("")}<tr class="sub"><td><b>${T("Kul","Total")}</b></td>${showFy?"<td></td>":""}<td><b>₹${inr(tot)}</b></td></tr></table>`}
+// patch ka kharcha, ek group ka (ya sab, group-wise)
+async function expHtml(c,g,uid){const P=await psGet(c).catch(()=>null);
+  if(!P||!P.exp)return `<div class="note">${T("Kharcha patch sheet se nahi aa paya","Expenses could not be loaded from the patch sheet")}</div>`;
+  const yrNote="";
+  if(uid){const b=P.bexp&&P.bexp[normId(uid)];if(!b)return `<div class="note">${T("Is kisan ka kharcha sheet me nahi mila","No expense found for this farmer in the sheet")}</div>`;
+    const rows=b.it.filter(x=>!g||expGroup(x[0],x[1])===g).map(x=>({i:x[1],a:x[2]}));
+    return (g?"":`<div class="note">${T("Kul kharcha (shuru se ab tak)","Total expense (till date)")}: <b>₹${inr(b.tot)}</b></div>`)+expTable(rows,false)}
+  const rows=P.exp.filter(r=>inYr(r[0])&&(!g||expGroup(r[1],r[2])===g)).map(r=>({fy:r[0],i:r[2],a:r[4],g:expGroup(r[1],r[2])}));
+  if(g)return yrNote+expTable(rows,true);
+  const by={};rows.forEach(r=>{(by[r.g]=by[r.g]||[]).push(r)});
+  return yrNote+`<table class="mt"><tr><th>${T("Kis cheez par","For")}</th><th>₹</th></tr>${Object.keys(EG).filter(k=>by[k]).map(k=>`<tr><td>${EG[k].ic} ${T(EG[k].h,EG[k].e)}</td><td>${inr(by[k].reduce((s,r)=>s+r.a,0))}</td></tr>`).join("")}<tr class="sub"><td><b>${T("Kul","Total")}</b></td><td><b>₹${inr(rows.reduce((s,r)=>s+r.a,0))}</b></td></tr></table>`}
+function fillAsync(id,p){p.then(h=>{const b=$(id);if(b)b.innerHTML=h})}
+
+/* ---------- Side panel (click karte hi jaankari, right side me) ---------- */
+const SIDE={re:null};
+function openSide(html,re){const w=$("drw");$("drwb").innerHTML=html;w.hidden=false;w.scrollTop=0;document.body.classList.add("drw-open");SIDE.re=re||null}
+function closeSide(){$("drw").hidden=true;document.body.classList.remove("drw-open");SIDE.re=null;if(hl){hl.forEach(l=>l.setStyle(styleOf(l.node)));hl=null}if(DSC.k==="farm"||DSC.k==="patch"&&DSC.c!==sel){DSC=sel?{k:"patch",c:sel}:{k:"all"};dashUpdate()}}
+$("drwx").addEventListener("click",closeSide);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("drw").hidden)closeSide()});
+const sHead=(ic,t,sub,chips)=>`<div class="sh"><span class="si">${ic}</span><div><h2 data-notr>${esc(t)}</h2>${sub?`<div class="note" data-notr>${esc(sub)}</div>`:""}</div></div>${chips?`<div class="chips">${chips}</div>`:""}`;
+const chip=(t,cls)=>`<span class="tag${cls?" "+cls:""}">${t}</span>`;
+function farmAt(c,lat,lng){return PM.find(n=>n.pc===c&&n.k==="farm"&&inGeom(lng,lat,n.g))}
+function openPlant(p,d,ll){const c=d.c,t=PT[p.t],P=PATCH[c]||{};
+  const fn=PM.find(n=>n.pc===c&&n.k==="farm"&&p.u&&normId(n.id)===normId(p.u))||farmAt(c,p.lat,p.lng);
+  const mine=d.pts.filter(x=>x.t===p.t&&(p.u?normId(x.u)===normId(p.u):x.f===p.f));const a=mine.filter(x=>x.st==="A").length,dd=mine.filter(x=>x.st==="D").length,pp=mine.filter(x=>x.st==="P").length;
+  const all=sumC(c)[p.t]||{A:0,D:0,P:0};
+  const box=(r,lab)=>{const tot=r.A+r.D;return `<div class="kv"><span>${lab}</span><b>${tot?`${inr(r.A)} ${T("zinda","alive")} · ${inr(r.D)} ${T("mare","dead")} · ${Math.round(r.A/tot*100)}%`:`${inr(r.P)} ${T("lagaye","planted")}`}</b></div>`};
+  openSide(sHead(`<span class="dot" style="background:${t.c};width:14px;height:14px"></span>`,T(t.h,t.e)+" · "+T(...ST[p.st]),[c,P.Village].filter(Boolean).join(" · "),chip(T("Drone survey","Drone survey")+": "+mon(d.d))+chip(p.st==="D"?T("Mara","Dead"):p.st==="A"?T("Zinda","Alive"):T("Lagaya","Planted"),p.st==="D"?"bad":"ok"))+
+    `<div class="kv"><span>${T("Kisan","Farmer")}</span><b data-notr>${esc(p.f||"—")}${p.u?" · "+esc(p.u):""}</b><span>${T("Jagah","Location")}</span><b>${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</b></div>
+    <h3>${T("Is kisan ke","This farmer's")} ${T(t.h,t.e)}</h3>${box({A:a,D:dd,P:pp},T("Drone","Drone"))}
+    <h3>${T("Poore patch me","In the whole patch")} ${T(t.h,t.e)}</h3>${box(all,c)}
+    <h3>🌱 ${T("Paudharopan ka kharcha","Plantation expenses")}${IB("mp_plant")}</h3><div id="sx1" class="note">${T("Aa raha hai…","Loading…")}</div>
+    ${fn?`<div class="sec"><a data-node="${fn.i}">${T("Kisan ka plot kholein","Open farm plot")} ›</a></div>`:""}`,()=>openPlant(p,d,ll));
+  fillAsync("sx1",(p.u?expHtml(c,"plant",p.u).then(h=>`<div class="note">${T("Is kisan par","On this farmer")}</div>`+h):Promise.resolve("")).then(async h=>h+`<div class="note" style="margin-top:6px">${T("Poore patch par","On the whole patch")}</div>`+await expHtml(c,"plant")));
+  DSC=fn?{k:"farm",n:fn}:{k:"patch",c};dashUpdate()}
+function openPond(w,pg){const {c,r,d}=w,P=PATCH[c]||{};const m2=geoArea(r),per=geoLen(r);const ctr=pg.getBounds().getCenter();const fn=farmAt(c,ctr.lat,ctr.lng);
+  highlight([]);openSide(sHead("💧",T("Talab / paani","Pond / water"),[c,P.Village].filter(Boolean).join(" · "),chip(T("Drone survey","Drone survey")+": "+mon(d.d)))+
+    `<div class="kv"><span>${T("Paani ka area","Water area")}${IB("mp_pond")}</span><b>${inr(m2)} m² · ${(m2/4046.86).toFixed(2)} ${T("acre","acres")}</b><span>${T("Ghera (kinare ki lambai)","Perimeter")}</span><b>${inr(per)} m</b>${fn?`<span>${T("Kisan ke plot me","In farm plot of")}</span><b data-notr>${esc(farmShort(fn))}${fn.id?" · "+esc(fn.id):""}</b>`:""}</div>
+    <div class="note">${T("Area drone photo me dikhe paani se naapa gaya (Datasee \"Waterbodies\"). Survey ke din jitna paani tha utna.","Area is measured from water visible in the drone photo (Datasee \"Waterbodies\"), on the survey day.")}</div>
+    <h3>💧 ${T("Paani par kharcha (patch)","Water expenses (patch)")}${IB("mp_water")}</h3><div id="sx1" class="note">${T("Aa raha hai…","Loading…")}</div>
+    ${fn?`<div class="sec"><a data-node="${fn.i}">${T("Kisan ka plot kholein","Open farm plot")} ›</a></div>`:""}`,()=>openPond(w,pg));
+  fillAsync("sx1",expHtml(c,"water"));DSC={k:"patch",c};dashUpdate()}
+
+/* ---------- Dashboard (map ke upar): lagaye, zinda, mare, survival ---------- */
+let DSC={k:"all"},dashOpen=(()=>{try{return localStorage.getItem("map-dash")!=="0"}catch(e){return true}})();
+const addC=(a,r)=>{Object.entries(r).forEach(([t,x])=>{const o=a[t]=a[t]||{A:0,D:0,P:0};o.A+=x.A;o.D+=x.D;o.P+=x.P});return a};
+function tot(r){let pl=0,A=0,Dd=0,svA=0,svT=0,onlyP=0;Object.values(r).forEach(x=>{if(x.A+x.D){pl+=x.A+x.D;A+=x.A;Dd+=x.D;svA+=x.A;svT+=x.A+x.D}else{pl+=x.P;onlyP+=x.P}});return {pl,A,D:Dd,sv:svT?svA/svT*100:null,onlyP}}
+const DashCtl=L.Control.extend({options:{position:"topright"},onAdd(){const d=L.DomUtil.create("div","dash");d.id="dash";L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d}});
+new DashCtl().addTo(map);
+let dashSeq=0;
+async function dashUpdate(){const box=$("dash");if(!box)return;const q=++dashSeq;let r={},label="",sub="",list="";
+  const yl=YR?YR:T("sabse naya survey","latest survey");
+  if(DSC.k==="farm"&&DSC.n){const n=DSC.n;const d=await pdGet(n.pc);if(q!==dashSeq)return;r=d?countIn(d,n):{};label=farmShort(n);sub=[n.pc,n.id].filter(Boolean).join(" · ")+(d?" · "+mon(d.d):" · "+T("survey nahi","no survey"))}
+  else if(DSC.k==="patch"&&D[DSC.c]){const c=DSC.c,s=drSurvey(c);r=sumC(c);label=c+((PATCH[c]||{}).Village?" · "+PATCH[c].Village:"");sub=s?T("Drone survey","Drone survey")+": "+mon(s.d):T("Is saal survey nahi","No survey this year");
+    const farms=PM.filter(n=>n.pc===c&&n.k==="farm");const d=await pdGet(c);if(q!==dashSeq)return;
+    if(d&&farms.length){const rows=farms.map(n=>({n,t:tot(countIn(d,n))})).filter(x=>x.t.pl).sort((a,b)=>(a.t.sv??999)-(b.t.sv??999));
+      list=`<details class="dl"${DSC.open?" open":""}><summary>${T("Kisan-wise","Farmer-wise")} (${rows.length})</summary><table class="mt"><tr><th>${T("Kisan","Farmer")}</th><th>${T("Lagaye","Planted")}</th><th>${T("Zinda","Alive")}</th><th>${T("Mare","Dead")}</th><th>%</th></tr>${rows.map(x=>`<tr data-node="${x.n.i}" style="cursor:pointer"><td data-notr>${esc(farmShort(x.n))}</td><td>${inr(x.t.pl)}</td><td>${inr(x.t.A)}</td><td>${inr(x.t.D)}</td><td class="${x.t.sv!=null&&x.t.sv<70?"bad":"ok"}">${x.t.sv!=null?Math.round(x.t.sv)+"%":"—"}</td></tr>`).join("")}</table></details>`}}
+  else{const cs=Object.keys(D).filter(c=>codes.includes(c)&&pOn(c));let np=0;const rows=[];cs.forEach(c=>{const x=sumC(c);if(Object.keys(x).length){np++;addC(r,x);rows.push({c,t:tot(x)})}});
+    label=T("Sabhi patch","All patches");label+=YR?" · "+YR:"";sub=`${np} ${T("patch ka drone survey","patches surveyed")} · ${T("sabse naya survey","latest survey")}`;
+    rows.sort((a,b)=>(a.t.sv??999)-(b.t.sv??999));
+    list=`<details class="dl"><summary>${T("Patch-wise","Patch-wise")} (${rows.length})</summary><table class="mt"><tr><th>${T("Patch","Patch")}</th><th>${T("Lagaye","Planted")}</th><th>${T("Zinda","Alive")}</th><th>${T("Mare","Dead")}</th><th>%</th></tr>${rows.map(x=>`<tr data-sel="${esc(x.c)}" style="cursor:pointer"><td><b data-notr>${esc(x.c)}</b></td><td>${inr(x.t.pl)}</td><td>${inr(x.t.A)}</td><td>${inr(x.t.D)}</td><td class="${x.t.sv!=null&&x.t.sv<70?"bad":"ok"}">${x.t.sv!=null?Math.round(x.t.sv)+"%":"—"}</td></tr>`).join("")}</table></details>`}
+  const t=tot(r);
+  const types=Object.keys(PT).filter(k=>r[k]).map(k=>{const x=r[k],tt=x.A+x.D;return `<tr><td><span class="dot" style="background:${PT[k].c}"></span>${T(PT[k].h,PT[k].e)}</td><td>${inr(tt||x.P)}</td><td>${tt?inr(x.A):"—"}</td><td>${tt?inr(x.D):"—"}</td><td class="${tt&&x.A/tt<.7?"bad":"ok"}">${tt?Math.round(x.A/tt*100)+"%":"—"}</td></tr>`}).join("");
+  box.innerHTML=`<div class="dh"><b>📊 ${T("Paudhon ka hisaab","Plant summary")}${IB("mp_dash")}</b><button type="button" id="dashT" title="${T("Chhota / bada","Collapse / expand")}">${dashOpen?"–":"+"}</button></div>
+   <div class="dsc" data-notr>${esc(label)}</div><div class="note">${esc(sub)}</div>
+   ${dashOpen?(t.pl?`<div class="dk"><div><b>${inr(t.pl)}</b><span>${T("Lagaye","Planted")}</span></div><div><b>${inr(t.A)}</b><span>${T("Zinda","Alive")}</span></div><div><b class="bad">${inr(t.D)}</b><span>${T("Mare","Dead")}</span></div><div><b class="${t.sv!=null&&t.sv<70?"bad":"ok"}">${t.sv!=null?Math.round(t.sv)+"%":"—"}</b><span>${T("Survival","Survival")}</span></div></div>
+   <table class="mt"><tr><th></th><th>${T("Lagaye","Planted")}</th><th>${T("Zinda","Alive")}</th><th>${T("Mare","Dead")}</th><th>%</th></tr>${types}</table>
+   ${t.onlyP?`<div class="note">${inr(t.onlyP)} ${T("paudhon ki sirf ginti hui (us survey me zinda/mara nahi dekha gaya)","plants were only counted (alive/dead not checked in that survey)")}</div>`:""}${list}`
+   :`<div class="note">${T("Koi drone ginti nahi","No drone count")}</div>`):""}`;
+  if(LG==="hi")box.querySelectorAll("*").forEach(()=>{});}
+document.addEventListener("click",e=>{if(e.target.id==="dashT"){dashOpen=!dashOpen;try{localStorage.setItem("map-dash",dashOpen?"1":"0")}catch(x){}dashUpdate()}});
+
+/* ---------- Fencing: drone photo par khambon ke saath click karke line kheenchna ----------
+   Saved fencing: map/fence/all.json (repo me), aur jo is browser me kheenchi gayi (localStorage). KML download karke bhejein, map me jod di jaayegi. */
+const FK="map-fence-v1";let FL={};try{FL=JSON.parse(localStorage.getItem(FK)||"{}")||{}}catch(e){FL={}}
+let FR={};const FG=L.layerGroup().addTo(map);
+const fLen=ll=>{let s=0;for(let i=1;i<ll.length;i++)s+=L.latLng(ll[i-1]).distanceTo(ll[i]);return s};
+const fAll=()=>Object.assign({},FR,FL);
+function fenceOf(c){return fAll()[c]||null}
+function fenceDraw(){FG.clearLayers();Object.entries(fAll()).forEach(([c,f])=>{if(!pOn(c))return;const ll=f.p;
+  const pl=L.polygon(ll,{color:"#ff7a00",weight:3,fill:false,dashArray:FL[c]?"8 5":null});
+  pl.bindTooltip(()=>T("Fencing","Fencing")+" · "+c+" · "+inr(fLen(ll.concat([ll[0]])))+" m",{sticky:true,className:"htip"});
+  pl.on("click",e=>{L.DomEvent.stop(e);openFence(c)});FG.addLayer(pl)})}
+fetch("fence/all.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(d=>{FR=d||{};fenceDraw();render()}).catch(()=>{});
+fenceDraw();
+function openFence(c){const f=fenceOf(c);if(!f)return;const ll=f.p,len=fLen(ll.concat([ll[0]])),m2=geoArea(ll);const P=PATCH[c]||{};
+  openSide(sHead("🚧",T("Fencing","Fencing")+" · "+c,P.Village||"",chip(FL[c]?T("Is browser me kheenchi (abhi save nahi)","Drawn in this browser (not saved yet)"):T("Drone photo se kheenchi","Traced from drone photo"),FL[c]?"bad":"ok")+(f.by?chip(esc(f.by)):""))+
+   `<div class="kv"><span>${T("Fencing ki lambai","Fence length")}${IB("mp_fd")}</span><b>${inr(len)} m</b><span>${T("Fencing ke andar area","Area inside fence")}</span><b>${(m2/4046.86).toFixed(2)} ${T("acre","acres")}</b><span>${T("Khambe (andaza, 3 m par ek)","Poles (estimate, one per 3 m)")}</span><b>${inr(len/3)}</b></div>
+   <h3>🚧 ${T("Fencing / suraksha ka kharcha","Fencing / protection expenses")}${IB("mp_fence")}</h3><div id="sx1" class="note">${T("Aa raha hai…","Loading…")}</div>
+   ${FL[c]?`<div class="sec"><button class="xbtn" data-fkml="${esc(c)}">⬇ KML</button> <button class="xbtn" data-fdel="${esc(c)}">✕ ${T("Mitayein","Delete")}</button><div class="note">${T("KML download karke bhej dein, main ise sabke liye map me jod dunga.","Download the KML and send it; it will be added to the map for everyone.")}</div></div>`:""}`,()=>openFence(c));
+  fillAsync("sx1",expHtml(c,"fence").then(h=>{const P2=PSC[c]&&PSC[c].d;const t=P2&&P2.exp?P2.exp.filter(r=>expGroup(r[1],r[2])==="fence").reduce((s,r)=>s+r[4],0):0;return h+(t?`<div class="note">${T("Lagbhag","About")} ₹${inr(t/len)} ${T("prati meter fencing","per metre of fence")}</div>`:"")}));DSC={k:"patch",c};dashUpdate()}
+function kmlOf(cs){const e=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Fencing</name><Style id="f"><LineStyle><color>ff007aff</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`+
+  cs.map(c=>{const ll=fAll()[c].p;return `<Placemark><name>${e(c)} fencing</name><description>Length: ${Math.round(fLen(ll.concat([ll[0]])))} m</description><styleUrl>#f</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>${ll.concat([ll[0]]).map(p=>p[1].toFixed(7)+","+p[0].toFixed(7)).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`}).join("")+`</Document></kml>`}
+function dlText(name,txt,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+document.addEventListener("click",e=>{const k=e.target.closest("[data-fkml]");if(k){dlText("fencing-"+k.dataset.fkml+".kml",kmlOf([k.dataset.fkml]),"application/vnd.google-earth.kml+xml");return}
+  const d=e.target.closest("[data-fdel]");if(d&&confirm(T("Yeh kheenchi hui fencing mitayein?","Delete this drawn fence?"))){delete FL[d.dataset.fdel];try{localStorage.setItem(FK,JSON.stringify(FL))}catch(x){}fenceDraw();closeSide()}});
+// kheenchne ka tool
+const DRW={on:false,pts:[],line:null,mk:L.layerGroup(),cap:null,box:null};
+map.createPane("fcap");map.getPane("fcap").style.zIndex=650;
+function drwUI(){if(!DRW.box)return;const ll=DRW.pts,len=fLen(ll.length>2?ll.concat([ll[0]]):ll);
+  DRW.box.innerHTML=`<b>✏ ${T("Fencing kheenchein","Draw fencing")}</b><div class="note">${T("Drone photo par khambon ke saath-saath click karte jaayein (zoom 19-21 par khambe saaf dikhte hain). Pehle bindu par click ya \"Poora\" se band hoga.","Click along the fence poles on the drone photo (zoom 19-21 shows poles clearly). Click the first point or \"Finish\" to close.")}</div>
+   <div>${ll.length} ${T("bindu","points")} · <b>${inr(len)} m</b>${ll.length>2?` · ${(geoArea(ll)/4046.86).toFixed(2)} ${T("acre","acres")}`:""}</div>
+   <div class="row" style="display:flex;gap:6px;margin-top:6px"><button class="xbtn" id="dUndo">↶ ${T("Pichhla hatao","Undo")}</button><button class="xbtn" id="dDone"${ll.length<3?" disabled":""}>✓ ${T("Poora","Finish")}</button><button class="xbtn" id="dCancel">✕ ${T("Radd","Cancel")}</button></div>`}
+function drwStart(){if(DRW.on)return;DRW.on=true;DRW.pts=[];closeSide();map.closePopup();
+  DRW.cap=L.rectangle([[-85,-180],[85,180]],{pane:"fcap",stroke:false,fillOpacity:.001,interactive:true}).addTo(map);DRW.cap.on("click",e=>drwAdd(e.latlng));
+  DRW.line=L.polyline([],{color:"#ff7a00",weight:3,pane:"fcap",interactive:false}).addTo(map);DRW.mk.addTo(map);
+  const C=L.Control.extend({options:{position:"topleft"},onAdd(){const d=L.DomUtil.create("div","dash");d.style.width="260px";L.DomEvent.disableClickPropagation(d);DRW.box=d;return d}});DRW.ctl=new C();DRW.ctl.addTo(map);drwUI();
+  $("map").style.cursor="crosshair";if(map.getZoom()<19&&sel&&DB[sel])map.setView(DB[sel].getCenter(),19)}
+function drwAdd(ll){if(DRW.pts.length>2&&map.latLngToContainerPoint(ll).distanceTo(map.latLngToContainerPoint(DRW.pts[0]))<12){drwDone();return}
+  DRW.pts.push([ll.lat,ll.lng]);DRW.line.setLatLngs(DRW.pts);DRW.mk.addLayer(L.circleMarker(ll,{radius:4,color:"#fff",weight:1.5,fillColor:"#ff7a00",fillOpacity:1,pane:"fcap",interactive:false}));drwUI()}
+function drwEnd(){DRW.on=false;[DRW.cap,DRW.line].forEach(l=>l&&map.removeLayer(l));DRW.mk.clearLayers();map.removeLayer(DRW.mk);if(DRW.ctl)map.removeControl(DRW.ctl);DRW.box=null;$("map").style.cursor=""}
+function drwDone(){const ll=DRW.pts.slice();if(ll.length<3)return;const ctr=L.polygon(ll).getBounds().getCenter();
+  let c=sel;if(!c){c=Object.keys(DB).find(k=>DB[k].contains(ctr))||""}c=prompt(T("Yeh fencing kis patch ki hai? (code)","Which patch is this fence for? (code)"),c||"");if(!c){return}c=c.trim().toUpperCase();
+  FL[c]={p:ll.map(p=>[+p[0].toFixed(7),+p[1].toFixed(7)]),t:new Date().toISOString().slice(0,10)};try{localStorage.setItem(FK,JSON.stringify(FL))}catch(e){}
+  drwEnd();fenceDraw();openFence(c)}
+document.addEventListener("click",e=>{const t=e.target.closest("#dUndo,#dDone,#dCancel,#fdraw");if(!t)return;
+  if(t.id==="fdraw")drwStart();else if(t.id==="dUndo"){DRW.pts.pop();DRW.line.setLatLngs(DRW.pts);const ls=DRW.mk.getLayers();if(ls.length)DRW.mk.removeLayer(ls[ls.length-1]);drwUI()}else if(t.id==="dDone")drwDone();else drwEnd()});
+
+/* ---------- Drone vs sheet milaan (Map ke andar) + Excel ---------- */
+const KIND={Mango:"mango",Bamboo:"bamboo",Native:"native"},TRX={Mango:/mango|aam|horti/i,Bamboo:/bamboo|baans/i,Native:/native|desi/i};
+const pct=v=>v==null||isNaN(v)?"":Math.round(v)+"%";
+function sheetSv(c,t){const r=(REF.survival||[]).slice(1).find(r=>r[0]===c&&TRX[t].test(String(r[1]||"")));if(!r)return null;const v=[r[5],r[4],r[3]].find(v=>v!=null&&v!=="");if(v==null)return null;let x=+String(v).replace("%","");if(x<=1.0001&&String(v).indexOf("%")<0)x*=100;return isNaN(x)?null:x}
+function sheetPl(c,t){const P=PATCH[c]||{};return num(P[{Mango:"Mango plants",Bamboo:"Bamboo plants",Native:"Native plants"}[t]])}
+function drC(c){return sumC(c)}
+function diffCls(a,b){if(a==null||b==null)return "";return Math.abs(a-b)>10?"bad":"ok"}
+function patchRows(c){const r=drC(c);return Object.keys(PT).filter(t=>r[t]||sheetPl(c,t)).map(t=>{const x=r[t]||{A:0,D:0,P:0},tot=x.A+x.D,dp=tot?x.A/tot*100:null,sp=sheetSv(c,t);
+  return {c,t,spl:sheetPl(c,t),sp,dA:x.A,dD:x.D,dP:x.P,dtot:tot||x.P,dp,diff:dp!=null&&sp!=null?dp-sp:null}})}
+function milaanPatchHtml(c){if(!D[c])return "";const rows=patchRows(c);if(!rows.length)return "";
+  return `<h3>${T("Drone vs sheet","Drone vs sheet")}${IB("mp_dvs")}</h3><table class="mt"><tr><th>${T("Prakar","Type")}</th><th>${T("Sheet","Sheet")}: ${T("lagaye","Planted")}</th><th>${T("Sheet %","Sheet %")}</th><th>${T("Drone","Drone")}: ${T("zinda","Alive")}</th><th>${T("Drone %","Drone %")}</th><th>${T("Antar","Difference")}</th></tr>${rows.map(x=>`<tr><td>${T(PT[x.t].h,PT[x.t].e)}</td><td>${x.spl?inr(x.spl):"—"}</td><td>${x.sp!=null?pct(x.sp):"—"}</td><td>${x.dA?inr(x.dA):x.dP?inr(x.dP)+"*":"—"}</td><td>${x.dp!=null?pct(x.dp):"—"}</td><td class="${diffCls(x.dp,x.sp)}">${x.diff!=null?(x.diff>0?"+":"")+Math.round(x.diff):"—"}</td></tr>`).join("")}</table>
+  <div class="note">${T("Laal = drone aur sheet me 10 ank se zyada antar.","Red = drone and sheet differ by more than 10 points.")}${rows.some(x=>x.dP&&!x.dA)?" * "+T("drone me sirf lagaye ki ginti","only planted count in drone"):""}</div>
+  <details class="mil" id="milf" data-pc="${esc(c)}"><summary>${T("Kisan-wise milaan","Farmer-wise match")}</summary><div class="note">${T("Aa raha hai…","Loading…")}</div></details>
+`}
+async function farmRows(c){const d=await pdGet(c);const P=await psGet(c).catch(()=>null);const out=[];
+  PM.filter(n=>n.pc===c&&n.k==="farm").forEach(n=>{const f=farmerOf(n),fid=n.id||(f&&f.id)||"",nm=f&&!f.byName?f.name:farmShort(n);const r=d?countIn(d,n):{};
+    Object.keys(PT).forEach(t=>{const x=r[t]||{A:0,D:0,P:0};const o=P&&P[KIND[t]]&&fid?(P[KIND[t]][normId(fid)]||P[KIND[t]][baseId(fid)]):null;const z=o&&o.s[o.s.length-1];
+      if(!x.A&&!x.D&&!x.P&&!(o&&o.pl))return;const tot=x.A+x.D,dp=tot?x.A/tot*100:null,sp=z?svPct(z):null;
+      out.push({c,name:nm,id:fid,a:n.a,t,spl:o?o.pl:0,sA:z?z.c:null,sp,sdt:z?z.dt:"",dA:x.A,dD:x.D,dP:x.P,dp,diff:dp!=null&&sp!=null?dp-sp:null,dd:d?d.d:""})})});return out}
+async function fillFarmMil(){const box=document.getElementById("milf");if(!box||box.__done)return;box.__done=1;const c=box.dataset.pc;const rows=await farmRows(c);if(!document.body.contains(box))return;
+  box.querySelector(".note")?.remove();box.insertAdjacentHTML("beforeend",rows.length?`<table class="mt"><tr><th>${T("Kisan","Farmer")}</th><th>${T("Prakar","Type")}</th><th>${T("Sheet %","Sheet %")}</th><th>${T("Drone","Drone")}: ${T("zinda","Alive")}/${T("mare","dead")}</th><th>${T("Drone %","Drone %")}</th><th>${T("Antar","Difference")}</th></tr>${rows.map(x=>`<tr><td data-notr>${esc(x.name)}</td><td>${T(PT[x.t].h,PT[x.t].e)}</td><td>${x.sp!=null?pct(x.sp):"—"}</td><td>${x.dA||x.dD?inr(x.dA)+" / "+inr(x.dD):x.dP?inr(x.dP)+"*":"—"}</td><td>${x.dp!=null?pct(x.dp):"—"}</td><td class="${diffCls(x.dp,x.sp)}">${x.diff!=null?(x.diff>0?"+":"")+Math.round(x.diff):"—"}</td></tr>`).join("")}</table>`:`<div class="note">—</div>`)}
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="milf"&&e.target.open)fillFarmMil()},true);
+function allMilHtml(){const cs=Object.keys(D).filter(c=>codes.includes(c)).sort();if(!cs.length)return "";const rows=cs.map(c=>{const R=patchRows(c);const pick=t=>R.find(x=>x.t===t)||{};return {c,R,m:pick("Mango"),b:pick("Bamboo"),n:pick("Native")}});
+  const cell=x=>x.dp!=null||x.sp!=null?`<td>${x.sp!=null?pct(x.sp):"—"} / ${x.dp!=null?pct(x.dp):"—"}</td>`:`<td>—</td>`;
+  return `<h3>${T("Sabhi patch: drone vs sheet","All patches: drone vs sheet")}${IB("mp_dvs")}</h3><div class="note">${T("Har khaane me: sheet % / drone % (zinda). Laal = 10 ank se zyada antar.","Each cell: sheet % / drone % (alive). Red = more than 10 points apart.")}</div>
+  <table class="mt"><tr><th>${T("Patch","Patch")}</th><th>${T("Aam","Mango")}</th><th>${T("Baans","Bamboo")}</th><th>${T("Desi ped","Native")}</th></tr>${rows.map(r=>`<tr><td data-sel="${esc(r.c)}" style="cursor:pointer"><b data-notr>${esc(r.c)}</b></td>${[r.m,r.b,r.n].map(x=>cell(x).replace("<td>",`<td class="${diffCls(x.dp,x.sp)}">`)).join("")}</tr>`).join("")}</table>
+`}
+let XL=null;function loadXL(){return XL||(XL=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{XL=null;no(new Error("xlsx"))};document.head.appendChild(sc)}))}
+const H=(hl,en)=>T(hl,en);
+function pRow(x){return {[H("Patch","Patch")]:x.c,[H("Gaon","Village")]:(PATCH[x.c]||{}).Village||"",[H("Prakar","Type")]:T(PT[x.t].h,PT[x.t].e),[H("Sheet: lagaye","Sheet: planted")]:x.spl||"",[H("Sheet: zinda %","Sheet: alive %")]:x.sp!=null?Math.round(x.sp):"",
+  [H("Drone: zinda","Drone: alive")]:x.dA||"",[H("Drone: mare","Drone: dead")]:x.dD||"",[H("Drone: sirf lagaye","Drone: planted only")]:x.dA||x.dD?"":x.dP||"",[H("Drone: zinda %","Drone: alive %")]:x.dp!=null?Math.round(x.dp):"",[H("Antar (ank)","Difference (points)")]:x.diff!=null?Math.round(x.diff):"",[H("Drone ki tareekh","Drone date")]:(drSurvey(x.c)||{}).d||""}}
+function fRow(x){return {[H("Patch","Patch")]:x.c,[H("Kisan","Farmer")]:x.name,"EFF ID":x.id,[H("Plot (acre)","Plot (acres)")]:+(+x.a||0).toFixed(2),[H("Prakar","Type")]:T(PT[x.t].h,PT[x.t].e),[H("Sheet: lagaye","Sheet: planted")]:x.spl||"",[H("Sheet: zinda","Sheet: alive")]:x.sA??"",[H("Sheet: zinda %","Sheet: alive %")]:x.sp!=null?Math.round(x.sp):"",[H("Sheet survey ki tareekh","Sheet survey date")]:x.sdt||"",
+  [H("Drone: zinda","Drone: alive")]:x.dA||"",[H("Drone: mare","Drone: dead")]:x.dD||"",[H("Drone: sirf lagaye","Drone: planted only")]:x.dA||x.dD?"":x.dP||"",[H("Drone: zinda %","Drone: alive %")]:x.dp!=null?Math.round(x.dp):"",[H("Antar (ank)","Difference (points)")]:x.diff!=null?Math.round(x.diff):"",[H("Drone ki tareekh","Drone date")]:x.dd}}
+async function xlDownload(c,btn){const old=btn.innerHTML;btn.innerHTML="… "+T("ban raha hai","preparing");btn.disabled=true;
+  try{const X=await loadXL();const wb=X.utils.book_new();const cs=c==="*"?Object.keys(D).filter(k=>codes.includes(k)).sort():[c];
+    const pr=[];cs.forEach(k=>patchRows(k).forEach(x=>pr.push(pRow(x))));const ws1=X.utils.json_to_sheet(pr);ws1["!cols"]=Object.keys(pr[0]||{}).map(k=>({wch:Math.max(10,k.length+2)}));X.utils.book_append_sheet(wb,ws1,T("Patch-wise","Patch-wise").slice(0,31));
+    const fr=[];for(const k of cs){(await farmRows(k)).forEach(x=>fr.push(fRow(x)))}if(fr.length){const ws2=X.utils.json_to_sheet(fr);ws2["!cols"]=Object.keys(fr[0]).map(k=>({wch:Math.max(10,k.length+2)}));X.utils.book_append_sheet(wb,ws2,T("Kisan-wise","Farmer-wise").slice(0,31))}
+    X.writeFile(wb,`drone-vs-sheet-${c==="*"?"all":c}-${new Date().toISOString().slice(0,10)}.xlsx`)}
+  catch(e){alert(T("Excel nahi ban paya (internet?)","Excel could not be made (internet?)"))}btn.innerHTML=old;btn.disabled=false}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-xl]");if(b){e.preventDefault();xlDownload(b.dataset.xl,b)}});
+
+const _sp=selectPatch;selectPatch=function(c,nz){_sp(c,nz);if(!$("drw").hidden)closeSide();DSC=sel?{k:"patch",c:sel}:{k:"all"};fillDr();dashUpdate()};
+window.__drApply=drApply;window.__drLeg=droneLegend;fillYr();fillDr();drApply();plSync();wbSync();dashUpdate();
+
+/* ---------- start: ?patch=CODE, warna Patch report me chuna hua patch ---------- */
+let start="";try{start=new URLSearchParams(location.search).get("patch")||""}catch(e){}
+if(!start){try{const f=JSON.parse(localStorage.getItem("lpr-f")||"{}");if(f&&f.patch&&codes.includes(f.patch))start=f.patch}catch(e){}}
+fillPatchSelect();fillSearch();
+if(start&&(codes.includes(start)))selectPatch(start);else render();
+loadSheet();
+})();
+</script>
+<script>AUTH.run("mapjs",{MAPDATA:"map/data.json",DRONE:"map/drone/index.json"})</script>
+</body>
+</html>

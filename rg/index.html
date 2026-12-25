@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script src="../auth.js"></script>
+<script src="../lang.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RG: given vs returned</title>
+<style>
+/* colours and sizes the dashboard expects (were given by the Claude dashboard page) */
+:root{color-scheme:light;--color-bg:#ffffff;--color-fg:#383838;--color-fg-muted:#6a6f68;--color-border-line:#e3e8de;--color-panel:#ffffff;
+--cds-text-secondary:#6a6f68;--cds-font-size-caption:11.5px;--cds-font-size-body:14px;--cds-surface-popover:#ffffff;--cds-border:#e3e8de;--cds-shadow-popover:0 6px 20px rgba(0,0,0,.10);
+--cds-radius:12px;--cds-pad-lg:16px;--cds-gap-md:12px;--cds-chart-grid:#eceee9;--cds-chart-axis:#b9beb5;--font-anthropic-sans:Arial}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--color-bg:#141614;--color-fg:#e8ebe6;--color-fg-muted:#a3aa9f;--color-border-line:#2e342c;--color-panel:#1c201b;
+--cds-text-secondary:#a3aa9f;--cds-surface-popover:#1c201b;--cds-border:#2e342c;--cds-chart-grid:#2a2f29;--cds-chart-axis:#4a5148}}
+body{margin:0;background:var(--color-bg);color:var(--color-fg)}
+#dash-root{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.dash-skeleton{background:linear-gradient(90deg,transparent,rgba(124,194,67,.08),transparent);background-size:200% 100%;animation:sk 1.4s infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.dash-skeleton{animation:none}}
+.rg-status{font-size:12.5px;color:var(--color-fg-muted);margin:10px 0 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rg-status button{font:inherit;font-size:12px;border:1px solid var(--color-border-line);background:none;color:var(--color-fg);border-radius:999px;padding:2px 10px;cursor:pointer}
+.rg-status a{color:inherit}
+.rg-chart .rg-grid line{stroke:var(--cds-chart-grid)}.rg-chart .rg-base{stroke:var(--cds-chart-axis)}
+</style>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,700;1,400&display=swap');
+.rg{--rg-old:#D9A93F;--rg-ret:#07370A;--rg-soft:#7CC243;--rg-out:#A27F64;--rg-red:#A43B3C;--rg-tint:#EEF6E6;--rg-head:#07370A;--rg-sub:#7F7F7F;font-family:'Poppins',var(--font-anthropic-sans),sans-serif;color:var(--color-fg)}
+.rg.rg-dark{--rg-ret:#7CC243;--rg-soft:#CFE6BB;--rg-red:#E08A8B;--rg-tint:rgba(124,194,67,.12);--rg-head:#7CC243;--rg-sub:var(--color-fg-muted)}
+.rg-title{font-weight:400;font-size:clamp(22px,3.2vw,30px);line-height:1.25;color:var(--rg-head);margin:0}
+.rg-subtitle{font-style:italic;color:var(--rg-sub);margin:4px 0 0;font-size:var(--cds-font-size-body)}
+.rg-take{margin:16px 0 0;max-width:64ch;line-height:1.6;font-size:15px}
+.rg-take b{font-weight:700;color:var(--rg-head);font-variant-numeric:tabular-nums}
+.rg-take b.rg-bad{color:var(--rg-red)}
+.rg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md);margin-top:22px}
+.rg-kpi{background:var(--color-panel);border:1px solid var(--color-border-line);border-top:3px solid var(--rg-head);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.rg-kpi.rg-k-ret{border-top-color:var(--rg-soft)}
+.rg-kpi.rg-k-out{border-top-color:var(--rg-out)}
+.rg-kpi.rg-k-pct{border-top-color:var(--rg-soft)}
+.rg-kpi-lab{font-weight:700;font-size:13px}
+.rg-kpi-val{font-size:clamp(22px,2.6vw,28px);font-weight:500;font-variant-numeric:tabular-nums;margin-top:4px;line-height:1.2}
+.rg-k-out .rg-kpi-val{color:var(--rg-red)}
+.rg-kpi-sub{font-size:12px;color:var(--color-fg-muted);margin-top:8px;line-height:1.7}
+.rg-kpi-sub span{color:var(--color-fg);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rg-prog{height:6px;border-radius:3px;background:var(--rg-tint);margin-top:10px;overflow:hidden}
+.rg-prog-fill{height:100%;background:var(--rg-soft);border-radius:3px}
+.rg-sec{margin-top:36px}
+.rg-h2{font-weight:700;font-size:17px;color:var(--rg-head);margin:0}
+.rg-note{color:var(--color-fg-muted);font-size:13px;margin:4px 0 10px;line-height:1.5}
+.rg-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--color-fg-muted);margin:0 0 8px}
+.rg-sw::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:currentColor}
+.rg-sw-ret::before{background:var(--rg-ret)}
+.rg-sw-out::before{background:var(--rg-out)}
+.rg-sw-a::before{background:var(--rg-soft)}
+.rg-sw-b::before{background:var(--rg-ret)}
+.rg-sw-c::before{background:var(--rg-old)}
+.rg-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:32px;padding:12px 0;border-top:1px solid var(--color-border-line);border-bottom:1px solid var(--color-border-line)}
+.rg-filter-lab{font-weight:700;font-size:13px}
+.rg-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--color-border-line);border-radius:999px;padding:2px}
+.rg-seg-btn{font:inherit;font-size:13px;border:0;background:transparent;color:var(--color-fg);padding:5px 12px;border-radius:999px;cursor:pointer}
+.rg-seg-btn[aria-pressed="true"]{background:var(--rg-head);color:#fff}
+.rg-dark .rg-seg-btn[aria-pressed="true"]{color:#07370A}
+.rg-chart{position:relative;min-height:120px}
+.rg-chart.rg-tall{min-height:240px}
+.rg-chart.rg-short{min-height:90px}
+.rg-chart svg{display:block;overflow:visible}
+.rg-chart text{font-family:inherit;font-size:12px;fill:var(--color-fg)}
+.rg-chart .rg-lab{font-weight:500}
+.rg-chart .rg-val{fill:var(--color-fg-muted);font-variant-numeric:tabular-nums}
+.rg-chart .rg-small{font-size:11px}
+.rg-bar-ret{fill:var(--rg-ret)}
+.rg-bar-out{fill:var(--rg-out)}
+.rg-s-a{fill:var(--rg-soft)}
+.rg-s-b{fill:var(--rg-ret)}
+.rg-s-c{fill:var(--rg-old)}
+.rg-hit{fill:transparent}
+.rg-row-hover .rg-hit{fill:var(--rg-tint)}
+.rg-chart .rg-axis text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption)}
+.rg-grid line{stroke:var(--cds-chart-grid)}
+.rg-base{stroke:var(--cds-chart-axis)}
+.rg-tip{position:absolute;z-index:5;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:8px;padding:8px 10px;font-size:12px;min-width:170px}
+.rg-tip-h{font-weight:700;margin-bottom:4px}
+.rg-tip-r{display:flex;justify-content:space-between;gap:14px;color:var(--cds-text-secondary);line-height:1.6}
+.rg-tip-r b{color:var(--color-fg);font-weight:500;font-variant-numeric:tabular-nums}
+.rg-empty{color:var(--color-fg-muted);font-size:13px;margin:8px 0}
+.rg-more{font:inherit;font-size:13px;margin-top:8px;background:none;border:1px solid var(--color-border-line);border-radius:999px;padding:5px 14px;color:var(--color-fg);cursor:pointer}
+.rg-details{margin-top:14px}
+.rg-details>summary{cursor:pointer;font-size:13px;font-weight:700}
+.rg-tablewrap{overflow-x:auto;margin-top:8px}
+.rg-table{width:100%;border-collapse:collapse;font-size:13px}
+.rg-table th{text-align:left;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.rg-table td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.rg-table .rg-num{text-align:right;font-variant-numeric:tabular-nums}
+.rg-callouts{display:grid;gap:6px;margin-top:12px;font-size:13px;color:var(--color-fg-muted);line-height:1.5}
+.rg-callouts b{color:var(--color-fg);font-weight:500;font-variant-numeric:tabular-nums}
+.rg-about{margin-top:40px;font-size:13px;color:var(--color-fg-muted);line-height:1.6}
+.rg-about>summary{cursor:pointer;font-weight:700;color:var(--color-fg)}
+.rg-about ul{padding-left:18px;margin:8px 0}
+.rg-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 0;padding:4px;border:1px solid var(--color-border-line);border-radius:999px;width:max-content;max-width:100%}
+.rg-tab{font:inherit;font-size:14px;font-weight:600;border:0;background:transparent;color:var(--color-fg);padding:7px 16px;border-radius:999px;cursor:pointer}
+.rg-tab:hover{background:var(--rg-tint)}
+.rg-tab[aria-selected="true"]{background:var(--rg-head);color:#fff}
+.rg-dark .rg-tab[aria-selected="true"]{color:#07370A}
+.rg-yhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:26px}
+.rg-yhead h2{margin:0}.rg-yhead a{font-size:13px;color:var(--rg-head)}
+.rg-ytbl tr.rg-prow{cursor:pointer}.rg-ytbl tr.rg-prow:hover td{background:var(--rg-tint)}
+.rg-ytbl tr.rg-prow td:first-child::before{content:'▸';display:inline-block;width:14px;color:var(--color-fg-muted)}
+.rg-ytbl tr.rg-prow.open td:first-child::before{content:'▾'}
+.rg-ytbl tr.rg-act td{background:var(--color-panel);color:var(--color-fg-muted);font-size:12.5px}
+.rg-ytbl tr.rg-act td:first-child{padding-left:28px}
+.rg-ytbl tr.rg-tot td{font-weight:700;border-top:2px solid var(--color-border-line)}
+.rg-ytbl .rg-due{color:var(--rg-red);font-weight:600}
+.rg-mini{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--rg-tint);vertical-align:middle;margin-right:6px;overflow:hidden}.rg-mini i{display:block;height:100%;background:var(--rg-soft)}
+.rg-yrow{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:6px 0}
+.rg-yrow select,.rg-yrow input{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-panel);color:var(--color-fg)}
+.rg-showall{font:inherit;font-size:13px;margin-top:8px;border:1px solid var(--color-border-line);background:transparent;color:var(--rg-head);padding:5px 12px;border-radius:999px;cursor:pointer}
+.rg-fund{width:100%;border-collapse:collapse;font-size:13.5px}.rg-fund th,.rg-fund td{padding:7px 9px;border-bottom:1px solid var(--color-border-line);text-align:right;white-space:nowrap}.rg-fund th:first-child,.rg-fund td:first-child{text-align:left}.rg-fund th{font-weight:600;color:var(--color-fg-muted);font-size:12.5px;white-space:normal;vertical-align:bottom}.rg-fund tr.tot td{font-weight:700;border-top:2px solid var(--color-border-line)}.rg-fund td.bal{font-weight:700;color:var(--rg-head)}.rg-fund td.neg{color:var(--rg-red)}.rg-fwrap{overflow-x:auto}.rg-fkpis{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 12px}.rg-fkpis div{flex:1 1 150px;background:var(--rg-tint);border-radius:10px;padding:9px 12px}.rg-fkpis b{display:block;font-size:19px}.rg-fkpis span{font-size:12.5px;color:var(--color-fg-muted)}
+@media print{.rg-filter .rg-seg-btn[aria-pressed="false"]{display:none}.rg-more{display:none}}
+</style>
+</head>
+<body>
+<div id="dash-root">
+<div class="rg" id="rg">
+  <header id="title">
+    <h1 class="rg-title">Recoverable Grant: given vs returned</h1>
+    <p class="rg-subtitle">Earth Focus Foundation · RG paid to farmers and repaid by them · FY 2024-25, FY 2025-26 and FY 2026-27</p>
+    <p class="rg-take" id="takeaway">So far <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=Both">—</b> of all RG given has come back: <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2024-25">—</b> for FY 2024-25 grants, <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2025-26">—</b> for FY 2025-26 grants and <b data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2026-27">—</b> for FY 2026-27 grants. <b class="rg-bad" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=Both">—</b> is still outstanding across <b data-draw="kv" data-fmt="int" data-source="by_year" data-field="owing" data-where="fy=Both">—</b> patches.</p>
+    <p class="rg-status" id="rg-status"><span>…</span><button type="button">Refresh</button>
+    <a href="https://docs.google.com/spreadsheets/d/1q1tcESUljUn32hg-tUUS0A0_eMH3DhUSBH5KWlxk2Kk/edit" target="_blank" rel="noopener">RG sheet FY 2024-25</a>
+    <a href="https://docs.google.com/spreadsheets/d/1_xp3wlgYHTzVD6sgY63PvifTCc2GTzsITBFnhcc7eYU/edit" target="_blank" rel="noopener">RG sheet FY 2025-26</a>
+    <a href="https://docs.google.com/spreadsheets/d/1SgpFiBVFR6x8El7lR3U1g2LFL8hW7OOWMSJShRquJek/edit" target="_blank" rel="noopener">RG sheet FY 2026-27</a></p>
+  </header>
+  <nav class="rg-tabs" id="rg-tabs" role="tablist">
+    <button type="button" class="rg-tab" role="tab" data-rgtab="dash" aria-selected="true">Dashboard</button>
+    <button type="button" class="rg-tab" role="tab" data-rgtab="2024-25" aria-selected="false">FY 2024-25</button>
+    <button type="button" class="rg-tab" role="tab" data-rgtab="2025-26" aria-selected="false">FY 2025-26</button>
+    <button type="button" class="rg-tab" role="tab" data-rgtab="2026-27" aria-selected="false">FY 2026-27</button>
+  </nav>
+  <div id="rg-year" hidden></div>
+  <div id="rg-dash">
+
+  <section class="rg-kpis" id="kpis" data-fetchpriority="high">
+    <div class="rg-kpi" id="kpi-given">
+      <div class="rg-kpi-lab">RG given</div>
+      <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=Both">—</div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="given" data-where="fy=2026-27">—</span></div>
+    </div>
+    <div class="rg-kpi rg-k-ret" id="kpi-returned">
+      <div class="rg-kpi-lab">RG returned</div>
+      <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=Both">—</div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="returned" data-where="fy=2026-27">—</span></div>
+    </div>
+    <div class="rg-kpi rg-k-out" id="kpi-outstanding">
+      <div class="rg-kpi-lab">Outstanding</div>
+      <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=Both">—</div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="inr" data-source="by_year" data-field="balance" data-where="fy=2026-27">—</span></div>
+    </div>
+    <div class="rg-kpi rg-k-pct" id="kpi-recovery">
+      <div class="rg-kpi-lab">Recovery rate</div>
+      <div class="rg-kpi-val dash-skeleton" data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=Both">—</div>
+      <div class="rg-prog" data-draw="kbar" data-source="by_year"></div>
+      <div class="rg-kpi-sub">FY 24-25 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2024-25">—</span><br>FY 25-26 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2025-26">—</span><br>FY 26-27 <span data-draw="kv" data-fmt="pct" data-source="by_year" data-field="recovery_pct" data-where="fy=2026-27">—</span></div>
+    </div>
+  </section>
+
+  <section class="rg-sec" id="fund">
+    <h2 class="rg-h2" id="fund-h"></h2>
+    <p class="rg-note"><span id="fund-n"></span> <script>document.getElementById('fund-h').textContent=T('RG fund: saal-wise hisaab-kitaab','RG fund: year-wise accounts');document.getElementById('fund-n').textContent=(T('RG khate ka paisa: saal ki shuruaat ka balance, kitna RG book hua, kitna paisa aaya, kitna kisano ko diya, kitna campus aur baaki kaam me laga, aur saal ke ant me khate me kitna bacha.','Money in the RG account: opening balance, RG booked, funds received, paid to farmers, used for campus and other work, and the balance left at year end.'));</script> <a href="https://docs.google.com/spreadsheets/d/1Xi0ASnj7bHhkb17v-nyCHLsg9EKPyy5HSBEyHpvnVFI/edit" target="_blank" rel="noopener">RG Fund Tracking</a></p>
+    <div id="fund-body" class="rg-note">…</div>
+  </section>
+
+  <section class="rg-sec" id="by-year">
+    <h2 class="rg-h2">Returned vs outstanding, by grant year</h2>
+    <p class="rg-note">Each bar is the full RG given that year, split into what farmers have repaid and what is still due.</p>
+    <div class="rg-legend"><span class="rg-sw rg-sw-ret">Returned</span><span class="rg-sw rg-sw-out">Outstanding</span></div>
+    <div class="rg-chart rg-short dash-skeleton" id="year-chart" data-draw="year-chart" data-source="by_year"></div>
+  </section>
+
+  <div class="rg-filter" id="year-filter">
+    <span class="rg-filter-lab">Grant year for the sections below</span>
+    <div class="rg-seg" role="group" aria-label="Grant year">
+      <button type="button" class="rg-seg-btn" data-fy="Both" aria-pressed="true">All years</button>
+      <button type="button" class="rg-seg-btn" data-fy="2024-25" aria-pressed="false">FY 2024-25</button>
+      <button type="button" class="rg-seg-btn" data-fy="2025-26" aria-pressed="false">FY 2025-26</button>
+      <button type="button" class="rg-seg-btn" data-fy="2026-27" aria-pressed="false">FY 2026-27</button>
+    </div>
+  </div>
+
+  <section class="rg-sec" id="by-patch">
+    <h2 class="rg-h2">Outstanding by patch</h2>
+    <p class="rg-note">Patches with the most still due come first. Under All years, a patch that got RG in more than one year shows the years added together.</p>
+    <div class="rg-legend"><span class="rg-sw rg-sw-ret">Returned</span><span class="rg-sw rg-sw-out">Outstanding</span></div>
+    <div class="rg-chart rg-tall dash-skeleton" id="patch-chart" data-draw="patch-chart" data-source="by_patch"></div>
+    <button type="button" class="rg-more" id="patch-more">Show all patches</button>
+    <button type="button" class="rg-more" id="patch-less" hidden>Show top 12 only</button>
+    <details class="rg-details" id="patch-table">
+      <summary>All patches as a table</summary>
+      <div class="rg-tablewrap">
+        <table class="rg-table" data-source="by_patch" data-row-key="fy,patch">
+          <thead><tr><th data-field="patch">Patch</th><th data-field="fy">Grant year</th><th class="rg-num" data-field="given">Given</th><th class="rg-num" data-field="returned">Returned</th><th class="rg-num" data-field="balance">Outstanding</th><th class="rg-num" data-field="recovery_pct">Recovery</th></tr></thead>
+          <tbody data-draw="patch-rows"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="rg-sec" id="by-activity">
+    <h2 class="rg-h2">By activity</h2>
+    <p class="rg-note">What the RG paid for, and how much of each has come back.</p>
+    <div class="rg-legend"><span class="rg-sw rg-sw-ret">Returned</span><span class="rg-sw rg-sw-out">Outstanding</span></div>
+    <div class="rg-chart dash-skeleton" id="activity-chart" data-draw="activity-chart" data-source="by_activity"></div>
+  </section>
+
+  <section class="rg-sec" id="collections">
+    <h2 class="rg-h2">Repayments by month</h2>
+    <p class="rg-note">RG repaid by farmers, by the date it was received, split by the year the grant was given.</p>
+    <div class="rg-legend"><span class="rg-sw rg-sw-c">FY 2024-25 grants</span><span class="rg-sw rg-sw-a">FY 2025-26 grants</span><span class="rg-sw rg-sw-b">FY 2026-27 grants</span></div>
+    <div class="rg-chart rg-tall dash-skeleton" id="month-chart" data-draw="month-chart" data-source="monthly"></div>
+    <div class="rg-callouts" id="fund-notes">
+      <div>Of the FY 2025-26 repayments, <b data-draw="kv" data-fmt="inr" data-source="vg_transfer" data-field="total" data-row="0">—</b> was passed on to VG (last transfer <b data-draw="kv" data-fmt="date" data-source="vg_transfer" data-field="last_date" data-row="0">—</b>).</div>
+      <div>Drip RG repayments of <b data-draw="kv" data-fmt="inr" data-source="drip_total">—</b> are recorded separately and are not counted in this dashboard.</div>
+    </div>
+  </section>
+
+  <details class="rg-about" id="about">
+    <summary>How these numbers are worked out</summary>
+    <ul>
+      <li><strong>RG given</strong> is the recoverable grant paid to farmers, from the "Paid to farmers" columns of each year's Patch Summary tab.</li>
+      <li><strong>RG returned</strong> is what farmers have repaid, from the "Received by farmers" columns of the same tab.</li>
+      <li><strong>Outstanding</strong> is given minus returned. <strong>Recovery rate</strong> is returned divided by given.</li>
+      <li><strong>Grant year</strong> is the financial year the RG was given in. Repayments of FY 2025-26 grants continued into 2026, so they appear in later months.</li>
+      <li><strong>Written off:</strong> amounts that the FY 2024-25 sheet marks as "Account Write off" are not counted as outstanding, and not as returned either.</li>
+      <li><strong>Repayments by month</strong> come from the receipt registers: "Payment recived date" (FY 2024-25), "RG Funds Received - Details" (FY 2025-26) and "RG – Fund Receipt &amp; Collection Summary" (FY 2026-27).</li>
+      <li>Not included: Drip RG, other RG receipts such as the Ek Bagiya Maa Ke Naam subsidy and cultivator charges, and farmer-level detail from the patch tabs.</li>
+    </ul>
+  </details>
+  </div>
+</div>
+
+</div>
+<script>
+/* A small stand-in for the Claude dashboard runtime: loaders turn sheet values into rows,
+   calcs combine them, draws paint every element with data-draw. Data comes from the website's
+   Apps Script API (path=rg), which reads the two RG sheets. */
+const API = "https://script.google.com/macros/s/AKfycbw_VGrkTUQ1nfjJMBo3VA7gM-xwd39XF5Y4JMSmsB57KRkAmPzlAH5hTSBU8a0y69fu/exec";
+const dash = (() => {
+  const loaders = {}, calcs = [], draws = {}, subs = [], state = {};
+  const drawOne = (name) => { const fn = draws[name]; if (!fn) return; document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => { try { fn(el); } catch (e) { console.error(name, e); } }); };
+  const api = {
+    loader: (id, o) => { loaders[id] = o.fn; state[id] = { status: 'loading' }; },
+    calc: (id, o) => { calcs.push([id, o]); state[id] = { status: 'loading' }; },
+    draw: (name, fn) => { if (fn) draws[name] = fn; drawOne(name); },
+    data: (id) => state[id] || { status: 'loading' },
+    onData: (f) => subs.push(f),
+    _load: (sheets) => { window.__rgS = sheets;
+      for (const id in loaders) {
+        const s = sheets[id];
+        if (!s && /_2425$/.test(id)) { state[id] = { status: 'ok', data: [] }; continue; }
+        try { if (!s || s.error) throw new Error((s && s.error) || 'missing'); const r = loaders[id]({ answer: { values: s.values || [] } }); state[id] = { status: 'ok', data: r.rows }; }
+        catch (e) { state[id] = { status: 'error', error: String(e.message || e) }; }
+      }
+      for (const [id, o] of calcs) {
+        const ins = o.inputs.map((k) => state[k]);
+        if (ins.some((x) => x.status !== 'ok')) { state[id] = { status: 'error' }; continue; }
+        try { state[id] = { status: 'ok', data: o.fn(...ins.map((x) => x.data)) }; } catch (e) { state[id] = { status: 'error', error: String(e) }; }
+      }
+      Object.keys(draws).forEach(drawOne); subs.forEach((f) => f());
+    },
+    _fail: () => { for (const id in state) if (state[id].status === 'loading') state[id] = { status: 'error' }; Object.keys(draws).forEach(drawOne); }
+  };
+  return api;
+})();
+</script>
+<script src="/lib/d3.min.js"></script>
+<script>
+// ---------- Loaders: turn the sheet ranges into rows ----------
+const rgPatchLoader = ({ answer }, dfy) => {
+  let a = answer;
+  if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { /* keep text */ } }
+  if (a && a.error) throw new Error(typeof a.error === 'string' ? a.error : (a.error.message || 'The sheet could not be read.'));
+  const values = (a && a.values) || [];
+  const t = (v) => (v == null ? '' : String(v)).trim();
+  const num = (v) => { const s = t(v).replace(/[₹,\s]/g, ''); const n = Number(s); return s === '' || !isFinite(n) ? 0 : n; };
+  const label = (h) => {
+    const s = t(h).toLowerCase();
+    if (/transport/.test(s)) return 'Bamboo sapling transport';
+    if (/pits? digging/.test(s)) return 'Mango pit digging';
+    if (/pits? filling/.test(s)) return 'Pit filling';
+    if (/cultiv/.test(s)) return 'Cultivator';
+    if (/drip/.test(s)) return 'Drip set';
+    if (/mango planting/.test(s)) return 'Mango planting & replacement';
+    if (/registration/.test(s)) return 'Registration';
+    if (/fencing|pole/.test(s)) return 'Fencing & poles';
+    if (/thala|malch|mulch/.test(s)) return 'Thala mulching';
+    if (/tc con/.test(s)) return 'TC connection';
+    if (/plantation/.test(s)) return 'Plantation labour';
+    return t(h);
+  };
+  let fy = '';
+  for (const r of values.slice(0, 4)) for (const c of (r || [])) { const m = t(c).match(/FY\s*(\d{4})\s*-\s*(\d{2})/i); if (m && !fy) fy = m[1] + '-' + m[2]; }
+  if (!fy) fy = dfy || '';
+  const isPatchHead = (c) => /^patch\s*(name|no\.?)$/i.test(t(c));
+  const hi = values.findIndex((r) => (r || []).some(isPatchHead));
+  if (hi < 0) throw new Error('Could not find the "Patch Name" header row in the Patch Summary tab.');
+  const h = values[hi].map(t);
+  const pc = h.findIndex(isPatchHead);
+  const gt = h.findIndex((c, i) => i > pc && /^total amt/i.test(c));
+  const rt = h.findIndex((c, i) => i > gt && /^total received/i.test(c));
+  if (gt < 0 || rt < 0 || rt - gt !== gt - pc) throw new Error('The Patch Summary columns are not laid out as expected (Total Amt. / Total Received).');
+  const n = gt - pc - 1;
+  const wi = h.findIndex((c, i) => i > rt && /write/i.test(c));
+  const rows = [];
+  for (const r of values.slice(hi + 1)) {
+    const patch = t(r && r[pc]).toUpperCase();
+    if (patch === 'TOTAL') break;
+    if (!patch) continue;
+    for (let k = 0; k < n; k++) {
+      rows.push({ fy, patch, activity: label(h[pc + 1 + k]), given: num(r[pc + 1 + k]), returned: num(r[gt + 1 + k]), writeoff: k === 0 && wi >= 0 ? num(r[wi]) : 0 });
+    }
+  }
+  return { columns: ['fy', 'patch', 'activity', 'given', 'returned', 'writeoff'], rows };
+};
+dash.loader('patch_2425', { description: 'FY 2024-25: one row per patch and activity, from the All patches tab (with amounts written off).', fn: (x) => rgPatchLoader(x, '2024-25') });
+dash.loader('patch_2526', { description: 'One row per patch and activity: RG paid to farmers and RG received back, from the Patch Summary tab.', fn: rgPatchLoader });
+dash.loader('patch_2627', { description: 'One row per patch and activity: RG paid to farmers and RG received back, from the Patch Summary tab.', fn: rgPatchLoader });
+
+dash.loader('receipts_2425', {
+  description: 'FY 2024-25: one row per receipt (date, patch, amount) from the Payment recived date tab.',
+  fn: ({ answer }) => {
+    const values = (answer && answer.values) || [];
+    const t = (v) => (v == null ? '' : String(v)).trim();
+    const num = (v) => { const s = t(v).replace(/[₹,\s]/g, ''); const n = Number(s); return s === '' || !isFinite(n) ? 0 : n; };
+    const iso = (v) => { const m = t(v).match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/); if (!m) return ''; let y = +m[3]; if (y < 100) y += 2000; const mo = +m[2], d = +m[1]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return ''; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+    const hi = values.findIndex((r) => (r || []).some((c) => /patch/i.test(t(c))) && (r || []).some((c) => /^amount$/i.test(t(c))));
+    if (hi < 0) throw new Error('Could not find the Patch / Amount header row in the FY 2024-25 receipts tab.');
+    const h = values[hi].map(t);
+    const di = h.findIndex((c) => /date/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amount$/i.test(c)), fi = h.findIndex((c) => /farmer/i.test(c));
+    const rows = [];
+    for (const r of values.slice(hi + 1)) {
+      const cells = (r || []).map(t);
+      if (cells.some((c) => /^total$/i.test(c))) break;
+      const date = iso(cells[di]), amount = num(cells[ai]);
+      if (!date || !amount) continue;
+      rows.push({ fy: '2024-25', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), farmer: fi >= 0 ? cells[fi] || '' : '', amount, drip: 0, type: 'Repayment' });
+    }
+    return { columns: ['fy', 'date', 'month', 'patch', 'farmer', 'amount', 'drip', 'type'], rows };
+  }
+});
+
+dash.loader('receipts_2526', {
+  description: 'One row per receipt (date, patch, amount, Drip RG). Rows below the Total line that mention VG are kept as transfers to VG.',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { /* keep text */ } }
+    if (a && a.error) throw new Error(typeof a.error === 'string' ? a.error : (a.error.message || 'The sheet could not be read.'));
+    const values = (a && a.values) || [];
+    const t = (v) => (v == null ? '' : String(v)).trim();
+    const num = (v) => { const s = t(v).replace(/[₹,\s]/g, ''); const n = Number(s); return s === '' || !isFinite(n) ? 0 : n; };
+    const iso = (v) => { const m = t(v).match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/); if (!m) return ''; let y = +m[3]; if (y < 100) y += 2000; const mo = +m[2], d = +m[1]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return ''; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+    const hi = values.findIndex((r) => (r || []).some((c) => /^date$/i.test(t(c))) && (r || []).some((c) => /^amt/i.test(t(c))));
+    if (hi < 0) throw new Error('Could not find the Date / Amt. header row in the receipts tab.');
+    const h = values[hi].map(t);
+    const di = h.findIndex((c) => /^date$/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amt/i.test(c)), xi = h.findIndex((c) => /drip/i.test(c)), fi = h.findIndex((c) => /farmer/i.test(c));
+    const rows = [];
+    let afterTotal = false;
+    for (const r of values.slice(hi + 1)) {
+      const cells = (r || []).map(t);
+      if (!afterTotal && cells.some((c) => /^total$/i.test(c))) { afterTotal = true; continue; }
+      if (!afterTotal) {
+        const date = iso(cells[di]), amount = num(cells[ai]), drip = xi >= 0 ? num(cells[xi]) : 0;
+        if (!date || (!amount && !drip)) continue;
+        rows.push({ fy: '2025-26', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), farmer: fi >= 0 ? cells[fi] || '' : '', amount, drip, type: 'Repayment' });
+      } else if (cells.some((c) => /\bVG\b/i.test(c))) {
+        const date = iso(cells[0]) || iso(cells[di]), amount = num(cells[ai]);
+        if (date && amount) rows.push({ fy: '2025-26', date, month: date.slice(0, 7), patch: '', amount, drip: 0, type: 'Paid to VG' });
+      }
+    }
+    return { columns: ['fy', 'date', 'month', 'patch', 'farmer', 'amount', 'drip', 'type'], rows };
+  }
+});
+
+dash.loader('receipts_2627', {
+  description: 'One row per receipt (date, patch, amount). Receipts whose category is Drip RG are kept apart in the drip column.',
+  fn: ({ answer }) => {
+    let a = answer;
+    if (typeof a === 'string') { try { a = JSON.parse(a); } catch (e) { /* keep text */ } }
+    if (a && a.error) throw new Error(typeof a.error === 'string' ? a.error : (a.error.message || 'The sheet could not be read.'));
+    const values = (a && a.values) || [];
+    const t = (v) => (v == null ? '' : String(v)).trim();
+    const num = (v) => { const s = t(v).replace(/[₹,\s]/g, ''); const n = Number(s); return s === '' || !isFinite(n) ? 0 : n; };
+    const iso = (v) => { const m = t(v).match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/); if (!m) return ''; let y = +m[3]; if (y < 100) y += 2000; const mo = +m[2], d = +m[1]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return ''; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+    const hi = values.findIndex((r) => (r || []).some((c) => /^date$/i.test(t(c))) && (r || []).some((c) => /^amt/i.test(t(c))));
+    if (hi < 0) throw new Error('Could not find the Date / Amt. header row in the receipts tab.');
+    const h = values[hi].map(t);
+    const di = h.findIndex((c) => /^date$/i.test(c)), pi = h.findIndex((c) => /patch/i.test(c)), ai = h.findIndex((c) => /^amt/i.test(c)), ci = h.findIndex((c) => /category/i.test(c)), fi = h.findIndex((c) => /farmer/i.test(c));
+    const rows = [];
+    for (const r of values.slice(hi + 1)) {
+      const cells = (r || []).map(t);
+      if (cells.some((c) => /^total$/i.test(c))) break;
+      const date = iso(cells[di]), amt = num(cells[ai]);
+      if (!date || !amt) continue;
+      const isDrip = ci >= 0 && /drip/i.test(cells[ci] || '');
+      rows.push({ fy: '2026-27', date, month: date.slice(0, 7), patch: (cells[pi] || '').toUpperCase(), farmer: fi >= 0 ? cells[fi] || '' : '', amount: isDrip ? 0 : amt, drip: isDrip ? amt : 0, type: 'Repayment' });
+    }
+    return { columns: ['fy', 'date', 'month', 'patch', 'farmer', 'amount', 'drip', 'type'], rows };
+  }
+});
+
+// ---------- Calculations ----------
+dash.calc('by_patch', {
+  inputs: ['patch_2425', 'patch_2526', 'patch_2627'],
+  title: 'RG by patch',
+  description: 'Given, returned and outstanding RG for each patch, per grant year and for both years together.',
+  fn: (patches2425, patches2526, patches2627) => {
+    const m = new Map();
+    const add = (fy, r) => {
+      const k = fy + '|' + r.patch;
+      const o = m.get(k) || { fy, patch: r.patch, given: 0, returned: 0, writeoff: 0 };
+      o.given += r.given; o.returned += r.returned; o.writeoff += r.writeoff || 0; m.set(k, o);
+    };
+    for (const r of [...patches2425, ...patches2526, ...patches2627]) { add(r.fy, r); add('Both', r); }
+    return [...m.values()]
+      .filter((o) => o.given || o.returned)
+      .map((o) => ({ ...o, balance: o.given - o.returned - o.writeoff, recovery_pct: o.given ? Math.round((o.returned / o.given) * 1000) / 10 : null }));
+  }
+});
+
+dash.calc('by_year', {
+  inputs: ['by_patch'],
+  title: 'RG by grant year',
+  description: 'Totals per grant year and for both years: given, returned, outstanding, recovery rate and patches still owing.',
+  fn: (byPatch) => ['2024-25', '2025-26', '2026-27', 'Both'].map((fy) => {
+    const ps = byPatch.filter((p) => p.fy === fy);
+    const given = ps.reduce((s, p) => s + p.given, 0);
+    const returned = ps.reduce((s, p) => s + p.returned, 0);
+    const writeoff = ps.reduce((s, p) => s + (p.writeoff || 0), 0);
+    return {
+      fy, given, returned, writeoff, balance: given - returned - writeoff,
+      recovery_pct: given ? Math.round((returned / given) * 1000) / 10 : null,
+      patches: ps.length, owing: ps.filter((p) => p.balance > 0).length
+    };
+  })
+});
+
+dash.calc('by_activity', {
+  inputs: ['patch_2425', 'patch_2526', 'patch_2627'],
+  title: 'RG by activity',
+  description: 'Given, returned and outstanding RG for each activity, per grant year and for both years together.',
+  fn: (patches2425, patches2526, patches2627) => {
+    const m = new Map();
+    const add = (fy, r) => {
+      const k = fy + '|' + r.activity;
+      const o = m.get(k) || { fy, activity: r.activity, given: 0, returned: 0, writeoff: 0 };
+      o.given += r.given; o.returned += r.returned; o.writeoff += r.writeoff || 0; m.set(k, o);
+    };
+    for (const r of [...patches2425, ...patches2526, ...patches2627]) { add(r.fy, r); add('Both', r); }
+    return [...m.values()]
+      .filter((o) => o.given || o.returned)
+      .map((o) => ({ ...o, balance: o.given - o.returned - o.writeoff, recovery_pct: o.given ? Math.round((o.returned / o.given) * 1000) / 10 : null }));
+  }
+});
+
+dash.calc('monthly', {
+  inputs: ['receipts_2425', 'receipts_2526', 'receipts_2627'],
+  title: 'Repayments by month',
+  description: 'RG repaid by farmers per month of receipt, by grant year. Drip RG and transfers to VG are left out.',
+  fn: (receipts2425, receipts2526, receipts2627) => {
+    const m = new Map();
+    for (const r of [...receipts2425, ...receipts2526, ...receipts2627]) {
+      if (r.type !== 'Repayment' || !r.amount) continue;
+      const k = r.month + '|' + r.fy;
+      const o = m.get(k) || { month: r.month, fy: r.fy, amount: 0 };
+      o.amount += r.amount; m.set(k, o);
+    }
+    return [...m.values()].sort((a, b) => a.month.localeCompare(b.month) || a.fy.localeCompare(b.fy));
+  }
+});
+
+dash.calc('vg_transfer', {
+  inputs: ['receipts_2526'],
+  title: 'Passed on to VG',
+  description: 'Total of FY 2025-26 repayments transferred to VG, and the date of the last transfer.',
+  fn: (receipts2526) => {
+    const vg = receipts2526.filter((r) => r.type === 'Paid to VG');
+    return [{ total: vg.reduce((s, r) => s + r.amount, 0), last_date: vg.map((r) => r.date).sort().pop() || null, transfers: vg.length }];
+  }
+});
+
+dash.calc('drip_total', {
+  inputs: ['receipts_2526', 'receipts_2627'],
+  title: 'Drip RG repaid',
+  description: 'Drip RG repayments across both receipt registers, kept out of the other figures.',
+  fn: (receipts2526, receipts2627) => [...receipts2526, ...receipts2627].reduce((s, r) => s + (r.drip || 0), 0)
+});
+
+// ---------- Shared helpers ----------
+window.rgState = window.rgState || { fy: 'Both', all: false };
+window.rgINR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+window.rgFmt = (v, f) => {
+  if (v == null || v === '' || (typeof v === 'number' && !isFinite(v))) return '—';
+  if (f === 'pct') return (Math.round(v * 10) / 10).toFixed(1) + '%';
+  if (f === 'int') return String(Math.round(v));
+  if (f === 'date') { const dt = d3.utcParse('%Y-%m-%d')(v); return dt ? d3.utcFormat('%-d %b %Y')(dt) : String(v); }
+  return window.rgINR.format(v);
+};
+window.rgShort = (v) => (v >= 1e5 ? '₹' + (v / 1e5).toFixed(1) + 'L' : '₹' + Math.round(v / 1e3) + 'k');
+window.rgLakh = (v) => (v === 0 ? '0' : '₹' + (v / 1e5).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + 'L');
+
+window.rgPending = (el, status, what) => {
+  el.replaceChildren();
+  if (status === 'loading') { el.classList.add('dash-skeleton'); return; }
+  el.classList.remove('dash-skeleton');
+  const p = document.createElement('p');
+  p.className = 'rg-empty';
+  p.textContent = status === 'error' ? 'Couldn’t load the ' + what + '.' : '—';
+  el.append(p);
+};
+window.rgEmpty = (el, msg) => {
+  const p = document.createElement('p');
+  p.className = 'rg-empty';
+  p.textContent = msg;
+  el.append(p);
+};
+window.rgTip = (el) => {
+  const tip = document.createElement('div');
+  tip.className = 'rg-tip';
+  tip.hidden = true;
+  el.append(tip);
+  return {
+    show(ev, title, lines) {
+      tip.replaceChildren();
+      const h = document.createElement('div'); h.className = 'rg-tip-h'; h.textContent = title; tip.append(h);
+      for (const [k, v, sw] of lines) {
+        const row = document.createElement('div'); row.className = 'rg-tip-r';
+        const a = document.createElement('span'); a.textContent = k; if (sw) a.className = 'rg-sw rg-sw-' + sw;
+        const b = document.createElement('b'); b.textContent = v;
+        row.append(a, b); tip.append(row);
+      }
+      tip.hidden = false;
+      const box = el.getBoundingClientRect();
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      let lx = ev.clientX - box.left + 14, ly = ev.clientY - box.top + 14;
+      if (lx + tw > box.width) lx = Math.max(0, ev.clientX - box.left - tw - 14);
+      if (ly + th > box.height) ly = Math.max(0, ev.clientY - box.top - th - 14);
+      tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+    },
+    hide() { tip.hidden = true; }
+  };
+};
+
+// Horizontal bars: full length = RG given, split into returned and outstanding.
+window.rgHBars = (el, items, opts) => {
+  el.replaceChildren();
+  el.classList.remove('dash-skeleton');
+  if (!items.length) { window.rgEmpty(el, opts.empty || 'Nothing to show for this grant year.'); return; }
+  const fmt = window.rgFmt;
+  const W = Math.max(280, el.clientWidth || 600);
+  const barH = opts.barH || 14, step = opts.step || 26, top = 2;
+  const H = top + items.length * step;
+  const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img').attr('aria-label', opts.aria);
+  const meas = svg.append('g');
+  const widest = (cls, texts) => d3.max(texts, (s) => meas.append('text').attr('class', cls).text(s).node().getComputedTextLength()) || 0;
+  const lw = widest('rg-lab', items.map((d) => d.label));
+  const rw = widest('rg-val', items.map(opts.rightText));
+  meas.remove();
+  const x0 = Math.ceil(lw) + 10;
+  const x1 = Math.max(x0 + 60, W - Math.ceil(rw) - 10);
+  const x = d3.scaleLinear().domain([0, d3.max(items, (d) => Math.max(d.given, d.returned)) || 1]).range([x0, x1]);
+  const tip = window.rgTip(el);
+  const g = svg.selectAll('g.rg-r').data(items).join('g').attr('class', 'rg-r')
+    .attr('transform', (d, i) => `translate(0,${top + i * step})`);
+  g.append('rect').attr('class', 'rg-hit').attr('x', 0).attr('y', -(step - barH) / 2).attr('width', W).attr('height', step).attr('rx', 4);
+  g.append('text').attr('class', 'rg-lab').attr('x', x0 - 8).attr('y', barH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d.label);
+  g.append('rect').attr('class', 'rg-bar-ret').attr('x', x0).attr('y', 0).attr('height', barH)
+    .attr('width', (d) => Math.max(0, x(d.returned) - x0));
+  g.append('rect').attr('class', 'rg-bar-out').attr('y', 0).attr('height', barH)
+    .attr('x', (d) => x(Math.min(d.returned, d.given)))
+    .attr('width', (d) => Math.max(0, x(d.given) - x(Math.min(d.returned, d.given))));
+  g.append('text').attr('class', 'rg-val').attr('x', (d) => x(Math.max(d.given, d.returned)) + 6).attr('y', barH / 2).attr('dy', '0.35em').text(opts.rightText);
+  g.on('pointermove', function (ev, d) {
+    d3.select(this).classed('rg-row-hover', true);
+    tip.show(ev, d.title || d.label, [
+      ['Given', fmt(d.given)],
+      ['Returned', fmt(d.returned), 'ret'],
+      ['Outstanding', fmt(d.balance), 'out'],
+      ['Recovery', fmt(d.pct, 'pct')]
+    ]);
+  }).on('pointerleave', function () { d3.select(this).classed('rg-row-hover', false); tip.hide(); });
+};
+
+// ---------- Theme: brand colours that stay readable in light and dark ----------
+window.rgTheme = () => {
+  const root = document.getElementById('dash-root') || document.documentElement;
+  const v = getComputedStyle(root).getPropertyValue('--color-bg').trim();
+  let dark = null;
+  if (v) {
+    const c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = '#123456'; c.fillStyle = v;
+    const s = c.fillStyle;
+    let rgb = null;
+    const hx = s.match(/^#([0-9a-f]{6})$/i);
+    if (hx && s.toLowerCase() !== '#123456') { const n = parseInt(hx[1], 16); rgb = [n >> 16, (n >> 8) & 255, n & 255]; }
+    const rg = s.match(/rgba?\(([^)]+)\)/);
+    if (rg) rgb = rg[1].split(',').map(Number);
+    if (rgb) dark = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 128;
+  }
+  if (dark === null) dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.querySelectorAll('.rg').forEach((el) => el.classList.toggle('rg-dark', !!dark));
+};
+dash.onData(window.rgTheme);
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', window.rgTheme);
+
+// ---------- Controls ----------
+window.rgRedraw = () => ['patch-chart', 'patch-rows', 'activity-chart', 'month-chart'].forEach((n) => dash.draw(n));
+document.querySelectorAll('.rg-seg-btn').forEach((b) => b.addEventListener('click', () => {
+  window.rgState.fy = b.dataset.fy;
+  document.querySelectorAll('.rg-seg-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  window.rgRedraw();
+}));
+const rgSetAll = (all) => {
+  window.rgState.all = all;
+  document.querySelectorAll('#patch-more').forEach((x) => { x.hidden = all; });
+  document.querySelectorAll('#patch-less').forEach((x) => { x.hidden = !all; });
+  dash.draw('patch-chart');
+};
+document.querySelectorAll('#patch-more').forEach((x) => x.addEventListener('click', () => rgSetAll(true)));
+document.querySelectorAll('#patch-less').forEach((x) => x.addEventListener('click', () => rgSetAll(false)));
+</script>
+
+<script>
+// ---------- Drawings ----------
+dash.draw('kv', (el) => {
+  const d = dash.data(el.dataset.source);
+  if (d.status !== 'ok') { el.textContent = '—'; if (d.status !== 'loading') el.classList.remove('dash-skeleton'); return; }
+  el.classList.remove('dash-skeleton');
+  let v = d.data;
+  if (el.dataset.field) {
+    let row = null;
+    if (el.dataset.where) {
+      const [k, val] = el.dataset.where.split('=').map(decodeURIComponent);
+      row = (d.data || []).find((r) => String(r[k]) === val) || null;
+    } else row = (d.data || [])[+(el.dataset.row || 0)] || null;
+    v = row ? row[el.dataset.field] : null;
+  }
+  el.textContent = window.rgFmt(v, el.dataset.fmt);
+});
+
+dash.draw('kbar', (el) => {
+  const d = dash.data('by_year');
+  el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const row = d.data.find((r) => r.fy === 'Both');
+  const fill = document.createElement('div');
+  fill.className = 'rg-prog-fill';
+  fill.style.width = Math.max(0, Math.min(100, (row && row.recovery_pct) || 0)) + '%';
+  el.append(fill);
+});
+
+dash.draw('year-chart', (el) => {
+  const d = dash.data('by_year');
+  if (d.status !== 'ok') return window.rgPending(el, d.status, 'yearly totals');
+  const items = d.data.filter((r) => r.fy !== 'Both' && (r.given || r.returned)).map((r) => ({
+    label: 'FY ' + r.fy, given: r.given, returned: r.returned, balance: r.balance, pct: r.recovery_pct
+  }));
+  window.rgHBars(el, items, {
+    barH: 26, step: 44, aria: 'RG returned and outstanding for each grant year',
+    rightText: (it) => window.rgFmt(it.pct, 'pct') + ' returned'
+  });
+});
+
+dash.draw('patch-chart', (el) => {
+  const d = dash.data('by_patch');
+  if (d.status !== 'ok') return window.rgPending(el, d.status, 'patch figures');
+  const fy = window.rgState.fy;
+  let rows = d.data.filter((r) => r.fy === fy).sort((a, b) => b.balance - a.balance || b.given - a.given);
+  if (!window.rgState.all) rows = rows.slice(0, 12);
+  window.rgHBars(el, rows.map((r) => ({
+    label: r.patch, title: r.patch + (fy === 'Both' ? ' · all years' : ' · FY ' + fy),
+    given: r.given, returned: r.returned, balance: r.balance, pct: r.recovery_pct
+  })), {
+    aria: 'RG returned and outstanding for each patch, most outstanding first',
+    rightText: (it) => (it.balance > 0 ? window.rgFmt(it.balance) + ' due' : 'Fully repaid')
+  });
+});
+
+dash.draw('patch-rows', (tb) => {
+  const d = dash.data('by_patch');
+  tb.replaceChildren();
+  const fmt = window.rgFmt;
+  if (d.status !== 'ok') {
+    const td = tb.insertRow().insertCell();
+    td.colSpan = 6;
+    td.textContent = d.status === 'error' ? 'Couldn’t load the patch figures.' : '—';
+    return;
+  }
+  const fy = window.rgState.fy;
+  const rows = d.data.filter((r) => r.fy === fy).sort((a, b) => b.balance - a.balance || a.patch.localeCompare(b.patch));
+  for (const r of rows) {
+    const tr = tb.insertRow();
+    tr.dataset.key = encodeURIComponent(r.fy) + ',' + encodeURIComponent(r.patch);
+    [r.patch, r.fy, fmt(r.given), fmt(r.returned), fmt(r.balance), fmt(r.recovery_pct, 'pct')].forEach((v, i) => {
+      const td = tr.insertCell();
+      td.textContent = v;
+      if (i >= 2) td.className = 'rg-num';
+    });
+  }
+});
+
+dash.draw('activity-chart', (el) => {
+  const d = dash.data('by_activity');
+  if (d.status !== 'ok') return window.rgPending(el, d.status, 'activity figures');
+  const fy = window.rgState.fy;
+  const rows = d.data.filter((r) => r.fy === fy).sort((a, b) => b.given - a.given);
+  window.rgHBars(el, rows.map((r) => ({
+    label: r.activity, title: r.activity + (fy === 'Both' ? ' · all years' : ' · FY ' + fy),
+    given: r.given, returned: r.returned, balance: r.balance, pct: r.recovery_pct
+  })), {
+    aria: 'RG returned and outstanding for each activity',
+    rightText: (it) => window.rgFmt(it.pct, 'pct') + ' returned'
+  });
+});
+
+dash.draw('month-chart', (el) => {
+  const d = dash.data('monthly');
+  if (d.status !== 'ok') return window.rgPending(el, d.status, 'repayments by month');
+  el.replaceChildren();
+  el.classList.remove('dash-skeleton');
+  const fy = window.rgState.fy;
+  const years = ['2024-25', '2025-26', '2026-27'].filter((y) => fy === 'Both' || y === fy);
+  const rows = d.data.filter((r) => years.includes(r.fy));
+  if (!rows.length) return window.rgEmpty(el, 'No repayments recorded for this grant year yet.');
+  const fmt = window.rgFmt;
+  const pm = d3.utcParse('%Y-%m');
+  const ms = rows.map((r) => pm(r.month)).filter(Boolean);
+  const months = d3.utcMonth.range(d3.min(ms), d3.utcMonth.offset(d3.max(ms), 1));
+  const key = d3.utcFormat('%Y-%m');
+  const table = months.map((m) => {
+    const o = { m, k: key(m) };
+    for (const y of years) o[y] = rows.filter((r) => r.month === o.k && r.fy === y).reduce((s, r) => s + r.amount, 0);
+    o.total = years.reduce((s, y) => s + o[y], 0);
+    return o;
+  });
+  const W = Math.max(280, el.clientWidth || 600), H = 250, bottom = 26, topPad = 18;
+  const y = d3.scaleLinear().domain([0, d3.max(table, (o) => o.total) || 1]).nice(4).range([H - bottom, topPad]);
+  const ticks = y.ticks(4);
+  const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+    .attr('role', 'img').attr('aria-label', 'RG repaid each month, stacked by grant year');
+  const meas = svg.append('g').attr('class', 'rg-axis');
+  const ml = Math.ceil(d3.max(ticks, (tk) => meas.append('text').text(window.rgLakh(tk)).node().getComputedTextLength()) || 30) + 10;
+  meas.remove();
+  const x = d3.scaleBand().domain(table.map((o) => o.k)).range([ml, W - 4]).padding(0.28);
+  const bw = x.bandwidth();
+  svg.append('g').attr('class', 'rg-grid').selectAll('line').data(ticks.filter((tk) => tk > 0)).join('line')
+    .attr('x1', ml).attr('x2', W - 4).attr('y1', y).attr('y2', y);
+  svg.append('line').attr('class', 'rg-base').attr('x1', ml).attr('x2', W - 4).attr('y1', y(0)).attr('y2', y(0));
+  svg.append('g').attr('class', 'rg-axis').selectAll('text').data(ticks).join('text')
+    .attr('x', ml - 8).attr('y', y).attr('dy', '0.32em').attr('text-anchor', 'end').text(window.rgLakh);
+  const every = Math.max(1, Math.ceil(44 / x.step()));
+  const fm = d3.utcFormat('%b'), fyy = d3.utcFormat('%y');
+  svg.append('g').attr('class', 'rg-axis').selectAll('text').data(table.filter((o, i) => i % every === 0)).join('text')
+    .attr('x', (o) => x(o.k) + bw / 2).attr('y', H - 8).attr('text-anchor', 'middle')
+    .text((o) => fm(o.m) + (o === table[0] || o.m.getUTCMonth() === 0 ? ' ’' + fyy(o.m) : ''));
+  const cls = { '2024-25': 'rg-s-c', '2025-26': 'rg-s-a', '2026-27': 'rg-s-b' };
+  const sw = { '2024-25': 'c', '2025-26': 'a', '2026-27': 'b' };
+  svg.append('g').selectAll('g').data(d3.stack().keys(years)(table)).join('g').attr('class', (s) => cls[s.key])
+    .selectAll('rect').data((s) => s).join('rect')
+    .attr('x', (p) => x(p.data.k)).attr('width', bw)
+    .attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])));
+  if (bw >= 34) {
+    svg.append('g').selectAll('text').data(table.filter((o) => o.total > 0)).join('text')
+      .attr('class', 'rg-val rg-small').attr('x', (o) => x(o.k) + bw / 2).attr('y', (o) => y(o.total) - 5)
+      .attr('text-anchor', 'middle').text((o) => window.rgShort(o.total));
+  }
+  const tip = window.rgTip(el);
+  const mf = d3.utcFormat('%B %Y');
+  svg.append('g').selectAll('rect').data(table).join('rect').attr('class', 'rg-hit')
+    .attr('x', (o) => x(o.k) - (x.step() - bw) / 2).attr('width', x.step()).attr('y', 0).attr('height', H - bottom)
+    .on('pointermove', (ev, o) => tip.show(ev, mf(o.m), [
+      ...years.map((yy) => ['FY ' + yy + ' grants', fmt(o[yy]), sw[yy]]),
+      ...(years.length > 1 ? [['Total', fmt(o.total)]] : [])
+    ]))
+    .on('pointerleave', () => tip.hide());
+});
+</script>
+
+<script>
+// ---------- Saal-wise tab: us saal ka KPI, patch-wise table (activity khol kar), receipts ----------
+(function () {
+  const SHEET = { '2024-25': '1q1tcESUljUn32hg-tUUS0A0_eMH3DhUSBH5KWlxk2Kk', '2025-26': '1_xp3wlgYHTzVD6sgY63PvifTCc2GTzsITBFnhcc7eYU', '2026-27': '1SgpFiBVFR6x8El7lR3U1g2LFL8hW7OOWMSJShRquJek' };
+  const KEY = { '2024-25': '2425', '2025-26': '2526', '2026-27': '2627' };
+  const box = document.getElementById('rg-year'), dashEl = document.getElementById('rg-dash');
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inr = (v) => window.rgFmt(v, 'inr'), pct = (g, r) => (g ? Math.round((r / g) * 1000) / 10 : null);
+  const bar = (p) => p == null ? '—' : `<span class="rg-mini"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>${p.toFixed(1)}%`;
+  const nrm = (v) => String(v || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\b(bai|bee|ji|lal)\b/g, ' ').replace(/[^a-z\u0900-\u097f]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const nameMatch = (a, b) => { const x = nrm(a), y = nrm(b); if (!x.length || !y.length) return false; if (x.join('') === y.join('')) return true; if (x[0] !== y[0]) return false; return x.length === 1 || y.length === 1 || x[1].slice(0, 3) === y[1].slice(0, 3); };
+  let tab = 'dash', showAll = false, pf = '', fq = '', fAll = false, ff = '';
+  const FC = {};
+  // sheet ki 'All farmers in the patches' / total jaisi rows farmer nahi hain
+  const cleanF = (a) => (a || []).filter((f) => f.farmer && !/^(all farmers|total)/i.test(String(f.farmer).trim()));
+  const loadF = (fy, fresh) => {
+    if (FC[fy] && !fresh) return;
+    // pichhli baar ka farmer data is browser me rakha hai: turant dikhe, naya peeche se aaye
+    const lk = 'lh2-rgf-' + KEY[fy];
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(lk) || 'null'); } catch (e) {}
+    FC[fy] = saved && saved.farmers && !fresh ? { status: 'ok', data: cleanF(saved.farmers) } : { status: 'loading' };
+    fetch(API + '?api=1&path=rgf&fy=' + KEY[fy] + (fresh ? '&fresh=1' : '')).then((r) => r.json())
+      .then((d) => { if (!d || !d.farmers) throw new Error((d && d.error) || 'setup'); FC[fy] = { status: 'ok', data: cleanF(d.farmers) }; try { localStorage.setItem(lk, JSON.stringify({ farmers: d.farmers })); } catch (e) {} })
+      .catch((e) => { if (!(FC[fy] && FC[fy].status === 'ok')) FC[fy] = { status: 'error', error: String(e.message || e) }; })
+      .then(() => { if (tab === fy) (ff ? render() : renderF()); });
+  };
+  const renderF = () => {
+    const el = document.getElementById('rg-fsec'); if (!el) return;
+    const fy = tab, F = FC[fy];
+    if (!F || F.status === 'loading') { el.innerHTML = '<p class="rg-note">'+T('Farmer-wise data aa raha hai…','Loading farmer-wise data…')+'</p>'; return; }
+    if (F.status !== 'ok') { el.innerHTML = '<p class="rg-note">' + (F.error === 'setup' || /unknown|path/i.test(F.error) ? T('Farmer-wise data ke liye Apps Script me naya Code.gs deploy karna baaki hai.','Deploy the new Code.gs in Apps Script to see farmer-wise data.') : T('Farmer-wise data nahi aa paaya (','Could not load farmer-wise data (') + esc(F.error) + ').') + '</p>'; return; }
+    const q = fq.trim().toLowerCase();
+    const sel = document.getElementById('rg-ff');
+    if (sel) {
+      const names = pf ? [...new Set(F.data.filter((f) => f.patch === pf).map((f) => f.farmer))].sort((a, b) => a.localeCompare(b)) : [];
+      if (!names.includes(ff)) ff = '';
+      sel.hidden = !pf;
+      sel.innerHTML = '<option value="">' + T('Sab farmer','All farmers') + ' (' + names.length + ')</option>' + names.map((n) => `<option data-notr value="${esc(n)}"${n === ff ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    }
+    let L = F.data.filter((f) => (!pf || f.patch === pf) && (!ff || f.farmer === ff) && (!q || f.farmer.toLowerCase().includes(q)));
+    L = L.slice().sort((a, b) => (pf ? 0 : a.patch.localeCompare(b.patch)) || b.balance - a.balance);
+    const hasW = L.some((f) => f.writeoff), shown = fAll || pf || q ? L : L.slice(0, 25);
+    const S = L.reduce((o, f) => { o.g += f.given; o.r += f.returned; o.w += f.writeoff; o.b += f.balance; return o; }, { g: 0, r: 0, w: 0, b: 0 });
+    el.innerHTML = !L.length ? '<p class="rg-note">' + T('Koi farmer nahi mila.','No farmer found.') + '</p>' : `
+      <div class="rg-tablewrap"><table class="rg-table rg-ytbl">
+        <thead><tr>${pf ? '' : '<th>Patch</th>'}<th>Farmer</th><th class="rg-num">Given</th><th class="rg-num">Returned</th>${hasW ? '<th class="rg-num">Written off</th>' : ''}<th class="rg-num">${T('Baaki','Balance')}</th><th>Returned %</th></tr></thead>
+        <tbody>${shown.map((f, i) => `<tr class="rg-prow${ff ? ' open' : ''}" data-p="f${i}">${pf ? '' : `<td>${esc(f.patch)}</td>`}<td data-notr><b>${esc(f.farmer)}</b></td><td class="rg-num">${inr(f.given)}</td><td class="rg-num">${inr(f.returned)}</td>${hasW ? `<td class="rg-num">${f.writeoff ? inr(f.writeoff) : '—'}</td>` : ''}<td class="rg-num${f.balance > 0 ? ' rg-due' : ''}">${inr(f.balance)}</td><td>${bar(pct(f.given, f.returned))}</td></tr>` +
+          f.acts.map((a) => `<tr class="rg-act" data-of="f${i}"${ff ? '' : ' hidden'}>${pf ? '' : '<td></td>'}<td>${esc(String(a[0]).trim())}</td><td class="rg-num">${inr(a[1])}</td><td class="rg-num">${inr(a[2])}</td>${hasW ? '<td></td>' : ''}<td class="rg-num">${inr(a[1] - a[2])}</td><td>${bar(pct(a[1], a[2]))}</td></tr>`).join('')).join('')}
+        <tr class="rg-tot">${pf ? '' : '<td></td>'}<td>Total (${L.length} farmers)</td><td class="rg-num">${inr(S.g)}</td><td class="rg-num">${inr(S.r)}</td>${hasW ? `<td class="rg-num">${inr(S.w)}</td>` : ''}<td class="rg-num">${inr(S.b)}</td><td>${bar(pct(T.g, T.r))}</td></tr></tbody>
+      </table></div>
+      ${shown.length < L.length ? `<button type="button" class="rg-showall" id="rg-fall">${T('Sabhi ' + L.length + ' farmers dikhao','Show all ' + L.length + ' farmers')}</button>` : ''}`;
+  };
+  try { tab = localStorage.getItem('rg-tab') || 'dash'; } catch (e) {}
+  { const q = new URLSearchParams(location.search).get('t'); if (q) tab = q; }
+  const render = () => {
+    document.querySelectorAll('[data-rgtab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.rgtab === tab)));
+    dashEl.hidden = tab !== 'dash'; box.hidden = tab === 'dash';
+    if (tab === 'dash') { window.rgRedraw && window.rgRedraw(); dash.draw('year-chart'); return; }
+    const fy = tab, raw = dash.data('patch_' + KEY[fy]), rec = dash.data('receipts_' + KEY[fy]), yr = dash.data('by_year');
+    if (raw.status !== 'ok' || yr.status !== 'ok') { box.innerHTML = `<p class="rg-note" style="margin-top:24px">${raw.status === 'loading' ? T('Data aa raha hai…','Loading data…') : T('Is saal ka data nahi aa paaya.','Could not load this year\'s data.')}</p>`; return; }
+    let Y = yr.data.find((r) => r.fy === fy) || { given: 0, returned: 0, writeoff: 0, balance: 0 };
+    const P = new Map();
+    for (const r of raw.data) { const o = P.get(r.patch) || { patch: r.patch, given: 0, returned: 0, writeoff: 0, acts: [] }; o.given += r.given; o.returned += r.returned; o.writeoff += r.writeoff || 0; if (r.given || r.returned) o.acts.push(r); P.set(r.patch, o); }
+    const ps = [...P.values()].filter((o) => o.given || o.returned).map((o) => ({ ...o, balance: o.given - o.returned - o.writeoff })).sort((a, b) => b.balance - a.balance || b.given - a.given);
+    const hasW = ps.some((o) => o.writeoff);
+    if (pf && !ps.some((o) => o.patch === pf)) pf = '';
+    const psv = pf ? ps.filter((o) => o.patch === pf) : ps;
+    if (pf) Y = psv[0];
+    const FD = FC[fy] && FC[fy].status === 'ok' ? FC[fy].data : null;
+    const FR = pf && ff && FD ? FD.find((f) => f.patch === pf && f.farmer === ff) : null;
+    if (ff && !FR && FD) ff = '';
+    if (FR) Y = { given: FR.given, returned: FR.returned, writeoff: FR.writeoff, balance: FR.balance };
+    const A = new Map();
+    if (FR) for (const a of FR.acts) A.set(String(a[0]).trim(), { activity: String(a[0]).trim(), given: a[1], returned: a[2] });
+    else for (const r of raw.data) { if (pf && r.patch !== pf) continue; const o = A.get(r.activity) || { activity: r.activity, given: 0, returned: 0 }; o.given += r.given; o.returned += r.returned; A.set(r.activity, o); }
+    const acts = [...A.values()].filter((o) => o.given || o.returned).sort((a, b) => b.given - a.given);
+    const R = rec.status === 'ok' ? rec.data.filter((r) => r.type === 'Repayment' && r.amount).sort((a, b) => b.date.localeCompare(a.date)) : [];
+    const inP = (r) => r.patch === pf || r.patch.split(/\s*(?:&|,|\/|and)\s*/i).includes(pf);
+    const RPp = pf ? R.filter(inP) : R;
+    const RF = FR ? RPp.filter((r) => nameMatch(r.farmer, ff)) : [];
+    const RP = FR && RF.length ? RF : RPp, RS = showAll || FR ? RP : RP.slice(0, 15);
+    const hasF = RP.some((r) => r.farmer);
+    const df = (d) => { const [y, m, dd] = d.split('-'); return dd + '/' + m + '/' + y; };
+    box.innerHTML = `
+    <div class="rg-yhead"><h2 class="rg-h2">FY ${fy}${pf ? ' · ' + esc(pf) : ''}${FR ? ' · <span data-notr>' + esc(ff) + '</span>' : ''}</h2><a href="https://docs.google.com/spreadsheets/d/${SHEET[fy]}/edit" target="_blank" rel="noopener">${T('Sheet kholen ↗','Open sheet ↗')}</a></div>
+    <div class="rg-filter" style="margin-top:14px"><span class="rg-filter-lab">Patch</span>
+      <div class="rg-yrow" style="margin:0"><select id="rg-pf"><option value="">${T('Sab patch','All patches')} (${ps.length})</option>${ps.map((o) => o.patch).sort().map((p) => `<option${p === pf ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+      <select id="rg-ff" ${pf ? '' : 'hidden'}><option value="">${T('Sab farmer','All farmers')}</option></select>
+      <input id="rg-fq" type="search" placeholder="${T('Farmer ka naam khojen…','Search farmer name…')}" value="${esc(fq)}"></div></div>
+    <section class="rg-kpis">
+      <div class="rg-kpi"><div class="rg-kpi-lab">RG given</div><div class="rg-kpi-val">${inr(Y.given)}</div><div class="rg-kpi-sub">${FR ? '<span data-notr>' + esc(ff) + '</span> · ' + esc(pf) : pf ? 'Patch ' + esc(pf) : ps.length + ' patches'}</div></div>
+      <div class="rg-kpi rg-k-ret"><div class="rg-kpi-lab">RG returned</div><div class="rg-kpi-val">${inr(Y.returned)}</div>${Y.writeoff ? `<div class="rg-kpi-sub">Written off <span>${inr(Y.writeoff)}</span></div>` : ''}</div>
+      <div class="rg-kpi rg-k-out"><div class="rg-kpi-lab">Outstanding</div><div class="rg-kpi-val">${inr(Y.balance)}</div><div class="rg-kpi-sub">${pf ? '' : ps.filter((o) => o.balance > 0).length + T(' patches me baaki',' patches with balance')}</div></div>
+      <div class="rg-kpi rg-k-pct"><div class="rg-kpi-lab">Recovery rate</div><div class="rg-kpi-val">${window.rgFmt(pct(Y.given, Y.returned), 'pct')}</div><div class="rg-prog"><div class="rg-prog-fill" style="width:${Math.min(100, pct(Y.given, Y.returned) || 0)}%"></div></div></div>
+    </section>
+    <section class="rg-sec">
+      <h2 class="rg-h2">Patch-wise</h2>
+      <p class="rg-note">${FR ? T('Ye poore patch ' + esc(pf) + ' ka hisaab hai; upar KPI aur neeche activity-wise sirf ' + esc(ff) + ' ke hain.', 'This is the whole of patch ' + esc(pf) + '; the KPIs above and activity-wise below are for ' + esc(ff) + ' only.') : T('Sabse zyada baaki wale patch upar. Kisi patch par click karein to uska activity-wise hisaab khulega.', 'Patches with the most balance first. Click a patch to see its activity-wise figures.')}</p>
+      <div class="rg-tablewrap"><table class="rg-table rg-ytbl">
+        <thead><tr><th>Patch</th><th class="rg-num">Given</th><th class="rg-num">Returned</th>${hasW ? '<th class="rg-num">Written off</th>' : ''}<th class="rg-num">Outstanding</th><th>Returned %</th></tr></thead>
+        <tbody>${psv.map((o) => `<tr class="rg-prow${pf && !FR ? ' open' : ''}" data-p="${esc(o.patch)}"><td><b>${esc(o.patch)}</b></td><td class="rg-num">${inr(o.given)}</td><td class="rg-num">${inr(o.returned)}</td>${hasW ? `<td class="rg-num">${o.writeoff ? inr(o.writeoff) : '—'}</td>` : ''}<td class="rg-num${o.balance > 0 ? ' rg-due' : ''}">${inr(o.balance)}</td><td>${bar(pct(o.given, o.returned))}</td></tr>` +
+          o.acts.map((a) => `<tr class="rg-act" data-of="${esc(o.patch)}"${pf && !FR ? '' : ' hidden'}><td>${esc(a.activity)}</td><td class="rg-num">${inr(a.given)}</td><td class="rg-num">${inr(a.returned)}</td>${hasW ? '<td></td>' : ''}<td class="rg-num">${inr(a.given - a.returned)}</td><td>${bar(pct(a.given, a.returned))}</td></tr>`).join('')).join('')}
+        ${pf ? '' : `<tr class="rg-tot"><td>Total</td><td class="rg-num">${inr(Y.given)}</td><td class="rg-num">${inr(Y.returned)}</td>${hasW ? `<td class="rg-num">${inr(Y.writeoff)}</td>` : ''}<td class="rg-num">${inr(Y.balance)}</td><td>${bar(pct(Y.given, Y.returned))}</td></tr>`}</tbody>
+      </table></div>
+    </section>
+    <section class="rg-sec">
+      <h2 class="rg-h2">Farmer-wise</h2>
+      <p class="rg-note">${T('Har patch tab se farmer ka hisaab. Farmer par click karein to activity-wise khulega.','Farmer figures from each patch tab. Click a farmer to see activity-wise figures.')}</p>
+      <div id="rg-fsec"></div>
+    </section>
+    <section class="rg-sec">
+      <h2 class="rg-h2">Activity-wise${FR ? ' · <span data-notr>' + esc(ff) + '</span>' : pf ? ' · ' + esc(pf) : ''}</h2>
+      <div class="rg-tablewrap"><table class="rg-table rg-ytbl" style="width:auto;min-width:60%">
+        <thead><tr><th>Activity</th><th class="rg-num">Given</th><th class="rg-num">Returned</th><th class="rg-num">${T('Baaki','Balance')}</th><th>Returned %</th></tr></thead>
+        <tbody>${acts.map((a) => `<tr><td>${esc(a.activity)}</td><td class="rg-num">${inr(a.given)}</td><td class="rg-num">${inr(a.returned)}</td><td class="rg-num">${inr(a.given - a.returned)}</td><td>${bar(pct(a.given, a.returned))}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="rg-sec">
+      <h2 class="rg-h2">${T('Wapsi ki entries (receipts)','Repayment entries (receipts)')}</h2>
+      <div class="rg-yrow"><span class="rg-note" style="margin:0">${FR ? (RF.length ? T(esc(ff) + ' ki ', esc(ff) + ': ') : T('Receipt register me ' + esc(ff) + ' ka naam alag likha hai, isliye patch ' + esc(pf) + ' ki sab ', esc(ff) + '\'s name is written differently in the receipt register, so showing all of patch ' + esc(pf) + ': ')) : ''}${RP.length} entries · ${T('kul','total')} ${inr(RP.reduce((s, r) => s + r.amount, 0))}</span></div>
+      ${RP.length ? `<div class="rg-tablewrap"><table class="rg-table" style="width:auto;min-width:40%"><thead><tr><th>Date</th><th>Patch</th>${hasF ? '<th>Farmer</th>' : ''}<th class="rg-num">Amount</th></tr></thead>
+        <tbody>${RS.map((r) => `<tr><td>${df(r.date)}</td><td>${esc(r.patch)}</td>${hasF ? `<td data-notr>${esc(r.farmer)}</td>` : ''}<td class="rg-num">${inr(r.amount)}</td></tr>`).join('')}</tbody></table></div>
+        ${RP.length > 15 && !FR ? `<button type="button" class="rg-showall" id="rg-showall">${showAll ? T('Kam dikhao','Show less') : T('Sabhi ' + RP.length + ' entries dikhao','Show all ' + RP.length + ' entries')}</button>` : ''}` : '<p class="rg-note">' + T('Is saal ki koi receipt entry nahi mili.','No receipt entries for this year.') + '</p>'}
+    </section>`;
+    loadF(fy); renderF();
+  };
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-rgtab]');
+    if (t) { tab = t.dataset.rgtab; showAll = false; pf = ''; fq = ''; fAll = false; ff = ''; try { localStorage.setItem('rg-tab', tab); } catch (x) {} render(); return; }
+    const pr = e.target.closest('tr.rg-prow');
+    if (pr) { const open = pr.classList.toggle('open'); box.querySelectorAll('tr.rg-act').forEach((r) => { if (r.dataset.of === pr.dataset.p) r.hidden = !open; }); return; }
+    if (e.target.id === 'rg-showall') { showAll = !showAll; render(); }
+    if (e.target.id === 'rg-fall') { fAll = true; renderF(); }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'rg-pf') { pf = e.target.value; ff = ''; showAll = false; fAll = false; render(); }
+    if (e.target.id === 'rg-ff') { ff = e.target.value; showAll = false; render(); const el = document.querySelector('.rg-kpis'); if (ff && el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  });
+  document.addEventListener('input', (e) => { if (e.target.id === 'rg-fq') { fq = e.target.value; renderF(); } });
+  dash.onData(() => { if (window.rgFreshLoad) for (const k in FC) delete FC[k]; render(); });
+  render();
+})();
+
+// ---------- Load the RG sheets through the website's API ----------
+(function () {
+  const st = document.getElementById('rg-status');
+  const say = (t) => { st.querySelector('span').textContent = t; };
+  const LK = 'lh2-rg', when = (d) => (d && d.at ? new Date(d.at) : new Date()).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const go = (fresh) => {
+    // pichhli baar ka data is browser me rakha hai: page turant dikhe, naya data peeche se aakar badal de
+    let shown = false;
+    if (!fresh) { try { const c = JSON.parse(localStorage.getItem(LK) || 'null'); if (c && c.sheets) { window.rgFreshLoad = false; dash._load(c.sheets); shown = true; say(T('Pichhli baar ka data (','Saved data (') + when(c) + T(') · naya aa raha hai…',') · refreshing…')); } } catch (e) {} }
+    if (!shown) say(T('RG sheets se data aa raha hai…','Loading data from the RG sheets…'));
+    fetch(API + '?api=1&path=rg' + (fresh ? '&fresh=1' : '')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((d) => {
+        if (!d || !d.sheets) throw new Error('setup');
+        try { localStorage.setItem(LK, JSON.stringify(d)); } catch (e) {}
+        window.rgFreshLoad = !!fresh;
+        dash._load(d.sheets);
+        const t = d.at ? new Date(d.at) : new Date();
+        say(T('RG sheet se live · padha: ','Live from RG sheets · read: ') + t.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }));
+      })
+      .catch((e) => { if (shown) { say(T('Naya data nahi aaya, pichhla data dikh raha hai: ','Could not refresh, showing saved data: ') + e.message); return; } dash._fail(); say(String(e.message) === 'setup' ? T('RG data abhi server par set nahi hai (Apps Script me Code.gs ka naya version deploy karna baaki hai).','RG data is not set up on the server yet (deploy the new Code.gs in Apps Script).') : T('RG data nahi aaya: ','RG data did not load: ') + e.message); });
+  };
+  st.querySelector('button').addEventListener('click', () => go(true));
+  go(false);
+  let w = 0; window.addEventListener('resize', () => { if (Math.abs(innerWidth - w) > 30) { w = innerWidth; window.rgRedraw && window.rgRedraw(); dash.draw('year-chart'); } });
+})();
+
+// ---------- RG fund: saal-wise hisaab-kitaab (RG Fund Tracking sheet) ----------
+(function () {
+  const box = () => document.getElementById('fund-body');
+  const n = (v) => { const x = Number(String(v == null ? '' : v).replace(/[₹,\s]/g, '')); return String(v == null ? '' : v).trim() === '' || !isFinite(x) ? null : x; };
+  const rs = (v) => v == null ? '—' : (v < 0 ? '−' : '') + '₹' + Math.abs(Math.round(v)).toLocaleString('en-IN');
+  const lk = (v) => v == null ? '—' : '₹' + (Math.abs(v) >= 1e7 ? (v / 1e7).toFixed(2) + ' ' + T('crore','crore') : Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(2) + ' ' + T('lakh','lakh') : Math.round(v).toLocaleString('en-IN'));
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const COLS = [[/opening/i, T('Shuru ka balance','Opening balance')], [/booked/i, T('RG book hua','RG booked')], [/received/i, T('Paisa aaya (received)','Funds received')], [/paid to farmers/i, T('Kisano ko diya','Paid to farmers')], [/campus|other/i, T('Campus aur baaki kaam me','Used for campus & other')], [/balance in account/i, T('Khate me balance','Balance in account')]];
+  function draw() {
+    const b = box(); if (!b) return;
+    const f = window.__rgS && window.__rgS.fund;
+    if (!f || f.error || !f.values) { b.textContent = f && f.error ? T('Fund sheet nahi padh paaye: ','Could not read the fund sheet: ') + f.error : T('Yeh hissa Apps Script me Code.gs ka naya version deploy hone ke baad dikhega.','This part will show once the new Code.gs is deployed in Apps Script.'); return; }
+    const V = f.values, hi = V.findIndex((r) => r.some((c) => /financial year/i.test(String(c))));
+    if (hi < 0) { b.textContent = T('Sheet me "Financial Year" wali line nahi mili.','No "Financial Year" header row found in the sheet.'); return; }
+    const H = V[hi].map((c) => String(c).trim()), fyI = H.findIndex((c) => /financial year/i.test(c));
+    const idx = COLS.map(([rx]) => H.findIndex((c) => rx.test(c)));
+    // "Balance in account" pehle mile, "Opening balance" alag
+    idx[5] = H.findIndex((c) => /balance in account/i.test(c)); idx[0] = H.findIndex((c) => /opening/i.test(c));
+    idx[4] = H.findIndex((c) => /campus/i.test(c)) >= 0 ? H.findIndex((c) => /campus/i.test(c)) : idx[4];
+    const rows = [], tot = [];
+    for (let r = hi + 1; r < V.length; r++) {
+      const row = V[r] || [], fy = String(row[fyI] || '').trim();
+      if (/^20\d\d-\d\d$/.test(fy)) rows.push({ fy, v: idx.map((i) => i >= 0 ? n(row[i]) : null) });
+      else if (/^total$/i.test(fy)) idx.forEach((i, k) => tot[k] = i >= 0 ? n(row[i]) : null);
+    }
+    const done = rows.filter((x) => x.v.slice(1).some((v) => v != null));
+    const sum = (k) => done.reduce((s, x) => s + (x.v[k] || 0), 0);
+    const T2 = tot.length ? tot : [null, sum(1), sum(2), sum(3), sum(4), done.length ? done[done.length - 1].v[5] : null];
+    const last = done[done.length - 1];
+    let h = '<div class="rg-fkpis">' +
+      '<div><b>' + lk(T2[1]) + '</b><span>' + T('Kul RG book hua','Total RG booked') + '</span></div>' +
+      '<div><b>' + lk(T2[2]) + '</b><span>' + T('Kul paisa aaya','Total funds received') + '</span></div>' +
+      '<div><b>' + lk(T2[3]) + '</b><span>' + T('Kisano ko diya','Paid to farmers') + '</span></div>' +
+      '<div><b>' + lk(T2[4]) + '</b><span>' + T('Campus aur baaki kaam me','Used for campus & other') + '</span></div>' +
+      '<div><b>' + lk(last ? last.v[5] : null) + '</b><span>' + T('Abhi khate me','In the account now') + (last ? ' (' + esc(last.fy) + ' ' + T('ke ant me','year end') + ')' : '') + '</span></div></div>';
+    h += '<div class="rg-fwrap"><table class="rg-fund"><tr><th>FY</th>' + COLS.map((c) => '<th>' + esc(c[1]) + '</th>').join('') + '<th>' + T('Jaanch','Check') + '</th></tr>';
+    rows.forEach((x) => {
+      const has = x.v.slice(1).some((v) => v != null);
+      const calc = has ? (x.v[0] || 0) + (x.v[2] || 0) - (x.v[3] || 0) - (x.v[4] || 0) : null;
+      const ok = calc == null || x.v[5] == null || Math.abs(calc - x.v[5]) < 2;
+      h += '<tr><td><b>FY ' + esc(x.fy) + '</b></td>' + x.v.map((v, k) => '<td class="' + (k === 5 ? 'bal' : '') + (v != null && v < 0 ? ' neg' : '') + '">' + (has || k === 0 ? rs(v) : '—') + '</td>').join('') +
+        '<td title="' + T('Shuru ka balance + aaya − kisano ko diya − campus/baaki = khate me balance','Opening + received − paid to farmers − campus/other = balance') + '">' + (calc == null ? '' : ok ? '✓' : '<span class="rg-due">' + T('fark ','diff ') + rs(calc - x.v[5]) + '</span>') + '</td></tr>';
+    });
+    h += '<tr class="tot"><td>' + T('Kul','Total') + '</td><td></td>' + [1, 2, 3, 4].map((k) => '<td>' + rs(T2[k]) + '</td>').join('') + '<td class="bal">' + rs(last ? last.v[5] : T2[5]) + '</td><td></td></tr></table></div>';
+    h += '<p class="rg-note" style="margin-top:8px">' + T('✓ = shuru ka balance + aaya − kisano ko diya − campus/baaki = khate me balance, sheet se mel khata hai.','✓ = opening + received − paid to farmers − campus/other equals the balance in the sheet.') + '</p>';
+    b.innerHTML = h;
+  }
+  dash.onData(draw);
+})();
+</script>
+</body>
+</html>
