@@ -69,7 +69,7 @@
     if (body.path === 'file') return file(body.f).then(function (d) { return json(d, 200); }, function (e) { if (e.message === 'login') throw e; return json({ error: e.message }, 403); });
     if (body.path === 'bundle' && get('lh2-cache')) body.h = get('lh2-h') || '';
     return call(body).then(function (d) {
-      if (body.path === 'bundle' && d) { if (d.same) { synced(d.at, 0); d = { docs: {} }; } else set('lh2-h', d.h || ''); }
+      if (body.path === 'bundle' && d) { if (d.same) { synced(d.at, 0); d = { docs: {} }; } else { set('lh2-h', d.h || ''); if (d.docs) { DROWS = null; docsRows(d.docs); setTimeout(bar, 0); } } }
       return json(d, 200);
     });
   };
@@ -84,10 +84,10 @@
     due: ['Aaj ki report baaki hai', 'Today’s report is pending', 'आज की रिपोर्ट बाकी है'], back: ['Report wapas aayi hai, sudhaar kar bhejein', 'Your report was returned. Please correct and resend it', 'रिपोर्ट वापस आई है, सुधार कर भेजें'],
     part: ['{0} me se {1} patch ki report update ho gayi', '{1} of {0} patch reports updated', '{0} में से {1} पैच की रिपोर्ट अपडेट हो गई'],
     done: ['Shabaash! Aapne aaj ki report safalta se update kar di hai', 'Well done! You have successfully updated today’s report', 'शाबाश! आपने आज की रिपोर्ट सफलता से अपडेट कर दी है'], wait: ['Cluster incharge ka dekhna baaki hai', 'Waiting for the cluster incharge to check it', 'क्लस्टर इंचार्ज का देखना बाकी है'], okd: ['Cluster incharge ne theek hai kar diya', 'Approved by the cluster incharge', 'क्लस्टर इंचार्ज ने ठीक है कर दिया'],
-    came: ['Aaj ki report: {0} me se {1} patch ki aa gayi', 'Today’s reports: {1} of {0} patches received', 'आज की रिपोर्ट: {0} में से {1} पैच की आ गई'], all: ['Bahut badhiya! Aaj sabhi {0} patch ki report aa gayi', 'Excellent! All {0} patch reports are in today', 'बहुत बढ़िया! आज सभी {0} पैच की रिपोर्ट आ गई'],
+    came: ['{2} ki report: {0} me se {1} patch ki aayi', 'Reports for {2}: {1} of {0} patches received', '{2} की रिपोर्ट: {0} में से {1} पैच की आई'], all: ['Bahut badhiya! {2} ki sabhi {0} patch ki report aa gayi', 'Excellent! All {0} patch reports for {2} are in', 'बहुत बढ़िया! {2} की सभी {0} पैच की रिपोर्ट आ गई'],
+    d0: ['Aaj ({0})', 'today ({0})', 'आज ({0})'], d1: ['Kal ({0})', 'yesterday ({0})', 'कल ({0})'],
     see: ['{0} report dekhni baaki hai', '{0} waiting for your check', '{0} रिपोर्ट देखनी बाकी है'], left: ['{0} patch baaki', '{0} patches pending', '{0} पैच बाकी'],
-    m0: ['Report baaki: {0}', 'Report pending: {0}', 'रिपोर्ट बाकी: {0}'], m1: ['Report wapas aayi: {0}', 'Report returned: {0}', 'रिपोर्ट वापस आई: {0}'], m2: ['Shabaash! Aaj ki report safalta se update ho gayi', 'Well done! Today’s report is successfully updated', 'शाबाश! आज की रिपोर्ट सफलता से अपडेट हो गई'],
-    m3: ['Aaj ki report: {1} / {0} patch', 'Today’s reports: {1} / {0} patches', 'आज की रिपोर्ट: {1} / {0} पैच'], mf: ['Bharein', 'Fill', 'भरें'], mv: ['Dekhein', 'View', 'देखें'],
+    m0: ['{1} ki report nahi aayi: {0}', 'No report for {1}: {0}', '{1} की रिपोर्ट नहीं आई: {0}'], m1: ['Report wapas aayi: {0}', 'Report returned: {0}', 'रिपोर्ट वापस आई: {0}'], m2: ['Shabaash! {0} ki report aa gayi', 'Well done! The report for {0} is in', 'शाबाश! {0} की रिपोर्ट आ गई'], mf: ['Bharein', 'Fill', 'भरें'], mv: ['Dekhein', 'View', 'देखें'],
     tak: ['WhatsApp ki report {0} tak ki judi hai', 'WhatsApp reports included up to {0}', 'WhatsApp की रिपोर्ट {0} तक की जुड़ी है'], wa: ['Report WhatsApp se aa gayi', 'Report received on WhatsApp', 'रिपोर्ट WhatsApp से आ गई'],
     no: ['Report nahi aayi ({0}):', 'Not received ({0}):', 'रिपोर्ट नहीं आई ({0}):'],
     cb: ['baaki', 'pending', 'बाकी'], cw: ['wapas', 'returned', 'वापस']
@@ -104,9 +104,34 @@
     v.setAttribute('viewBox', '0 0 52 52'); v.setAttribute('class', 'lh-tick'); v.setAttribute('aria-hidden', 'true');
     c.setAttribute('cx', 26); c.setAttribute('cy', 26); c.setAttribute('r', 25); p.setAttribute('d', 'M15 27l8 8 15-17'); v.append(c, p); return v;
   }
-  function tak(a) {      // '2026-12-24 19:44' -> '24 Dec 7:44 PM'
-    var m = /^\d{4}-(\d\d)-(\d\d)(?: (\d\d):(\d\d))?/.exec(a.tak || ''); if (!m) return '';
-    return say(T, 'tak', [+m[2] + ' ' + (lang() === 'hi' ? 'जन फ़र मार्च अप्रै मई जून जुला अग सित अक्टू नव दिस' : 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' ')[m[1] - 1] + (m[3] ? ' ' + clock(a.tak) : '')]);
+  function dm(s) { return +s.slice(8, 10) + ' ' + (lang() === 'hi' ? 'जन फ़र मार्च अप्रै मई जून जुला अग सित अक्टू नव दिस' : 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' ')[s.slice(5, 7) - 1]; }      // '2026-12-24' -> '24 Dec'
+  function tak(a) {      // '2026-12-24 19:44' -> '24 Dec 7:44 PM'. Ginti wale din ke baad tak padha ja chuka ho to likhna zaroori nahi
+    var t = a.tak || ''; if (!/^\d{4}-\d\d-\d\d/.test(t) || a.din && t.slice(0, 10) > a.din) return '';
+    return say(T, 'tak', [dm(t) + (t[13] === ':' ? ' ' + clock(t) : '')]);
+  }
+  function pichhla(d) { return new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10); }
+  function dinKa(a) { var d = a.din || a.today; return d === a.today ? say(T, 'd0', [dm(d)]) : d === pichhla(a.today) ? say(T, 'd1', [dm(d)]) : dm(d); }
+  /* WhatsApp ki report agli subah padhi jaati hai, isliye ginti us aakhri din ki jiski report padhi ja chuki hai.
+     a = server ki aaj wali haalat (patch, cluster, tak); rep = app ke form se aayi reports. Shaam 7 ke baad aaj ka padha ja chuka ho to aaj ki hi. */
+  var DROWS = null;
+  function dailyRows() {
+    if (DROWS) return DROWS; var docs; try { docs = JSON.parse(get('lh2-cache') || '{}').docs || {}; } catch (e) { docs = {}; }
+    return docsRows(docs);
+  }
+  function docsRows(docs) {
+    var o = []; Object.keys(docs).forEach(function (k) { if (!/^daily\//.test(k)) return; try { var v = docs[k]; (v.j ? JSON.parse(v.j) : v).rows.forEach(function (r) { if (r[5] === 'शाम की रिपोर्ट') o.push(r); }); } catch (e) {} });
+    if (o.length) DROWS = o; return o;
+  }
+  function padhaDin(a, rep) {
+    var R = dailyRows(), d = ''; if (!R.length) return null;
+    if (String(a.tak || '').slice(0, 10) === a.today && +a.tak.slice(11, 13) >= 19) d = a.today;
+    else R.forEach(function (r) { if (r[0] < a.today && r[0] > d) d = r[0]; });
+    if (!d || d === a.today) return d ? Object.assign({}, a, { din: d }) : null;
+    var all = a.due.concat(a.filled.map(function (f) { return f.p; })).sort(), got = {}, back = {};
+    R.forEach(function (r) { if (r[0] === d) (String(r[3] || '').toUpperCase().match(/[A-Z]{1,3}\d{0,2}/g) || []).forEach(function (p) { if (all.indexOf(p) >= 0 && !got[p]) got[p] = { p: p, at: '', by: String(r[4] || ''), st: 'Theek hai', wa: 1 }; }); });
+    (rep || []).forEach(function (r) { if (r.date !== d || all.indexOf(r.patch) < 0) return; if (r.st === 'Wapas') back[r.patch] = 1; else if (!got[r.patch] || got[r.patch].wa) got[r.patch] = { p: r.patch, at: r.at, by: r.by, st: r.st }; });
+    var due = all.filter(function (p) { return !got[p]; });
+    return { today: a.today, din: d, late: true, due: due, filled: all.filter(function (p) { return got[p]; }).map(function (p) { return got[p]; }), back: due.filter(function (p) { return back[p]; }), cl: a.cl, tak: a.tak };
   }
   function clock(s) { var h = +s.slice(11, 13); return (h % 12 || 12) + s.slice(13, 16) + (h < 12 ? ' AM' : ' PM'); }
   // aaj ki report ka card: app ke upar aur report page par (page = true) ek hi
@@ -115,9 +140,9 @@
     if (!n) return null;
     var done = !a.due.length, back = !boss && a.back.length > 0, wait = a.filled.filter(function (f) { return f.st !== 'Theek hai'; }).length;
     if (!page) {           // app par sirf ek patli patti
-      var mc = mk('section', 'lh-st mini' + (done ? ' done' : back ? ' back' : '')), mt = mk('div', 'lh-top'), mi = done ? tick() : mk('span', 'lh-ic', '!'), mx = mk('div', 'lh-tx'), mg = mk('a', 'lh-go', t(boss || done ? 'mv' : 'mf'));
-      mc.setAttribute('data-notr', ''); mi.setAttribute('aria-hidden', 'true'); mg.href = ROOT + 'report.html' + (boss || done ? '#list' : '');
-      mx.append(mk('b', '', boss ? t(done ? 'all' : 'm3', [n, y]) : done ? t('m2') : t(back ? 'm1' : 'm0', [(back ? a.back : a.due).join(', ')])));
+      var mc = mk('section', 'lh-st mini' + (done ? ' done' : back ? ' back' : '')), mt = mk('div', 'lh-top'), mi = done ? tick() : mk('span', 'lh-ic', '!'), mx = mk('div', 'lh-tx'), aaj = !a.din || a.din === a.today, mg = mk('a', 'lh-go', t(boss || done || !aaj ? 'mv' : 'mf'));
+      mc.setAttribute('data-notr', ''); mi.setAttribute('aria-hidden', 'true'); mg.href = ROOT + 'report.html' + (boss || done || !aaj ? '#list' : '');
+      mx.append(mk('b', '', boss ? t(done ? 'all' : 'came', [n, y, dinKa(a)]) : done ? t('m2', [dinKa(a)]) : t(back ? 'm1' : 'm0', [(back ? a.back : a.due).join(', '), dinKa(a)])));
       if (!done && tak(a)) mx.append(mk('span', 'lh-in', tak(a)));
       if (boss && !done) {      // kis kis patch ki report nahi aayi, cluster ke hisaab se
         var L = {}; a.due.forEach(function (p) { var k = a.cl[p] || ''; (L[k] = L[k] || []).push(p); });
@@ -130,7 +155,7 @@
     c.setAttribute('data-notr', '');
     if (boss) sub = [done ? '' : t('left', [a.due.length]), wait ? t('see', [wait]) : ''].filter(Boolean).join(', ');
     else sub = done ? t(wait ? 'wait' : a.filled.every(function (f) { return f.wa; }) ? 'wa' : 'okd') : y ? t('part', [n, y]) : '';
-    tx.append(mk('b', '', boss ? t(done ? 'all' : 'came', [n, y]) : t(done ? 'done' : back ? 'back' : 'due'))); if (!done && tak(a)) sub += (sub ? '. ' : '') + tak(a); if (sub) tx.append(mk('span', '', sub));
+    tx.append(mk('b', '', boss ? t(done ? 'all' : 'came', [n, y, dinKa(a)]) : a.din && a.din !== a.today ? t(done ? 'm2' : 'm0', done ? [dinKa(a)] : [a.due.join(', '), dinKa(a)]) : t(done ? 'done' : back ? 'back' : 'due'))); if (!done && tak(a)) sub += (sub ? '. ' : '') + tak(a); if (sub) tx.append(mk('span', '', sub));
     var ic = done ? tick() : mk('span', 'lh-ic', '!'); ic.setAttribute('aria-hidden', 'true'); top.append(ic, tx);
     c.append(top);
     if (boss) { var br = mk('div', 'lh-bar'), i = mk('i'); i.style.width = y / n * 100 + '%'; br.append(i); c.append(br); }
@@ -146,7 +171,7 @@
   var AAJ = 'lh2-aaj';     // pichhli haalat turant dikhe; logout par mit jaati hai
   function aajSet(a) { set(AAJ, JSON.stringify(a)); }
   function aajGet() { try { var a = JSON.parse(get(AAJ)); return a && a.today === new Date(Date.now() + 19800000).toISOString().slice(0, 10) ? a : null; } catch (e) { return null; } }
-  window.AUTH.lang = lang; window.AUTH.setLang = setLang; window.AUTH.say = say; window.AUTH.card = card; window.AUTH.tick = tick; window.AUTH.aajSet = aajSet;
+  window.AUTH.lang = lang; window.AUTH.setLang = setLang; window.AUTH.say = say; window.AUTH.card = card; window.AUTH.tick = tick; window.AUTH.aajSet = aajSet; window.AUTH.aajGet = aajGet; window.AUTH.padhaDin = padhaDin;
 
   // Work progress, Daily data, Issues: peeche ka data, kisi ko nahi dikhte; pichhli baar wahi khula tha to Dashboard kholo
   try { var F = JSON.parse(get('lpr-f') || '{}') || {}; if (/^(work|daily|issues)$/.test(F.tab)) { F.tab = 'donor'; set('lpr-f', JSON.stringify(F)); } } catch (e) {}
@@ -177,10 +202,14 @@
   if (window.top !== window) return;
   function bar() {         // aaj ki report ki patti: sirf Report tab me, filter ke neeche (chhupana CSS se)
     var v = document.getElementById('view'); if (!v || !document.getElementById('sync')) return;
-    var old = document.getElementById('lh-st'), a = aajGet(), c = a && card(a), g = document.getElementById('lh-rep'); if (old) old.remove(); if (!c) return;
+    var old = document.getElementById('lh-st'), a0 = aajGet(), a = a0 && padhaDin(a0, repGet(a0)), c = a && card(a), g = document.getElementById('lh-rep'); if (old) old.remove(); if (!c) return;
     var w = mk('div', 'pad no-print'); w.id = 'lh-st'; w.append(c); v.before(w);
     if (g) g.classList.toggle('dot', !full && (a.late && a.due.length > 0 || a.back.length > 0) && !Object.keys(a.cl).length);      // captain ko har tab par chhota nishan
   }
+  var REP = 'lh2-rep';     // app ke form se aayi pichhle dino ki reports (ek baar mangwao)
+  function repGet(a) { try { var r = JSON.parse(get(REP)); return r && r.t === a.today ? r.rows : []; } catch (e) { return []; } }
+  function repLao(a) { call({ path: 'rep/list' }).then(function (d) { if (!d || !d.rows) return; set(REP, JSON.stringify({ t: a.today, rows: d.rows.filter(function (r) { return r.date < a.today; }).map(function (r) { return { date: r.date, patch: r.patch, at: r.at, by: r.by, st: r.st }; }) })); ready(bar); }).catch(function () {}); }
+  window.AUTH.repGet = repGet;
   function names() { var g = document.getElementById('lh-rep'), b = document.getElementById('lh-out'); if (g) g.textContent = say(T, 'rep'); if (b) b.textContent = say(T, 'out'); }
   function ready(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
   ready(function () {
@@ -203,7 +232,7 @@
       if (d.token) { set(TK, d.token); delete d.token; }
       var a = d.aaj; delete d.aaj;
       if (d.scope !== M.scope || d.name !== M.name) { wipe(); set(ME, JSON.stringify(d)); location.reload(); return; }
-      if (a) { aajSet(a); ready(bar); }
+      if (a) { aajSet(a); ready(bar); repLao(a); }
     }).catch(function () {});
   }
   check();

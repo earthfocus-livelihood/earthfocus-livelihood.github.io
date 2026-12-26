@@ -120,7 +120,7 @@ function load(){return AUTH.call({path:'rep/list'}).then(function(d){if(d.error)
 function nav(){var n=$('nav'),w=D.rows.filter(function(r){return r.st==='Dekhna baaki'}).length;n.textContent='';
  [['form',t('n1')],['list',D.ok?t('n2')+(w?' ('+w+')':''):t('n3')]].concat(M.all?[['log',t('n4')]]:[]).forEach(function(x){var b=el('button','',x[1]);b.type='button';b.setAttribute('aria-pressed',view===x[0]);b.addEventListener('click',function(){view=x[0];msg('');draw()});n.append(b)})}
 function draw(){nav();['form','list','log'].forEach(function(v){$('v-'+v).hidden=v!==view});
- var d=$('due'),k=D.aaj&&AUTH.card(D.aaj,true);d.textContent='';d.hidden=!k;if(k)d.append(k)
+ var d=$('due'),k=D.aaj&&AUTH.card(AUTH.padhaDin(D.aaj,D.rows)||D.aaj,true);d.textContent='';d.hidden=!k;if(k)d.append(k)
  var s=$('patch');if(!s.options.length){s.append(new Option(t('ch'),''));D.patches.forEach(function(p){s.append(new Option(p,p))});if(D.patches.length===1)s.value=D.patches[0];$('date').value=$('date').max=D.today;$('date').min=D.back;
   var o=draft();if(o&&o[0]>=D.back&&o[0]<=D.today)['date','patch','met','work','issue','plan'].forEach(function(i,n){$(i).value=o[n]})}
  if(view==='list')list();if(view==='log')log()}
