@@ -55,13 +55,12 @@
     }
   };
   ['https://script.google.com', 'https://script.googleusercontent.com'].forEach(function (h) { var l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
-  // mobile version (/m/): jis phone par ek baar khula, us par app aage bhi wahi roop kholta hai; "Computer wala poora app" dabane par us baar purana roop
-  var rel = location.href.slice(ROOT.length).split(/[?#]/)[0], chhota = Math.min(screen.width, innerWidth || 9999) < 760;
-  if (/^m\/(index\.html)?$/.test(rel) && window.top === window) set('lh-mob', '1');
+  // ek hi link: phone par mobile version (/m/), computer aur tablet par poora app; "Computer wala poora app" dabane par us baar phone par bhi poora app
+  var rel = location.href.slice(ROOT.length).split(/[?#]/)[0], chhota = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 760;
   function mobile() { try { sessionStorage.removeItem('lh-desk'); } catch (e) {} location.replace(ROOT + 'm/'); }
   if (/\/login\.html$/.test(location.pathname)) return;
   if (!get(TK) || !me()) { try { window.stop(); } catch (e) {} toLogin(); return; }
-  if (/^(index\.html)?$/.test(rel) && !location.hash && window.top === window && chhota && get('lh-mob')) {
+  if (/^(index\.html)?$/.test(rel) && !location.hash && window.top === window && chhota) {
     var purana = null; try { purana = sessionStorage.getItem('lh-desk'); } catch (e) {}
     if (!purana) { try { window.stop(); } catch (e) {} location.replace(ROOT + 'm/'); return; }
   }
@@ -223,7 +222,7 @@
   ready(function () {
     var h = document.getElementById('sync'); if (!h) return;
     var w = mk('span', 'lh-who'), g = mk('button'), b = mk('button'); w.setAttribute('data-notr', ''); g.type = b.type = 'button'; g.id = 'lh-rep'; b.id = 'lh-out';
-    if (chhota && get('lh-mob')) { var mb = mk('button', '', 'Mobile version'); mb.type = 'button'; mb.id = 'lh-mb'; mb.addEventListener('click', mobile); w.append(mb); }
+    if (chhota) { var mb = mk('button', '', 'Mobile version'); mb.type = 'button'; mb.id = 'lh-mb'; mb.addEventListener('click', mobile); w.append(mb); }
     g.addEventListener('click', function () { location.href = ROOT + 'report.html'; }); b.addEventListener('click', toLogin);
     w.append(g, mk('span', '', M.name)); h.parentNode.appendChild(w); b.setAttribute('data-notr', ''); (h.closest('.top') || h.parentNode).appendChild(b); names(); bar();
     var tp = h.closest('.top'), gp = h.parentNode, br = tp && tp.querySelector('.brandrow'); gp.classList.add('lh-hd');
