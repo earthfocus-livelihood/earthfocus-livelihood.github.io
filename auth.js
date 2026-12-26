@@ -50,6 +50,7 @@
     api: API, root: ROOT, call: call, dev: dev, me: me, wipe: wipe, logout: toLogin,
     file: file,
     save: function (r) {
+      try { sessionStorage.setItem('lh-in', '1'); } catch (e) {}
       var o = me(), d = r.data; if (!o || o.name !== r.me.name || o.scope !== r.me.scope) wipe(); set(TK, r.token); set(ME, JSON.stringify(r.me));
       if (d && d.docs) try { localStorage.setItem('lh2-cache', JSON.stringify({ t: Date.now(), docs: d.docs })); localStorage.setItem('lh2-h', d.h || ''); } catch (e) { try { localStorage.removeItem('lh2-cache'); } catch (x) {} }
     }
@@ -59,6 +60,9 @@
   var rel = location.href.slice(ROOT.length).split(/[?#]/)[0], chhota = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 760;
   function mobile() { try { sessionStorage.removeItem('lh-desk'); } catch (e) {} location.replace(ROOT + 'm/'); }
   if (/\/login\.html$/.test(location.pathname)) return;
+  // app kholte hi pehle Earth Focus ka mukhya page (home.html); wahan livelihood chunne par ya login par 'lh-in' lagta hai
+  function ses(k, v) { try { if (v == null) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return '1'; } }
+  if (/^(m\/)?(index\.html)?$/.test(rel) && !location.hash && window.top === window && !ses('lh-in')) { try { window.stop(); } catch (e) {} location.replace(ROOT + 'home.html'); return; }
   if (!get(TK) || !me()) { try { window.stop(); } catch (e) {} toLogin(); return; }
   if (/^(index\.html)?$/.test(rel) && !location.hash && window.top === window && chhota) {
     var purana = null; try { purana = sessionStorage.getItem('lh-desk'); } catch (e) {}
@@ -87,6 +91,7 @@
   function setLang(l) { now = l; var o; try { o = JSON.parse(get('lpr-f') || '{}') || {}; } catch (e) { o = {}; } o.mlang = l; set('lpr-f', JSON.stringify(o)); }
   function say(T, k, a) { var s = T[k][LI[lang()]]; (a || []).forEach(function (v, i) { s = s.split('{' + i + '}').join(v); }); return s; }
   var T = {
+    home: ['Main page', 'Main page', 'मुख्य पेज'],
     rep: ['Roz ki report', 'Daily report', 'रोज़ की रिपोर्ट'], out: ['Logout', 'Log out', 'लॉग आउट'],
     due: ['Aaj ki report baaki hai', 'Today’s report is pending', 'आज की रिपोर्ट बाकी है'], back: ['Report wapas aayi hai, sudhaar kar bhejein', 'Your report was returned. Please correct and resend it', 'रिपोर्ट वापस आई है, सुधार कर भेजें'],
     part: ['{0} me se {1} patch ki report update ho gayi', '{1} of {0} patch reports updated', '{0} में से {1} पैच की रिपोर्ट अपडेट हो गई'],
@@ -217,11 +222,12 @@
   function repGet(a) { try { var r = JSON.parse(get(REP)); return r && r.t === a.today ? r.rows : []; } catch (e) { return []; } }
   function repLao(a) { call({ path: 'rep/list' }).then(function (d) { if (!d || !d.rows) return; set(REP, JSON.stringify({ t: a.today, rows: d.rows.filter(function (r) { return r.date < a.today; }).map(function (r) { return { date: r.date, patch: r.patch, at: r.at, by: r.by, st: r.st }; }) })); ready(bar); }).catch(function () {}); }
   window.AUTH.repGet = repGet;
-  function names() { var g = document.getElementById('lh-rep'), b = document.getElementById('lh-out'); if (g) g.textContent = say(T, 'rep'); if (b) b.textContent = say(T, 'out'); }
+  function names() { var g = document.getElementById('lh-rep'), b = document.getElementById('lh-out'); var hm = document.getElementById('lh-home'); if (hm) hm.textContent = say(T, 'home'); if (g) g.textContent = say(T, 'rep'); if (b) b.textContent = say(T, 'out'); }
   function ready(f) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); }
   ready(function () {
     var h = document.getElementById('sync'); if (!h) return;
     var w = mk('span', 'lh-who'), g = mk('button'), b = mk('button'); w.setAttribute('data-notr', ''); g.type = b.type = 'button'; g.id = 'lh-rep'; b.id = 'lh-out';
+    var hm = mk('button'); hm.type = 'button'; hm.id = 'lh-home'; hm.addEventListener('click', function () { location.href = ROOT + 'home.html'; }); w.append(hm);
     if (chhota) { var mb = mk('button', '', 'Mobile version'); mb.type = 'button'; mb.id = 'lh-mb'; mb.addEventListener('click', mobile); w.append(mb); }
     g.addEventListener('click', function () { location.href = ROOT + 'report.html'; }); b.addEventListener('click', toLogin);
     w.append(g, mk('span', '', M.name)); h.parentNode.appendChild(w); b.setAttribute('data-notr', ''); (h.closest('.top') || h.parentNode).appendChild(b); names(); bar();
