@@ -55,8 +55,16 @@
     }
   };
   ['https://script.google.com', 'https://script.googleusercontent.com'].forEach(function (h) { var l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = 'anonymous'; document.head.appendChild(l); });
+  // mobile version (/m/): jis phone par ek baar khula, us par app aage bhi wahi roop kholta hai; "Computer wala poora app" dabane par us baar purana roop
+  var rel = location.href.slice(ROOT.length).split(/[?#]/)[0], chhota = Math.min(screen.width, innerWidth || 9999) < 760;
+  if (/^m\/(index\.html)?$/.test(rel) && window.top === window) set('lh-mob', '1');
+  function mobile() { try { sessionStorage.removeItem('lh-desk'); } catch (e) {} location.replace(ROOT + 'm/'); }
   if (/\/login\.html$/.test(location.pathname)) return;
   if (!get(TK) || !me()) { try { window.stop(); } catch (e) {} toLogin(); return; }
+  if (/^(index\.html)?$/.test(rel) && !location.hash && window.top === window && chhota && get('lh-mob')) {
+    var purana = null; try { purana = sessionStorage.getItem('lh-desk'); } catch (e) {}
+    if (!purana) { try { window.stop(); } catch (e) {} location.replace(ROOT + 'm/'); return; }
+  }
 
   var FILES = /^(?:nbl\/data\.json|pcost\/data\.json|map\/fence\/all\.json|map\/(?:drone|3d)\/[A-Za-z0-9.]+\.json)$/;
   function json(d, st) { return new Response(JSON.stringify(d), { status: st, headers: { 'Content-Type': 'application/json' } }); }
@@ -201,7 +209,7 @@
 
   if (window.top !== window) return;
   function bar() {         // aaj ki report ki patti: sirf Report tab me, filter ke neeche (chhupana CSS se)
-    var v = document.getElementById('view'); if (!v || !document.getElementById('sync')) return;
+    dispatchEvent(new Event('lh-aaj')); var v = document.getElementById('view'); if (!v || !document.getElementById('sync')) return;
     var old = document.getElementById('lh-st'), a0 = aajGet(), a = a0 && padhaDin(a0, repGet(a0)), c = a && card(a), g = document.getElementById('lh-rep'); if (old) old.remove(); if (!c) return;
     var w = mk('div', 'pad no-print'); w.id = 'lh-st'; w.append(c); v.before(w);
     if (g) g.classList.toggle('dot', !full && (a.late && a.due.length > 0 || a.back.length > 0) && !Object.keys(a.cl).length);      // captain ko har tab par chhota nishan
@@ -215,6 +223,7 @@
   ready(function () {
     var h = document.getElementById('sync'); if (!h) return;
     var w = mk('span', 'lh-who'), g = mk('button'), b = mk('button'); w.setAttribute('data-notr', ''); g.type = b.type = 'button'; g.id = 'lh-rep'; b.id = 'lh-out';
+    if (chhota && get('lh-mob')) { var mb = mk('button', '', 'Mobile version'); mb.type = 'button'; mb.id = 'lh-mb'; mb.addEventListener('click', mobile); w.append(mb); }
     g.addEventListener('click', function () { location.href = ROOT + 'report.html'; }); b.addEventListener('click', toLogin);
     w.append(g, mk('span', '', M.name)); h.parentNode.appendChild(w); b.setAttribute('data-notr', ''); (h.closest('.top') || h.parentNode).appendChild(b); names(); bar();
     var tp = h.closest('.top'), gp = h.parentNode, br = tp && tp.querySelector('.brandrow'); gp.classList.add('lh-hd');
