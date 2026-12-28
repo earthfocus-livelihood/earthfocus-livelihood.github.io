@@ -56,7 +56,7 @@ $('f').addEventListener('submit',function(e){e.preventDefault();if(busy)return;
  var m=$('m').value.replace(/\D/g,'').replace(/^(?:91|0)(?=\d{10}$)/,'');if(m.length!==10){say('m10');$('m').focus();return}if(!/^\d{6}$/.test($('p').value)){say('p6');$('p').focus();return}
  busy=true;$('b').disabled=true;say('');draw();
  fetch(AUTH.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({path:'login',data:1,mobile:m,pin:$('p').value,dev:AUTH.dev()})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-  if(d.token){AUTH.save(d);location.replace(AUTH.root+location.hash);return}
+  if(d.token){AUTH.save(d);location.replace(AUTH.root+(location.hash==='#partnerships'?'home.html':'')+location.hash);return}
   done();if(d.error==='locked')say('lock',d.minutes);else if(d.error==='wrong')say(d.left?'bad+left':'bad',d.left);else say('err')
  }).catch(function(){done();say('net')})});
 function done(){busy=false;$('b').disabled=false;draw();$('p').value='';$('p').focus()}draw()})();
