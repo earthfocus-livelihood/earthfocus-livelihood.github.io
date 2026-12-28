@@ -1,0 +1,335 @@
+/* Monthly tab ka naya roop: abhi sirf LTM, poora ek mahina, aur poori permission wale login ke liye.
+   Is file me koi data nahi hai: likhawat aur photo login ke baad server se aati hai. Baaki sab ke liye purana tab chalta hai.
+   Likhawat ka dhaancha: har vaakya { h: hindi, e: english }. Hinglish mode me hindi hi Roman lipi me dikhti hai. */
+(function () {
+  'use strict';
+  var A = window.__lpr, DONORS = ['LTM'];
+  if (!A || !window.AUTH) return;
+  var st = A.state, esc = A.esc;
+  var BOX = {};              // 'LTM|2026-12' -> { load, err, base, doc, rev, by, at, edit, dirty, msg }
+  var PIC = {}, ORIG = {};   // photo: 'id|kaat' -> kati hui photo; id -> poori photo ka wada
+  var view = 'month', chip = '', purana = false, cur = 0, pick = null;
+
+  /* ---------- shabd: [hinglish, english, hindi] ---------- */
+  var T = {
+    month: ['Is mahine', 'This month', 'इस महीने'], all: ['Shuru se ab tak', 'Since the start', 'शुरू से अब तक'],
+    copy: ['LTM ke liye English me copy karein', 'Copy for LTM in English', 'LTM के लिए English में कॉपी करें'], word: ['Word (English)', 'Word (English)', 'Word (English)'], pdf: ['PDF (English)', 'PDF (English)', 'PDF (English)'],
+    copied: ['Copy ho gaya', 'Copied', 'कॉपी हो गया'], nocopy: ['Copy nahi ho paya', 'Could not copy', 'कॉपी नहीं हो पाया'],
+    edit: ['Likhein / badlein', 'Write / edit', 'लिखें / बदलें'], save: ['Save karein', 'Save', 'सेव करें'], cancel: ['Chhod dein', 'Discard', 'छोड़ दें'], saving: ['Save ho raha hai…', 'Saving…', 'सेव हो रहा है…'], saved: ['Save ho gaya', 'Saved', 'सेव हो गया'],
+    nosave: ['Save nahi ho paya. Aapka likha yahin hai, dobara Save dabayein.', 'Could not save. Your text is still here, press Save again.', 'सेव नहीं हो पाया। आपका लिखा यहीं है, दोबारा सेव दबाएँ।'],
+    clash: ['{0} ne {1} par ise badla hai, isliye save nahi hua. Apna likha copy karke rakhein, phir page dobara kholein.', '{0} changed this at {1}, so it was not saved. Copy your text, then reopen the page.', '{0} ने {1} पर इसे बदला है, इसलिए सेव नहीं हुआ। अपना लिखा कॉपी करके रखें, फिर पेज दोबारा खोलें।'],
+    sure: ['Jo badla hai wo save nahi hua. Chhod dein?', 'Your changes are not saved. Discard them?', 'जो बदला है वह सेव नहीं हुआ। छोड़ दें?'],
+    by: ['Aakhri baar {0} ne {1} par likha', 'Last written by {0} at {1}', 'आख़िरी बार {0} ने {1} पर लिखा'],
+    draft: ['Ye kachcha roop reports se apne aap bana hai. "Kaise hua" aur "Aage kya" likhkar Save karein.', 'This draft was made from the reports. Write "how" and "next", then save.', 'यह कच्चा रूप रिपोर्ट से अपने आप बना है। "कैसे हुआ" और "आगे क्या" लिखकर सेव करें।'],
+    old: ['Purana roop dekhein', 'See the old layout', 'पुराना रूप देखें'], nw: ['Naya roop dekhein', 'See the new layout', 'नया रूप देखें'],
+    fail: ['Naya roop abhi nahi khula, isliye purana dikh raha hai.', 'The new layout did not open, so the old one is shown.', 'नया रूप अभी नहीं खुला, इसलिए पुराना दिख रहा है।'], again: ['Dobara kholein', 'Try again', 'दोबारा खोलें'], load: ['Report khul rahi hai…', 'Opening the report…', 'रिपोर्ट खुल रही है…'],
+    hb: ['b) Key Indicators: kitna hua', 'b) Key Indicators', 'b) Key Indicators: कितना हुआ'], nb1: ['Har kaam ka lakshya uski apni ikai me hai. Peela khana matlab lakshya abhi tay nahi hai.', 'Each target is in its own unit. A yellow box means no target is set yet.', 'हर काम का लक्ष्य उसकी अपनी इकाई में है। पीला खाना मतलब लक्ष्य अभी तय नहीं है।'], nb2: ['Pariyojana ki shuruaat se ab tak.', 'Since the project began.', 'परियोजना की शुरुआत से अब तक।'],
+    hc: ['c) Activities: kya hua, kaise hua, aage kya', 'c) Activities: what, how and next', 'c) Activities: क्या हुआ, कैसे हुआ, आगे क्या'], nc: ['Patch chunne par sirf usi patch ki report, photo aur dikkatein dikhengi.', 'Choose a patch to see only its reports, photos and challenges.', 'पैच चुनने पर सिर्फ उसी पैच की रिपोर्ट, फोटो और दिक्कतें दिखेंगी।'],
+    hd: ['d) Qualitative: kya badla', 'd) Qualitative achievements', 'd) Qualitative: क्या बदला'], he: ['e) Key Highlights', 'e) Key highlights', 'e) Key Highlights'], hf: ['f) Challenges: dikkat aur uska hal', 'f) Challenges and mitigation', 'f) Challenges: दिक्कत और उसका हल'],
+    hp: ['g) Picture Gallery', 'g) Picture gallery', 'g) Picture Gallery'], np: ['Photo dabane par badi dikhegi. LTM ko bhejne se pehle har photo ki likhit anumati dekhni hai.', 'Select a photo to enlarge it. Check written consent for each photo before sending.', 'फोटो दबाने पर बड़ी दिखेगी। LTM को भेजने से पहले हर फोटो की लिखित अनुमति देखनी है।'],
+    hg: ['Report poori karne ke liye kya chahiye', 'What the report still needs', 'रिपोर्ट पूरी करने के लिए क्या चाहिए'], ng: ['Ye sirf team ke liye hai, LTM wali copy me nahi jaata.', 'For the team only. This is not in the LTM copy.', 'यह सिर्फ टीम के लिए है, LTM वाली कॉपी में नहीं जाता।'],
+    ti: ['Kaam', 'Indicator', 'काम'], tt: ['Lakshya', 'Target', 'लक्ष्य'], ta: ['Hua', 'Achieved', 'हुआ'], tu: ['Ikai', 'Unit', 'इकाई'], set: ['Lakshya tay nahi', 'No target yet', 'लक्ष्य तय नहीं'],
+    w: ['Kya hua', 'What happened', 'क्या हुआ'], h: ['Kaise hua', 'How it happened', 'कैसे हुआ'], nx: ['Aage kya', 'What comes next', 'आगे क्या'], todo: ['Likhna baaki', 'To be written', 'लिखना बाकी'],
+    ch: ['Dikkat', 'Challenge', 'दिक्कत'], mi: ['Kya kiya', 'What was done', 'क्या किया'], mb: ['Hal likhna baaki', 'Fix not recorded', 'हल लिखना बाकी'], ev: ['Kis report se aaya', 'Reports behind this', 'किस रिपोर्ट से आया'], ap: ['Sabhi patch', 'All patches', 'सभी पैच'],
+    none: ['Is patch se isme kuch darj nahi hai.', 'Nothing recorded for this patch.', 'इस पैच से इसमें कुछ दर्ज नहीं है।'], prev: ['Pichhli', 'Previous', 'पिछली'], next: ['Agli', 'Next', 'अगली'], close: ['Band karein', 'Close', 'बंद करें'],
+    s0: ['Ongoing', 'Ongoing', 'Ongoing'], s1: ['Completed', 'Completed', 'Completed'], s2: ['Delayed', 'Delayed', 'Delayed'],
+    addj: ['Kaam jodein', 'Add an activity', 'काम जोड़ें'], addr: ['Row jodein', 'Add a row', 'पंक्ति जोड़ें'], del: ['Hatayein', 'Remove', 'हटाएँ'], adde: ['Report ki line jodein', 'Add a report line', 'रिपोर्ट की लाइन जोड़ें'], up: ['Upar karein', 'Move up', 'ऊपर करें'],
+    title: ['Kaam ka naam', 'Activity title', 'काम का नाम'], sum: ['Mahine ka saar', 'Summary of the month', 'महीने का सार'], state: ['Haalat', 'Status', 'हालत'], date: ['Tareekh', 'Date', 'तारीख'], who: ['Kisse chahiye', 'Who can give it', 'किससे चाहिए'], what: ['Kya chahiye', 'What is needed', 'क्या चाहिए'], num: ['Ank', 'Number', 'अंक'], of: ['Kul me se', 'Out of', 'कुल में से'], word1: ['Kya', 'What', 'क्या'],
+    pjob: ['Is kaam ki photo', 'Photo for this activity', 'इस काम की फोटो'], addp: ['Folder se photo chunein', 'Choose photos from the folder', 'फोल्डर से फोटो चुनें'], hpick: ['{0} ki photo', 'Photos for {0}', '{0} की फोटो'], npick: ['Patti par likha patch dekhkar chunein. Pehli photo report me sabse upar lagti hai.', 'Read the patch on the stamp before choosing. The first photo goes at the top of the report.', 'पट्टी पर लिखा पैच देखकर चुनें। पहली फोटो रिपोर्ट में सबसे ऊपर लगती है।'],
+    nopic: ['Is mahine ke folder me abhi photo nahi hai.', 'There are no photos in this month’s folder yet.', 'इस महीने के फोल्डर में अभी फोटो नहीं है।'], badpic: ['Photo nahi khuli', 'The photo did not open', 'फोटो नहीं खुली'], more: ['Aur photo dikhayein', 'Show more photos', 'और फोटो दिखाएँ'], chosen: ['Chuni hui', 'Chosen', 'चुनी हुई'],
+    cut: ['Location wali patti kaatein', 'Crop out the location stamp', 'लोकेशन वाली पट्टी काटें'], cl: ['Baayein', 'Left', 'बाएँ'], ct: ['Upar', 'Top', 'ऊपर'], cr: ['Daayein', 'Right', 'दाएँ'], cb: ['Neeche', 'Bottom', 'नीचे'], cap: ['Photo me kya hai', 'What the photo shows', 'फोटो में क्या है'],
+    g1: ['{0}: kaise hua ya aage kya likhna baaki', '{0}: how or next is not written', '{0}: कैसे हुआ या आगे क्या लिखना बाकी'], g2: ['Dikkat ka hal likhna baaki: {0}', 'Fix not recorded: {0}', 'दिक्कत का हल लिखना बाकी: {0}'], g3: ['Lakshya tay nahi: {0}', 'No target: {0}', 'लक्ष्य तय नहीं: {0}'], g4: ['Is mahine ki photo chunni hai', 'Photos for this month are not chosen', 'इस महीने की फोटो चुननी है'],    g6: ['{0} photo ka patch, tareekh ya naam likhna baaki', 'Patch, date or caption missing on {0} photos', '{0} फोटो का पैच, तारीख या नाम लिखना बाकी'], pch: ['Patch chunein', 'Choose patch', 'पैच चुनें'],
+    g5: ['Likhne ke baad {0} nayi report aayi hain. Dekhkar report me jodein.', '{0} new reports have come since this was written. Check and add them.', 'लिखने के बाद {0} नई रिपोर्ट आई हैं। देखकर रिपोर्ट में जोड़ें।'], app: ['App me upar "Likhein" se', 'Use "Write" at the top', 'ऊपर "लिखें" से'],
+    noen: ['English me ye likhawat abhi nahi hai. Ek baar Save karein, English apne aap ban jaayegi.', 'Some English text is missing. Save once and it will be written.', 'English में यह लिखावट अभी नहीं है। एक बार सेव करें, English अपने आप बन जाएगी।'],
+    seen: ['Ye sab dekhkar report me jod di hain', 'I have checked and added these', 'ये सब देखकर रिपोर्ट में जोड़ दी हैं'],
+    lang: ['Aap Hindi likhein, Save karne par English apne aap banegi. English bhejne se pehle ek baar padh lein.', 'You are editing the English text. Switch to Hindi to edit the Hindi text.', 'आप हिन्दी लिखें, सेव करने पर English अपने आप बनेगी। English भेजने से पहले एक बार पढ़ लें।'],
+    b1: ['patch me kaam hua', 'patches with work', 'पैच में काम हुआ'], b2: ['baar kisan mile', 'farmer contacts', 'बार किसान मिले'], b3: ['Shikra ke lakshya poore', 'Shikra targets met', 'Shikra के लक्ष्य पूरे'], b4: ['patch-din, jab kisan nahi aaye ya vyast the', 'patch-days when farmers were absent or busy', 'पैच-दिन, जब किसान नहीं आए या व्यस्त थे']
+  };
+  var MH = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'], ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  function lang() { return st.mlang === 'en' ? 'en' : st.mlang === 'hi' ? 'hi' : 'hl'; }
+  function t(k, a) { var s = T[k][lang() === 'en' ? 1 : lang() === 'hi' ? 2 : 0]; (a || []).forEach(function (v, i) { s = s.replace('{' + i + '}', v); }); return s; }
+  function rom(s) { return lang() === 'hl' ? A.hlText(String(s || '').replace(/\s*।/g, '.')) : String(s || ''); }
+  function tx(o) { return !o ? '' : lang() === 'en' ? o.e || o.h || '' : rom(o.h || o.e || ''); }
+  function L(o) { return esc(tx(o)); }
+  function X(h, e) { return { h: h || '', e: e || '' }; }
+  function mon(ym) { var m = +ym.slice(5) - 1; return (lang() === 'en' ? ME[m] : rom(MH[m])) + ' ' + ym.slice(0, 4); }
+  function dt(s) { return lang() === 'en' ? s : String(s || '').replace(/[A-Z][a-z]{2}/g, function (m) { var i = A.MO.indexOf(m); return i < 0 ? m : lang() === 'hi' ? MH[i] : m; }); }
+  function n(v) { var x = parseFloat(String(v == null ? '' : v).replace(/[,\s₹]/g, '')); return isNaN(x) ? 0 : x; }
+  function f(v) { return n(v).toLocaleString('en-IN'); }
+
+  /* ---------- kab dikhana hai ---------- */
+  function ymOf(p) { return p.s.slice(8) === '01' && p.s.slice(0, 7) === p.e.slice(0, 7) && +p.e.slice(8) >= 28 ? p.s.slice(0, 7) : ''; }
+  function key() { return st.donor + '|' + ymOf(A.period()); }
+  function fits() { var m = window.AUTH.me && window.AUTH.me(); return !!(m && m.all && DONORS.indexOf(st.donor) >= 0 && ymOf(A.period())); }
+  function on() { var b = BOX[key()]; return fits() && !purana && !!(b && b.doc); }
+  function ask(path, o) { o = o || {}; o.path = path; o.donor = st.donor; o.ym = o.ym || ymOf(A.period()); return window.AUTH.call(o); }
+  function get(k) {
+    var b = BOX[k] = { load: true }, ym = k.split('|')[1];
+    ask('monthly', { ym: ym }).then(function (d) {
+      if (!d || d.error) throw new Error(d && d.error || 'server');
+      b.rev = d.rev || 0; b.by = d.by; b.at = d.at; b.doc = d.doc || null; b.cu = d.cu || []; b.kachcha = !d.doc;
+    }).catch(function (e) { b.err = e.message || 'net'; }).then(function () { b.load = false; if (key() === k && st.tab === 'monthly') A.render(); });
+  }
+  function view0(old) {      // app ka render() yahi bulata hai; old = purana tab
+    if (!fits()) return old();
+    var k = key(), b = BOX[k];
+    if (purana) return '<div data-notr class="ltm-top"><button type="button" class="btn" data-l="new">' + esc(t('nw')) + '</button></div>' + old();
+    if (!b) { get(k); b = BOX[k]; }
+    if (b.err) return '<div data-notr class="ltm-top"><span class="note">' + esc(t('fail')) + '</span> <button type="button" class="btn" data-l="retry">' + esc(t('again')) + '</button></div>' + old();
+    if (b.load) return '<div class="loading" data-notr>' + esc(t('load')) + '</div>';
+    if (!b.doc) b.doc = draft(k.split('|')[1], b.cu);
+    setTimeout(pics, 0);
+    return '<div id="ltm" data-notr>' + body(b) + '</div>';
+  }
+  function redraw() { var r = document.getElementById('ltm'), b = BOX[key()]; if (!r || !b) return; r.innerHTML = body(b); pics(); }
+
+  /* ---------- naye mahine ka kachcha roop, sirf report me likhi baaton se ---------- */
+  function draft(ym, cu) {
+    var D = A.monthData(A.period()), days = {}, bad = {}, dm = function (d) { return +d.slice(8) + ' ' + A.MO[+d.slice(5, 7) - 1]; };
+    var evs = {}, M = A.amap();
+    D.rows.forEach(function (r) {
+      var ids = D.S.filter(function (x) { return x.rx.test(r.patch); }).map(function (x) { return x.id; });
+      ids.forEach(function (i) { days[i + r.d] = 1; if (A.segs(r.iss).some(function (s) { return A.FARMER_RX.test(s); })) bad[i + r.d] = 1; });
+      if (ids.length) A.segs(r.main).forEach(function (s) {
+        var a = M.act.find(function (x) { return x.rx.test(s); }), th = a ? a.theme : 'अन्य'; if (th.charAt(0) === '—' || !a) return;
+        var l = evs[th] = evs[th] || [];
+        ids.forEach(function (i) { if (!l.some(function (q) { return q.p === i && q.t.h === s; })) l.push({ p: i, d: dm(r.d), t: X(s) }); });
+      });
+    });
+    var up = D.rows.length ? D.rows[D.rows.length - 1].d : '', nd = Object.keys(days).length, nb = Object.keys(bad).length;
+    var big = function (k, v, m) { return { n: String(v), m: m ? String(m) : '', t: X(T[k][2], T[k][1]) }; };
+    var top = function (o, c) { return Object.keys(o).sort(function (a, b) { return o[b].size - o[a].size; }).slice(0, c); };
+    var chN = Object.keys(D.chalN).sort(function (a, b) { return D.chalN[b] - D.chalN[a]; }).slice(0, 5);
+    var uq = function (l) { var s = {}; return l.filter(function (x) { return !s[x[0]] && (s[x[0]] = 1); }).slice(0, 5).map(function (x) { return X(x[1].join(', ') + ': ' + x[0]); }); };
+    return {
+      v: 1, upto: up, sum: X(''),
+      big: [big('b1', D.active, D.S.length), big('b2', D.farmers), big('b3', D.met, D.sk), big('b4', nb, nd)],
+      mi: D.ind.filter(function (x) { return x.t || x.d; }).map(function (x) { return { t: X(x.name), g: x.t || '', a: x.d, u: X('') }; }), cu: JSON.parse(JSON.stringify(cu || [])),
+      jobs: Object.keys(D.themes).filter(function (k) { return evs[k]; }).map(function (k) {
+        return { s: 0, f: [], t: X(A.THEME_HI[k] || k, k === 'अन्य' ? 'Other' : k), w: X(top(D.themes[k], 4).map(function (x) { return x + ' (' + Array.from(D.themes[k][x]).sort().join(', ') + ')'; }).join('; ') + '।'), h: X(''), n: X(''), ev: evs[k].slice(-60) };
+      }),
+      ch: chN.map(function (k) { var ps = Array.from(D.chal[k]).sort(); return { p: ps.length === 1 ? ps[0] : '', c: X(k + ' (' + ps.join(', ') + ')'), m: X('') }; }),
+      q: uq(D.qual), hi: uq(D.hi), ph: [], gaps: []
+    };
+  }
+
+  /* ---------- dikhana ---------- */
+  function pct(a, g) { return n(g) > 0 ? Math.round(n(a) / n(g) * 100) : null; }
+  function bar(a, g) { var p = pct(a, g); return p === null ? '' : '<i><u style="width:' + Math.min(p, 100) + '%"></u></i>' + p + '%'; }
+  function btn(k, a, c, x) { return '<button type="button" class="btn' + (c ? ' ' + c : '') + '" data-l="' + k + '"' + (x || '') + '>' + esc(a) + '</button>'; }
+  function at(d, p) { return p.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, d); }
+  function put(d, p, v) { var k = p.split('.'), l = k.pop(); at(d, k.join('.') || '')[l] = v; }
+  at = (function (g) { return function (d, p) { return p === '' ? d : g(d, p); }; })(at);
+  function slot() { return lang() === 'en' ? 'e' : 'h'; }
+  // likhne ka khana: vaakya ({h,e}) ya seedha maan
+  function box(b, p, lab, line) { var o = at(b.doc, p), v = o && typeof o === 'object' ? o[slot()] : o, q = o && typeof o === 'object' ? p + '.' + slot() : p, a = ' data-p="' + q + '" lang="' + (lang() === 'en' ? 'en' : 'hi') + '"'; return '<label class="lb"><span>' + esc(lab) + '</span>' + (line ? '<input' + a + ' value="' + esc(v == null ? '' : v) + '">' : '<textarea' + a + ' rows="3">' + esc(v || '') + '</textarea>') + '</label>'; }
+  function sel(p, v, opt, lab) { return '<label class="lb s"><span>' + esc(lab) + '</span><select data-p="' + p + '">' + opt.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(v) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; }
+  function patches() { return A.PATCHES().filter(function (p) { return p.donors.indexOf(st.donor) >= 0; }).map(function (p) { return p.id; }).sort(); }
+  function shown() {      // upar ke filter + patch ki patti. null = sab
+    var all = patches(), s = A.selPatches().map(function (p) { return p.id; });
+    if (chip && s.indexOf(chip) >= 0) return [chip];
+    return s.length === all.length ? null : s;
+  }
+  function inS(S, p) { return !S || S.indexOf(p) >= 0; }
+  function cap(q) { return [L(q.t), esc(q.p), esc(dt(q.d))].filter(Boolean).join(' · '); }
+  function pk(q) { return q.id + '|' + q.c.join(','); }
+  function pic(b, i) { var q = b.doc.ph[i], c = PIC[pk(q)]; return '<button type="button" class="ph" data-l="big" data-i="' + i + '" aria-label="' + cap(q) + '"><img alt="' + cap(q) + '" data-pk="' + esc(pk(q)) + '"' + (c && c !== 'x' ? ' src="' + c + '"' : '') + '>' + (c === 'x' ? '<span class="note">' + esc(t('badpic')) + '</span>' : '') + '</button>'; }
+  function idx(b, id) { return b.doc.ph.findIndex(function (q) { return q.id === id; }); }
+
+  function body(b) {
+    var d = b.doc, S = shown(), E = b.edit, ym = key().split('|')[1], m = view === 'month' || E, h = '';
+    var ph = d.ph.map(function (q, i) { return i; }).filter(function (i) { return inS(S, d.ph[i].p); });
+    h += '<div class="ltm-hero"><div class="top' + (d.ph.length ? '' : ' np') + '"><div><h2>' + esc(st.donor + ', ' + mon(ym)) + '</h2>' + (E ? box(b, 'sum', t('sum')) : d.sum.h || d.sum.e ? '<p>' + L(d.sum) + '</p>' : '<p class="todo">' + esc(t('sum') + ': ' + t('todo')) + '</p>') + '</div>' + (d.ph.length ? '<figure>' + pic(b, 0) + '<figcaption>' + cap(d.ph[0]) + '</figcaption></figure>' : '') + '</div><div class="big">'
+      + d.big.map(function (g, i) { return '<div>' + (E ? '<div class="n2">' + box(b, 'big.' + i + '.n', t('num'), 1) + box(b, 'big.' + i + '.m', t('of'), 1) + '</div>' + box(b, 'big.' + i + '.t', t('word1'), 1) : '<b>' + esc(g.n) + (g.m ? ' <small>/ ' + esc(g.m) + '</small>' : '') + '</b>' + (g.m ? '<i><u style="width:' + Math.min(100, pct(g.n, g.m) || 0) + '%"></u></i>' : '') + '<span>' + L(g.t) + '</span>') + '</div>'; }).join('') + '</div></div>';
+    h += '<div class="ltm-tools">' + (E ? '<p class="note wide">' + esc(t('lang')) + '</p>' + btn('save', t('save'), 'go', b.busy ? ' disabled' : '') + btn('cancel', t('cancel'), '', b.busy ? ' disabled' : '')
+      : '<div class="sg" role="group">' + ['month', 'all'].map(function (k) { return '<button type="button" data-l="view" data-v="' + k + '" aria-pressed="' + (view === k) + '">' + esc(t(k)) + '</button>'; }).join('') + '</div>' + btn('edit', t('edit'), 'go') + btn('copy', t('copy')) + '<button class="btn" id="m-doc" type="button">⬇ ' + esc(t('word')) + '</button><button class="btn" id="m-pdf" type="button">⬇ ' + esc(t('pdf')) + '</button>')
+      + '<span class="note" id="m-msg" role="status">' + esc(b.msg || '') + '</span></div>'
+      + '<p class="note by">' + esc(b.kachcha ? t('draft') : t('by', [b.by || '', b.at || ''])) + ' ' + (E ? '' : '<button type="button" class="lnk" data-l="old">' + esc(t('old')) + '</button>') + '</p>';
+    var ind = function (nm) {
+      var R = d[nm];
+      if (E) return R.map(function (r, i) { var p = nm + '.' + i; return '<div class="er">' + box(b, p + '.t', t('ti'), 1) + box(b, p + '.g', t('tt'), 1) + box(b, p + '.a', t('ta'), 1) + box(b, p + '.u', t('tu'), 1) + btn('del', t('del'), 'x', ' data-a="' + nm + '" data-i="' + i + '"') + '</div>'; }).join('') + btn('add', t('addr'), '', ' data-a="' + nm + '"');
+      return '<div class="ind"><div class="h"><span>' + esc(t('ti')) + '</span><span>' + esc(t('tt')) + '</span><span>' + esc(t('ta')) + '</span><span>%</span></div>' + R.map(function (r) { return '<div><span class="nm">' + L(r.t) + '</span><span><small>' + esc(t('tt')) + ' </small>' + (n(r.g) ? f(r.g) + ' ' + L(r.u) : '<em>' + esc(t('set')) + '</em>') + '</span><span><small>' + esc(t('ta')) + ' </small><b>' + f(r.a) + '</b> ' + L(r.u) + '</span><span class="ba">' + bar(r.a, r.g) + '</span></div>'; }).join('') + '</div>';
+    };
+    h += '<section><h3>' + esc(t('hb')) + '</h3><p class="note">' + esc(t(m ? 'nb1' : 'nb2')) + '</p>' + ind(m ? 'mi' : 'cu') + (E ? '<h4>' + esc(t('all')) + '</h4>' + ind('cu') : '') + '</section>';
+    if (m) {
+      var chips = A.selPatches().map(function (p) { return p.id; }).sort();
+      h += '<section><h3>' + esc(t('hc')) + '</h3>' + (E ? '' : '<p class="note">' + esc(t('nc')) + '</p><div class="chips" role="group">' + [''].concat(chips).map(function (p) { return '<button type="button" data-l="chip" data-v="' + esc(p) + '" aria-pressed="' + (p === (chips.indexOf(chip) >= 0 ? chip : '')) + '">' + esc(p || t('ap')) + '</button>'; }).join('') + '</div>');
+      var jobs = d.jobs.map(function (j, i) { return E ? jobE(b, j, i) : job(b, j, S); }).join('');
+      h += (jobs || '<p class="note">' + esc(t('none')) + '</p>') + (E ? btn('add', t('addj'), '', ' data-a="jobs"') : '') + '</section>';
+      var list = function (a, k) { return '<div><h3>' + esc(t(k)) + '</h3>' + (E ? d[a].map(function (q, i) { return '<div class="er l">' + box(b, a + '.' + i, String(i + 1)) + btn('del', t('del'), 'x', ' data-a="' + a + '" data-i="' + i + '"') + '</div>'; }).join('') + btn('add', t('addr'), '', ' data-a="' + a + '"') : d[a].length ? '<ul>' + d[a].map(function (q) { return '<li>' + L(q) + '</li>'; }).join('') + '</ul>' : '<p class="todo">' + esc(t('todo')) + '</p>') + '</div>'; };
+      h += '<section class="two">' + list('q', 'hd') + list('hi', 'he') + '</section>';
+      var po = [['', t('ap')]].concat(patches().map(function (p) { return [p, p]; }));
+      h += '<section><h3>' + esc(t('hf')) + '</h3>' + (d.ch.map(function (c, i) {
+        if (E) return '<div class="er c">' + sel('ch.' + i + '.p', c.p, po, 'Patch') + box(b, 'ch.' + i + '.c', t('ch')) + box(b, 'ch.' + i + '.m', t('mi')) + btn('del', t('del'), 'x', ' data-a="ch" data-i="' + i + '"') + '</div>';
+        if (S && c.p && !inS(S, c.p)) return '';
+        return '<div class="pair"><p><b>' + esc(t('ch')) + '</b>' + L(c.c) + '</p>' + (tx(c.m) ? '<p><b>' + esc(t('mi')) + '</b>' + L(c.m) + '</p>' : '<p class="no"><b>' + esc(t('mb')) + '</b></p>') + '</div>';
+      }).join('') || (E ? '' : '<p class="note">' + esc(t('none')) + '</p>')) + (E ? btn('add', t('addr'), '', ' data-a="ch"') : '') + '</section>';
+      h += '<section><h3>' + esc(t('hp')) + '</h3><p class="note">' + esc(t('np')) + '</p>' + (E ? '<p style="margin:12px 0">' + btn('pick', t('addp'), 'go') + '</p>' : '') + '<div class="gal">' + (E ? d.ph.map(function (q, i) { return i; }) : ph).map(function (i) { return '<figure>' + pic(b, i) + '<figcaption>' + cap(d.ph[i]) + '</figcaption>' + (E ? '<div class="pb">' + btn('crop', t('cut'), '', ' data-i="' + i + '"') + (i ? btn('up', t('up'), '', ' data-i="' + i + '"') : '') + btn('del', t('del'), 'x', ' data-a="ph" data-i="' + i + '"') + '</div>' : '') + '</figure>'; }).join('') + '</div>' + (ph.length || E ? '' : '<p class="note">' + esc(d.ph.length ? t('none') : t('g4')) + '</p>') + '</section>';
+      h += gaps(b);
+    }
+    return h;
+  }
+  function job(b, j, S) {
+    var e = S ? j.ev.filter(function (r) { return inS(S, r.p); }) : j.ev; if (S && !e.length) return '';
+    var li = '<ul class="ev">' + e.map(function (r) { return '<li><b>' + esc(r.p) + '</b> · ' + esc(dt(r.d)) + ': ' + L(r.t) + '</li>'; }).join('') + '</ul>';
+    var fi = j.f.map(function (id) { return idx(b, id); }).filter(function (i) { return i >= 0 && inS(S, b.doc.ph[i].p); })[0];
+    var c = function (k, o) { return '<p' + (tx(o) ? '' : ' class="no"') + '><b>' + esc(t(k)) + '</b>' + (tx(o) ? L(o) : esc(t('todo'))) + '</p>'; };
+    return '<div class="job' + (fi == null ? ' np' : '') + '">' + (fi == null ? '' : pic(b, fi)) + '<div><div class="t"><h4>' + L(j.t) + '</h4><span class="st s' + j.s + '">' + esc(t('s' + j.s)) + '</span></div>' + (S ? li : '<div class="three">' + c('w', j.w) + c('h', j.h) + c('nx', j.n) + '</div>' + (e.length ? '<details><summary>' + esc(t('ev')) + ' (' + e.length + ')</summary>' + li + '</details>' : '')) + '</div></div>';
+  }
+  function jobE(b, j, i) {
+    var p = 'jobs.' + i, po = patches().map(function (x) { return [x, x]; });
+    return '<div class="job np"><div class="ej"><div class="er j">' + box(b, p + '.t', t('title'), 1) + sel(p + '.s', j.s, [0, 1, 2].map(function (s) { return [s, t('s' + s)]; }), t('state')) + btn('del', t('del'), 'x', ' data-a="jobs" data-i="' + i + '"') + '</div><div class="three">' + box(b, p + '.w', t('w')) + box(b, p + '.h', t('h')) + box(b, p + '.n', t('nx')) + '</div>'
+      + (b.doc.ph.length ? '<fieldset><legend>' + esc(t('pjob')) + '</legend>' + b.doc.ph.map(function (q, k) { return '<label class="ck"><input type="checkbox" data-l="jph" data-j="' + i + '" data-id="' + esc(q.id) + '"' + (j.f.indexOf(q.id) >= 0 ? ' checked' : '') + '><img alt="" data-pk="' + esc(pk(q)) + '"' + (PIC[pk(q)] && PIC[pk(q)] !== 'x' ? ' src="' + PIC[pk(q)] + '"' : '') + '><span>' + cap(q) + '</span></label>'; }).join('') + '</fieldset>' : '')
+      + '<details' + (b.op === i ? ' open' : '') + ' data-op="' + i + '"><summary>' + esc(t('ev')) + ' (' + j.ev.length + ')</summary>' + j.ev.map(function (r, k) { var q = p + '.ev.' + k; return '<div class="er v">' + sel(q + '.p', r.p, po, 'Patch') + box(b, q + '.d', t('date'), 1) + box(b, q + '.t', t('w'), 1) + btn('dele', t('del'), 'x', ' data-j="' + i + '" data-i="' + k + '"') + '</div>'; }).join('') + btn('adde', t('adde'), '', ' data-j="' + i + '"') + '</details></div></div>';
+  }
+  function gaps(b) {
+    var d = b.doc, o = [], E = b.edit, up = d.upto || '';
+    if (!E) {
+      d.jobs.forEach(function (j) { if (!tx(j.h) || !tx(j.n)) o.push([t('g1', [tx(j.t)]), t('app')]); });
+      d.ch.forEach(function (c) { if (!tx(c.m)) o.push([t('g2', [tx(c.c)]), t('app')]); });
+      var no = d.mi.filter(function (r) { return !n(r.g); }).map(function (r) { return tx(r.t); }); if (no.length) o.push([t('g3', [no.join(', ')]), t('app')]);
+      if (!d.ph.length) o.push([t('g4'), t('app')]);
+      var bp = d.ph.filter(function (q) { return !q.p || !q.d || !tx(q.t); }).length; if (bp) o.push([t('g6', [bp]), t('app')]);
+    }
+    var nw = A.rowsIn(A.period(), { evening: true }).filter(function (r) { return up && r.d > up; });
+    var nwl = nw.length ? '<details class="nw"><summary>' + esc(t('g5', [nw.length])) + '</summary><ul class="ev">' + nw.map(function (r) { return '<li><b>' + esc(r.patch) + '</b> · ' + esc(dt(+r.d.slice(8) + ' ' + A.MO[+r.d.slice(5, 7) - 1])) + ': ' + esc(rom(r.main || r.iss)) + '</li>'; }).join('') + '</ul></details>' + (E ? '<label class="ck"><input type="checkbox" data-l="seen"' + (b.seen ? ' checked' : '') + '><span>' + esc(t('seen')) + '</span></label>' : '') : '';
+    return '<section class="gap"><h3>' + esc(t('hg')) + '</h3><p class="note">' + esc(t('ng')) + '</p>' + nwl + (E ? d.gaps.map(function (g, i) { return '<div class="er g">' + box(b, 'gaps.' + i + '.t', t('what'), 1) + box(b, 'gaps.' + i + '.w', t('who'), 1) + btn('del', t('del'), 'x', ' data-a="gaps" data-i="' + i + '"') + '</div>'; }).join('') + btn('add', t('addr'), '', ' data-a="gaps"')
+      : '<ul>' + o.concat(d.gaps.map(function (g) { return [tx(g.t), tx(g.w)]; })).map(function (g) { return '<li><span>' + esc(g[0]) + '</span><span class="note">' + esc(g[1]) + '</span></li>'; }).join('') + '</ul>') + '</section>';
+  }
+
+  /* ---------- photo: server se poori, yahan patti kaatkar ---------- */
+  function full(id, ym) { return ORIG[id] || (ORIG[id] = ask('monthly/img', { id: id, ym: ym }).then(function (d) { if (!d || !d.img) throw new Error('photo'); return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = d.img; }); }).catch(function (e) { delete ORIG[id]; throw e; })); }
+  function cutTo(i, c, w) { var W = i.naturalWidth, H = i.naturalHeight, sw = W * (1 - c[0] - c[2]), sh = H * (1 - c[1] - c[3]), k = Math.min(1, w / sw), v = document.createElement('canvas'); v.width = Math.round(sw * k); v.height = Math.round(sh * k); v.getContext('2d').drawImage(i, W * c[0], H * c[1], sw, sh, 0, 0, v.width, v.height); return v; }
+  function pics() {
+    var b = BOX[key()], r = document.getElementById('ltm'); if (!b || !b.doc || !r) return;
+    var ym = key().split('|')[1], left = 0;
+    b.doc.ph.forEach(function (q) {
+      var k = pk(q); if (PIC[k]) return; left++;
+      full(q.id, ym).then(function (i) { PIC[k] = cutTo(i, q.c, 1400).toDataURL('image/jpeg', .86); }, function () { PIC[k] = 'x'; }).then(function () { document.querySelectorAll('img[data-pk]').forEach(function (e) { if (e.dataset.pk === k && PIC[k] !== 'x') e.src = PIC[k]; }); ready(); });
+    });
+    ready();
+  }
+  function ready() { var b = BOX[key()], ok = b && b.doc && b.doc.ph.every(function (q) { return PIC[pk(q)]; }); ['m-doc', 'm-pdf'].forEach(function (i) { var e = document.getElementById(i); if (e && document.getElementById('ltm') && e.closest('#ltm')) e.disabled = !ok; }); }
+  function dlg() { var d = document.getElementById('ltm-dlg'); if (!d) { d = document.createElement('dialog'); d.id = 'ltm-dlg'; document.body.appendChild(d); d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); d.addEventListener('keydown', function (e) { if (d.className !== 'see') return; if (e.key === 'ArrowLeft') see(cur - 1); if (e.key === 'ArrowRight') see(cur + 1); }); } return d; }
+  function open(c, h) { var d = dlg(); d.className = c; d.innerHTML = h; if (!d.open) d.showModal(); return d; }
+  function see(i) { var P = BOX[key()].doc.ph; cur = (i + P.length) % P.length; var q = P[cur], s = PIC[pk(q)]; open('see', '<img alt="' + cap(q) + '" data-pk="' + esc(pk(q)) + '"' + (s && s !== 'x' ? ' src="' + s + '"' : '') + '><div class="dl"><p>' + cap(q) + '</p>' + btn('see', t('prev'), '', ' data-i="' + (cur - 1) + '"') + btn('see', t('next'), '', ' data-i="' + (cur + 1) + '"') + btn('close', t('close')) + '</div>'); }
+  function picker() {
+    var ym = key().split('|')[1]; open('pick', '<div class="in"><p>' + esc(t('load')) + '</p></div>');
+    ask('monthly/photos', { fresh: 1 }).then(function (d) { if (!d || !d.rows) throw new Error('list'); pick = { rows: d.rows, n: 0, ym: ym, th: {} }; grid(); }).catch(function () { open('pick', '<div class="in"><p>' + esc(t('badpic')) + '</p>' + btn('close', t('close')) + '</div>'); });
+  }
+  function grid() {
+    var P = pick, b = BOX[key()], to = Math.min(P.rows.length, P.n + 12), need = P.rows.slice(P.n, to).map(function (r) { return r[0]; }); P.n = to;
+    var paint = function () { var d = dlg(); if (!d.open || d.className !== 'pick') return; var y = d.scrollTop; d.innerHTML = '<div class="in"><h3>' + esc(t('hpick', [mon(P.ym)])) + '</h3><p class="note">' + esc(P.rows.length ? t('npick') : t('nopic')) + '</p><div class="gr">' + P.rows.slice(0, P.n).map(function (r) { var c = idx(b, r[0]) >= 0; return '<button type="button" data-l="take" data-id="' + esc(r[0]) + '" aria-pressed="' + c + '">' + (P.th[r[0]] ? '<img alt="" src="' + P.th[r[0]] + '">' : '<i></i>') + '<span>' + esc((c ? '✓ ' + t('chosen') + ' · ' : '') + r[1].replace(/\.\w+$/, '')) + '</span></button>'; }).join('') + '</div><div class="ft">' + (P.n < P.rows.length ? btn('more', t('more')) : '') + btn('close', t('close'), 'go') + '</div></div>'; d.scrollTop = y; };
+    P.paint = paint; paint();
+    if (need.length) ask('monthly/img', { thumb: 1, ids: need, ym: P.ym }).then(function (d) { Object.assign(P.th, d && d.out || {}); paint(); }).catch(function () {});
+  }
+  function guess(name) { var p = (name.match(/^([A-Z]{1,3}\d{1,2})_/) || [])[1], d = name.match(/(\d{4})-(\d\d)-(\d\d)/); return { p: patches().indexOf(p) >= 0 ? p : '', d: d ? +d[3] + ' ' + A.MO[d[2] - 1] : '' }; }
+  function crop(i) {      // patti kaatna, patch, tareekh aur naam
+    var b = BOX[key()], q = b.doc.ph[i], ym = key().split('|')[1], po = [['', t('pch')]].concat(patches().map(function (x) { return [x, x]; }));
+    var d = open('crop', '<div class="in"><h3>' + esc(t('cut')) + '</h3><div class="cv"><canvas></canvas></div><div class="sl">' + ['cl', 'ct', 'cr', 'cb'].map(function (k, z) { return '<label class="lb"><span>' + esc(t(k)) + '</span><input type="range" min="0" max="0.45" step="0.005" data-z="' + z + '" value="' + q.c[z] + '"></label>'; }).join('') + '</div><div class="er v">' + sel('ph.' + i + '.p', q.p, po, 'Patch') + box(b, 'ph.' + i + '.d', t('date'), 1) + box(b, 'ph.' + i + '.t', t('cap'), 1) + '</div><div class="ft">' + btn('close', t('close'), 'go') + '</div></div>');
+    full(q.id, ym).then(function (img) {
+      var v = d.querySelector('canvas'), draw = function () { if (!v) return; var c = cutTo(img, q.c, 900); v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0); }; draw();
+      d.querySelectorAll('[data-z]').forEach(function (e) { e.oninput = function () { q.c = q.c.slice(); q.c[+e.dataset.z] = +e.value; b.dirty = true; draw(); }; });
+    }).catch(function () { var c = d.querySelector('.cv'); if (c) c.textContent = t('badpic'); });
+    d.onclose = function () { d.onclose = null; if (pick && pick.back) { pick.back = false; open('pick', ''); pick.paint(); } redraw(); };
+  }
+
+  /* ---------- save: jis bhasha me badla, doosri bhasha uske hisaab se ---------- */
+  function walk(o, z, fn) { if (!o || typeof o !== 'object') return; if (typeof o.h === 'string' && typeof o.e === 'string' && Object.keys(o).length === 2) return fn(o, z && typeof z === 'object' ? z : null); Object.keys(o).forEach(function (k) { walk(o[k], z && z[k], fn); }); }
+  function sanskrit(b) {      // jo badla ya khaali hai uska anuvaad. Purane vaakya se milaan likhe hue shabd se hota hai, jagah se nahi
+    var was = {}, toE = {}, toH = {}; walk(JSON.parse(b.base), null, function (o) { was[o.h + '\u0001' + o.e] = 1; was['h' + o.h] = 1; was['e' + o.e] = 1; });
+    var L1 = [], L2 = []; walk(b.doc, null, function (o) {
+      o.h = o.h.trim(); o.e = o.e.trim(); if (was[o.h + '\u0001' + o.e] && o.h && o.e || !o.h && !o.e) return;
+      if (o.h && (!o.e || !was['h' + o.h] && was['e' + o.e])) L1.push(o); else if (o.e && !o.h) L2.push(o);
+    });
+    L1.forEach(function (o) { toE[o.h] = 1; }); L2.forEach(function (o) { toH[o.e] = 1; });
+    var go = function (list, to) { var ks = Object.keys(list), out = {}, p = Promise.resolve(); for (var i = 0; i < ks.length; i += 40) (function (c) { p = p.then(function () { return window.AUTH.call({ path: 'tr', to: to, q: JSON.stringify(c) }).then(function (d) { Object.assign(out, d && d.out || {}); }); }); })(ks.slice(i, i + 40)); return p.then(function () { return out; }, function () { return out; }); };
+    return Promise.all([go(toE, 'en'), go(toH, 'hi')]).then(function (r) { L1.forEach(function (o) { o.e = r[0][o.h] || ''; }); L2.forEach(function (o) { o.h = r[1][o.e] || ''; }); });
+  }
+  function save(b) {
+    b.busy = true; b.msg = t('saving'); redraw(); var k = key(), ym = k.split('|')[1], d = b.doc;
+    var full0 = function (o) { return o.h || o.e; };
+    sanskrit(b).then(function () {
+      ['q', 'hi'].forEach(function (a) { d[a] = d[a].filter(full0); }); ['mi', 'cu', 'gaps', 'jobs'].forEach(function (a) { d[a] = d[a].filter(function (r) { return full0(r.t); }); }); d.ch = d.ch.filter(function (c) { return full0(c.c); });
+      d.jobs.forEach(function (j) { j.s = +j.s; j.ev = j.ev.filter(function (e) { return full0(e.t); }); j.f = j.f.filter(function (id) { return idx(b, id) >= 0; }); });
+      var R = A.rowsIn({ s: ym + '-01', e: ym + '-31' }, { evening: true }); if (b.seen && R.length) d.upto = R[R.length - 1].d;
+      return ask('monthly/save', { ym: ym, rev: b.rev, doc: d });
+    }).then(function (r) {
+      if (r && r.error === 'badla') { b.msg = t('clash', [r.by, r.at]); return; }
+      if (!r || !r.saved) throw new Error(r && r.error || 'save');
+      b.rev = r.rev; b.by = r.by; b.at = r.at; b.kachcha = false; b.edit = b.dirty = false; b.msg = t('saved');
+    }).catch(function () { b.msg = t('nosave'); }).then(function () { b.busy = false; if (key() === k) redraw(); setTimeout(function () { if (b.msg === t('saved')) b.msg = ''; }, 5000); });
+  }
+
+  /* ---------- LTM ke liye English copy, Word aur PDF. Andar ki "kya chahiye" list isme nahi jaati ---------- */
+  function eng(o) { return o.e || o.h || ''; }
+  function missing(d) { var c = 0, x = { sum: d.sum, big: d.big, mi: d.mi, jobs: d.jobs.map(function (j) { return [j.t, j.w, j.h, j.n]; }), q: d.q, hi: d.hi, ch: d.ch, ph: d.ph }; walk(x, null, function (o) { if (o.h && !o.e) c++; }); return c; }
+  function head() { var ym = key().split('|')[1]; return st.donor + ' Monthly Report, ' + ME[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4); }
+  function goal(r) { return n(r.g) ? f(r.g) + ' ' + eng(r.u) : 'Pending'; }
+  function text(d) {
+    var o = [head(), '', eng(d.sum), '', 'b) Key Indicators'];
+    d.mi.forEach(function (r) { var p = pct(r.a, r.g); o.push((eng(r.t) + ': target ' + goal(r).trim() + ', achieved ' + f(r.a) + ' ' + eng(r.u)).trim() + (p === null ? '' : ', ' + p + '%')); });
+    o.push('', 'c) Activities'); d.jobs.forEach(function (j) { o.push(eng(j.t) + ' (' + T['s' + j.s][1] + '). ' + [eng(j.w), eng(j.h), eng(j.n) && 'Next: ' + eng(j.n)].filter(Boolean).join(' ')); });
+    o.push('', 'd) Qualitative achievements'); d.q.forEach(function (q) { o.push(eng(q)); }); o.push('', 'e) Key highlights'); d.hi.forEach(function (q) { o.push(eng(q)); });
+    o.push('', 'f) Challenges and mitigation'); d.ch.forEach(function (c) { o.push(eng(c.c) + ' Mitigation: ' + (eng(c.m) || 'pending')); });
+    if (d.ph.length) { o.push('', 'g) Picture gallery'); d.ph.forEach(function (q) { o.push(eng(q.t) + ', ' + q.p + ', ' + q.d); }); }
+    return o.join('\n');
+  }
+  function exportEl() {      // app ka Word/PDF banane wala isi ko leta hai
+    var d = BOX[key()].doc, e = document.createElement('div'), tb = function (h, R) { return '<table><tr>' + h.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' + R.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'; }, ul = function (l) { return l.length ? '<ul>' + l.map(function (q) { return '<li>' + esc(eng(q)) + '</li>'; }).join('') + '</ul>' : '<p>Pending</p>'; };
+    var ok = d.ph.filter(function (q) { return PIC[pk(q)] && PIC[pk(q)] !== 'x'; }), cells = ok.map(function (q) { return '<td style="width:50%;border:0"><img src="' + PIC[pk(q)] + '" width="300" style="width:300px"><br>' + esc(eng(q.t) + ' · ' + q.p + ' · ' + q.d) + '</td>'; }), rows = '';
+    for (var i = 0; i < cells.length; i += 2) rows += '<tr>' + cells[i] + (cells[i + 1] || '<td style="border:0"></td>') + '</tr>';
+    e.innerHTML = '<h2>' + esc(head()) + '</h2><p>Earth Focus Foundation · Nature Based Livelihoods</p><h3>a) Summary</h3><p>' + esc(eng(d.sum)) + '</p>'
+      + '<h3>b) Key Indicators</h3>' + tb(['Indicator', 'Target', 'Achievement', '%'], d.mi.map(function (r) { var p = pct(r.a, r.g); return [eng(r.t), goal(r), f(r.a) + ' ' + eng(r.u), p === null ? '' : p + '%']; }))
+      + '<h3>c) Activities</h3>' + tb(['Activity', 'Status', 'What and how', 'Next'], d.jobs.map(function (j) { return [eng(j.t), T['s' + j.s][1], eng(j.w) + ' ' + eng(j.h), eng(j.n) || 'Pending']; }))
+      + '<h3>d) Qualitative achievements</h3>' + ul(d.q) + '<h3>e) Key highlights</h3>' + ul(d.hi)
+      + '<h3>f) Challenges and mitigation</h3>' + tb(['Challenge', 'Mitigation'], d.ch.map(function (c) { return [eng(c.c), eng(c.m) || 'Pending']; }))
+      + (rows ? '<h3>g) Picture gallery</h3><table style="border:0">' + rows + '</table>' : '');
+    return e;
+  }
+
+  /* ---------- button aur khane ---------- */
+  var NEW = { mi: function () { return { t: X(''), g: '', a: '', u: X('') }; }, jobs: function () { return { s: 0, f: [], t: X(''), w: X(''), h: X(''), n: X(''), ev: [] }; }, q: function () { return X(''); }, ch: function () { return { p: '', c: X(''), m: X('') }; }, gaps: function () { return { t: X(''), w: X('') }; } };
+  NEW.cu = NEW.mi; NEW.hi = NEW.q;
+  document.addEventListener('click', function (ev) {
+    var e = ev.target.closest && ev.target.closest('[data-l]'); if (!e || !e.closest('#ltm,#ltm-dlg,.ltm-top')) return;
+    var k = e.dataset.l, b = BOX[key()], i = +e.dataset.i, d = b && b.doc, ch = function () { b.dirty = true; redraw(); };
+    if (k === 'new') { purana = false; A.render(); } else if (k === 'old') { purana = true; A.render(); } else if (k === 'retry') { delete BOX[key()]; A.render(); }
+    else if (k === 'view') { view = e.dataset.v; redraw(); } else if (k === 'chip') { chip = e.dataset.v; redraw(); var c = document.querySelector('#ltm .chips [aria-pressed=true]'); if (c) c.focus(); }
+    else if (k === 'edit') { b.base = JSON.stringify(d); b.edit = true; b.dirty = false; b.seen = false; b.msg = ''; redraw(); }
+    else if (k === 'cancel') { if (b.dirty && !confirm(t('sure'))) return; b.doc = JSON.parse(b.base); b.edit = b.dirty = false; b.msg = ''; redraw(); }
+    else if (k === 'save') save(b);
+    else if (k === 'copy') { var no = missing(d), say = function (m) { b.msg = m; var x = document.getElementById('m-msg'); if (x) x.textContent = m; }; if (no) return say(t('noen')); navigator.clipboard.writeText(text(d)).then(function () { say(t('copied')); }, function () { say(t('nocopy')); }); }
+    else if (k === 'add') { d[e.dataset.a].push(NEW[e.dataset.a]()); ch(); } else if (k === 'del') { d[e.dataset.a].splice(i, 1); ch(); }
+    else if (k === 'adde') { b.op = +e.dataset.j; d.jobs[b.op].ev.push({ p: patches()[0], d: '', t: X('') }); ch(); } else if (k === 'dele') { b.op = +e.dataset.j; d.jobs[b.op].ev.splice(i, 1); ch(); }
+    else if (k === 'up') { d.ph.splice(i - 1, 0, d.ph.splice(i, 1)[0]); ch(); }
+    else if (k === 'big' || k === 'see') see(i); else if (k === 'close') dlg().close();
+    else if (k === 'pick') picker(); else if (k === 'more') grid(); else if (k === 'crop') crop(i);
+    else if (k === 'take') { var z = idx(b, e.dataset.id); b.dirty = true; if (z >= 0) { d.ph.splice(z, 1); pick.paint(); redraw(); } else { var r = pick.rows.find(function (x) { return x[0] === e.dataset.id; }), g = guess(r[1]); d.ph.push({ id: r[0], p: g.p, d: g.d, t: X(''), c: [0, 0, 0, .2] }); pick.back = true; crop(d.ph.length - 1); } }
+  });
+  document.addEventListener('input', function (ev) {
+    var e = ev.target, p = e.dataset && e.dataset.p, b = BOX[key()]; if (!b || !b.edit || !e.closest('#ltm,#ltm-dlg')) return;
+    if (p) { put(b.doc, p, e.value); b.dirty = true; }
+    else if (e.dataset.l === 'seen') { b.seen = e.checked; b.dirty = true; }
+    else if (e.dataset.l === 'jph') { var j = b.doc.jobs[+e.dataset.j]; j.f = j.f.filter(function (x) { return x !== e.dataset.id; }); if (e.checked) j.f.unshift(e.dataset.id); b.dirty = true; }
+  });
+  window.addEventListener('beforeunload', function (e) { if (Object.keys(BOX).some(function (k) { return BOX[k].edit && BOX[k].dirty; })) { e.preventDefault(); e.returnValue = ''; } });
+
+  var css = '#ltm{font-size:16px;line-height:1.5}#ltm *{box-sizing:border-box;min-width:0}#ltm h2,#ltm h3,#ltm h4,#ltm p,#ltm figure{margin:0}#ltm h2,#ltm h3,#ltm h4,#ltm b{border:0;font-weight:600;line-height:1.2}#ltm h3{font-size:23px;margin-bottom:6px;color:var(--ink);padding:0}#ltm h4{font-size:19px;color:var(--ink)}#ltm section{padding-top:34px}#ltm i,#ltm em{font-style:normal}'
+    + '.ltm-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin:0 0 12px}'
+    + '.ltm-hero{background:var(--band);color:#fff;padding:clamp(18px,3vw,36px);border-radius:14px}#ltm .ltm-hero h2{font-size:clamp(26px,3.6vw,40px);color:#fff}.ltm-hero p{margin-top:10px!important;max-width:62ch;color:#dfe4da}.ltm-hero .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px 36px;align-items:center}.ltm-hero .top.np{grid-template-columns:minmax(0,1fr)}.ltm-hero figcaption{color:#dfe4da}.ltm-hero .ph{aspect-ratio:16/9}.ltm-hero .lb>span{color:#dfe4da}.ltm-hero .todo{color:#ffd98a}'
+    + '#ltm .big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 24px;margin-top:24px}#ltm .big b{display:block;font-size:clamp(28px,3.6vw,42px)}#ltm .big small{font-size:.5em;color:#cdd4c7}#ltm .big i{display:block;height:8px;border-radius:4px;background:#ffffff2e;margin:8px 0}#ltm .big i u{display:block;height:100%;border-radius:4px;background:#8fd14f}#ltm .big span{display:block;font-size:14px;line-height:1.35;color:#dfe4da}.n2{display:grid;grid-template-columns:1fr 1fr;gap:8px}'
+    + '.ltm-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0 8px}.ltm-tools:has([data-l=save]){position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}.ltm-tools .wide{flex:1 1 100%}#ltm .btn,#ltm-dlg .btn,.ltm-top .btn{min-height:44px;padding:8px 14px;font-size:15px}#ltm .btn.go,#ltm-dlg .btn.go{background:var(--leaf);border-color:var(--leaf);color:var(--on)}#ltm .btn.x{color:var(--bad)}#ltm .btn:disabled{opacity:.55}'
+    + '.sg{display:flex}.sg button,.chips button{font:500 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.sg button:first-child{border-radius:10px 0 0 10px}.sg button:last-child{border-radius:0 10px 10px 0;margin-left:-1px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}.chips button{border-radius:10px;min-width:44px}.sg [aria-pressed=true],.chips [aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:var(--on)}.lnk{border:0;background:none;color:var(--leaf);font:inherit;text-decoration:underline;cursor:pointer;min-height:36px;padding:0 4px}#ltm button:focus-visible,#ltm summary:focus-visible,#ltm-dlg button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}'
+    + '.ind{border-top:1px solid var(--line);margin-top:10px}.ind>div{display:grid;grid-template-columns:minmax(0,2.3fr) 150px 150px minmax(0,1.5fr);gap:4px 18px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.ind .h{color:var(--muted);font-size:14px;padding:6px 0}.ind small{display:none;color:var(--muted);font-size:14px}#ltm .ind b{font-size:20px}.ind i{display:block;height:9px;background:var(--leaf2);border-radius:5px;overflow:hidden}.ind i u{display:block;height:100%;background:var(--brand)}.ind em,.todo,.job .no,.pair .no{background:var(--amber2);border-radius:8px;padding:6px 10px;color:var(--ink)}.ind em{font-size:14px;display:inline-block}.ltm-hero .todo{background:none;padding:0}'
+    + '.job{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 26px;border-top:1px solid var(--line);padding:18px 0}.job.np{grid-template-columns:minmax(0,1fr)}.job .t{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px}.job>.ph{aspect-ratio:4/3;align-self:start}#ltm .st{font-size:14px;font-weight:500;padding:2px 10px;border-radius:20px;background:var(--amber2);color:var(--ink)}#ltm .st.s1{background:var(--leaf2);color:var(--leaf)}#ltm .st.s2{background:var(--bad2);color:var(--bad)}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 26px}#ltm .three>p>b,#ltm .pair b{display:block;font-size:14px;font-weight:500;color:var(--leaf);margin-bottom:2px}#ltm summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:40px;padding-top:10px}#ltm ul{margin:4px 0;padding-left:20px}#ltm li{margin:3px 0}#ltm .ev{font-size:15px}'
+    + '.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 26px;border-top:1px solid var(--line);padding:14px 0}#ltm .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 40px}.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 20px;margin-top:14px}.gal .ph{aspect-ratio:4/3}#ltm .ph{padding:0;border:0;background:var(--soft);display:block;width:100%;min-height:0;border-radius:10px;overflow:hidden;cursor:pointer}#ltm .ph img{display:block;width:100%;height:100%;object-fit:cover}#ltm .ph img:not([src]){visibility:hidden}#ltm figcaption{font-size:14px;line-height:1.4;margin-top:6px}.pb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}'
+    + '#ltm .gap{background:var(--soft);margin-top:36px;padding:26px clamp(16px,2.5vw,28px);border-radius:14px}#ltm .gap>ul{list-style:none;padding:0;margin-top:10px}#ltm .gap>ul>li{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:2px 24px;padding:11px 0;margin:0;border-top:1px solid var(--line)}'
+    + '.lb{display:block}.lb>span{display:block;font-size:14px;color:var(--muted);margin-bottom:2px}#ltm .lb input,#ltm .lb textarea,#ltm .lb select,#ltm-dlg .lb input:not([type=range]),#ltm-dlg .lb select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.4 inherit;font-family:inherit}#ltm .lb textarea{resize:vertical;field-sizing:content;min-height:84px}.er{display:grid;grid-template-columns:minmax(0,2.4fr) 1fr 1fr 1fr auto;gap:8px 10px;align-items:end;margin:10px 0}.er.l{grid-template-columns:minmax(0,1fr) auto}.er.c{grid-template-columns:110px minmax(0,1fr) minmax(0,1fr) auto}.er.j{grid-template-columns:minmax(0,1fr) 150px auto}.er.v{grid-template-columns:100px 120px minmax(0,1fr) auto}.er.g{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto}#ltm fieldset{border:0;padding:0;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px}#ltm legend{font-size:14px;color:var(--muted);margin-bottom:4px}.ck{display:flex;gap:8px;align-items:center;padding:6px 10px 6px 8px;border:1px solid var(--line);border-radius:10px;font-size:14px;max-width:300px}.ck input{width:20px;height:20px;flex:none;accent-color:var(--leaf)}.ck img{width:56px;height:42px;object-fit:cover;border-radius:6px;flex:none;background:var(--soft)}'
+    + '#ltm-dlg{border:0;padding:0;border-radius:14px;width:min(1000px,94vw);max-width:none;max-height:92vh;overflow:auto;background:var(--bg);color:var(--ink)}#ltm-dlg::backdrop{background:#000c}#ltm-dlg.see{background:#141614;color:#f2f4f0;width:fit-content;max-width:min(1100px,94vw)}#ltm-dlg.see>img{display:block;max-width:100%;max-height:74vh;margin:auto}.dl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}.dl p{flex:1 1 14em;margin:0;font-size:15px}#ltm-dlg.see .btn{background:#2e342c;color:#fff;border-color:#4a5247}#ltm-dlg .in{padding:20px}#ltm-dlg h3{margin:0 0 6px;font-size:21px}.gr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.gr button{padding:0;border:2px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);overflow:hidden;cursor:pointer;text-align:left}.gr button[aria-pressed=true]{border-color:var(--leaf)}.gr img,.gr i{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.gr span{display:block;padding:6px 8px;font-size:13px;overflow-wrap:anywhere}.cv{background:var(--soft);border-radius:10px;overflow:hidden;min-height:120px;text-align:center}.cv canvas{max-width:100%;max-height:48vh;vertical-align:top}.sl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 16px;margin:12px 0}.sl input{width:100%;height:36px;accent-color:var(--leaf)}.ft{display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--bg);padding:10px 0}'
+    + '@media(max-width:760px){.ltm-hero .top,#ltm .two,.three,.pair,.job,#ltm .gap>ul>li{grid-template-columns:minmax(0,1fr)}#ltm .big,.gal,.gr{grid-template-columns:1fr 1fr}.gal{gap:16px 12px}.ind .h{display:none}.ind>div{grid-template-columns:minmax(0,1fr) auto}.ind .nm,.ind .ba{grid-column:1/-1}.ind small{display:inline}.er,.er.c,.er.j,.er.v,.er.g{grid-template-columns:1fr 1fr}.er.l{grid-template-columns:minmax(0,1fr)}.er>.lb:first-child:not(.s),.er textarea{grid-column:1/-1}.sl{grid-template-columns:1fr 1fr}}';
+  var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
+  window.LTMM = { view: view0, on: on, exportEl: exportEl };
+  if (st.tab === 'monthly') A.render();
+})();
