@@ -19,7 +19,7 @@ var LeaveCore = (function () {
   ];
   var DEFAULTS = {
     startMonth: 4, total: 14, extra: {}, types: TYPES, half: true, sundayOff: true, noticeShort: 1, noticeLong: 7, backDays: 7, remind1: 4, remind2: 24,
-    route: { cap: 'inch', inch: 'pc', support: 'pc', office: 'pm', pc: 'pm', om: 'coo', pm: 'coo', coo: 'auto' },
+    route: { cap: 'inch', inch: 'pc', support: 'pc', office: 'om', pc: 'om', om: 'coo', pm: 'coo', coo: 'auto' },
     holidays: [
       { d: '2027-01-26', n: ['Gantantra Diwas', 'Republic Day', 'गणतंत्र दिवस'] },
       { d: '2027-08-15', n: ['Swatantrata Diwas', 'Independence Day', 'स्वतंत्रता दिवस'] },
@@ -75,17 +75,17 @@ var LeaveCore = (function () {
     var r = S.settings.route[p.tier];
     if (r === 'auto') return [];
     var a = S.people.filter(function (q) { return q.id !== p.id && q.tier === r && (r !== 'inch' || q.cluster === p.cluster); });
-    if (!a.length) a = S.people.filter(function (q) { return q.id !== p.id && q.tier === 'pm'; });
+    if (!a.length) a = S.people.filter(function (q) { return q.id !== p.id && q.tier === 'om'; });
     if (!a.length) a = S.people.filter(function (q) { return q.id !== p.id && q.tier === 'coo'; });
     return a;
   }
-  /* Jise manzoori deni hai wo, ya uske upar PM / COO (agar wo khud chutti par ho) */
+  /* Jise manzoori deni hai wo, ya uske upar Operations Manager / COO (agar wo khud chutti par ho). 26 Dec: PM ki jagah Operations Manager */
   function canDecide(S, u, l) {
     var p = find(S.people, l.who);
     if (!p || u.id === p.id) return false;
     if (approvers(S, p).some(function (a) { return a.id === u.id; })) return true;
     if (u.tier === 'coo') return true;
-    return u.tier === 'pm' && ['cap', 'inch', 'support', 'office', 'pc'].indexOf(p.tier) >= 0;
+    return u.tier === 'om' && ['cap', 'inch', 'support', 'office', 'pc'].indexOf(p.tier) >= 0;
   }
   function full(u) { return !!u.admin || ['coo', 'om', 'pm', 'pc'].indexOf(u.tier) >= 0; }
   function isAdmin(u) { return !!u.admin || u.tier === 'pm' || u.tier === 'coo'; }
