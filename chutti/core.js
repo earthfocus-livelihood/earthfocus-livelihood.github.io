@@ -71,6 +71,13 @@ var LeaveCore = (function () {
     if (typeOf(S, type).pool) a = a === null ? b.pool.left : Math.min(a, b.pool.left);
     return a;
   }
+  /* COO team me na ho to uske naam wala raasta: PM ki chutti OM ko; OM ka approver khaali ('') rahta hai jab tak Rajesh Niyam me na chunein */
+  function noCoo(people, set) {
+    if (people.some(function (p) { return p.tier === 'coo'; })) return set;
+    var r = Object.assign({}, set.route);
+    TIERS.forEach(function (t) { if (r[t] === 'coo') r[t] = t === 'om' ? '' : 'om'; });
+    return Object.assign({}, set, { route: r });
+  }
   function approvers(S, p) {
     var r = S.settings.route[p.tier];
     if (r === 'auto') return [];
@@ -87,11 +94,11 @@ var LeaveCore = (function () {
     if (u.tier === 'coo') return true;
     return u.tier === 'om' && ['cap', 'inch', 'support', 'office', 'pc'].indexOf(p.tier) >= 0;
   }
-  function full(u) { return !!u.admin || ['coo', 'om', 'pm', 'pc'].indexOf(u.tier) >= 0; }
+  /* 28 Dec: core team (JPC, APC, Program Coordinator, PM, OM) ko sab dikhe; baaki ko sirf apna kaam ka */
+  function full(u) { return !!u.admin || ['coo', 'om', 'pm', 'pc'].indexOf(u.tier) >= 0 || (u.tier === 'office' && /^(jpc|apc)\b/i.test(u.role || '') && !/sahyogi/i.test(u.role)); }
   function isAdmin(u) { return !!u.admin || u.tier === 'pm' || u.tier === 'coo'; }
   function inScope(u, p) {
-    if (full(u) || u.tier === 'office' || u.tier === 'support') return true;
-    return p.id === u.id || p.cluster === u.cluster;
+    return full(u) || p.id === u.id || (!!u.cluster && p.cluster === u.cluster);
   }
   function detail(u, p) { return full(u) || p.id === u.id || (u.tier === 'inch' && p.cluster === u.cluster); }
 
@@ -211,12 +218,13 @@ var LeaveCore = (function () {
     return { me: u, year: y, bal: balance(S, u.id, y), mine: mine, asks: asks, done: done, team: team,
       approves: S.people.some(function (p) { return canDecide(S, u, { who: p.id }); }),
       approvers: approvers(S, u).map(function (p) { return p.id; }),
+      scope: full(u) ? 'all' : u.cluster ? 'cluster' : 'me',
       register: reg.map(function (p) { return { id: p.id, bal: balance(S, p.id, y) }; }), admin: isAdmin(u) };
   }
   /* Us mahine me is prakaar ke kitne din, ym = 'YYYY-MM' */
   function countMon(S, l, ym) { var n = workDays(S, l).filter(function (d) { return d.slice(0, 7) === ym; }).length; return l.half && n === 1 ? 0.5 : n; }
   function may(ty, p) { return ty.on && (!ty.fem || !!p.fem); }
   return { TIERS: TIERS, DEFAULTS: DEFAULTS, add: add, diff: diff, dow: dow, find: find, typeOf: typeOf, may: may, isOff: isOff, yearOf: yearOf, count: count, balance: balance, leftOf: leftOf, totalOf: totalOf, approvers: approvers,
-    canDecide: canDecide, check: check, apply: apply, edit: edit, without: without, decide: decide, undo: undo, cancel: cancel, saveSettings: saveSettings, view: view, full: full };
+    canDecide: canDecide, check: check, apply: apply, edit: edit, without: without, decide: decide, undo: undo, cancel: cancel, saveSettings: saveSettings, view: view, full: full, noCoo: noCoo };
 })();
 if (typeof module !== 'undefined') module.exports = LeaveCore;
