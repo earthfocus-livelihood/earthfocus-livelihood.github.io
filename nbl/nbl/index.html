@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head><script src="../auth.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBL Planning: model chunna</title>
+<style>
+@font-face{font-family:Poppins;src:url(../pcost/assets/Poppins-Regular.ttf);font-weight:400}
+@font-face{font-family:Poppins;src:url(../pcost/assets/Poppins-Bold.ttf);font-weight:600 700}
+:root{--dg:#2F5426;--lg:#7DAA5B;--tint:#EEF5E8;--tint2:#F4F6F1;--rule:#DDE3D6;--grey:#6B6B6B;--body:#1F2A1C;--red:#B23A3A;--amber:#B7791F;--blue:#1D4ED8}
+*{box-sizing:border-box}
+body{margin:0;background:#FAFAF7;color:var(--body);font:14px/1.55 Poppins,Arial,"Noto Sans Devanagari",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 22px 40px}
+h1{margin:0;font-size:28px;line-height:1.15;font-weight:600;color:var(--dg)}
+.sub{color:var(--grey);font-size:13px;margin:2px 0 12px}
+.sub a{color:var(--dg)}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--rule);margin:6px 0 16px}
+.tabs a{padding:8px 14px;color:var(--grey);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tabs a.on{color:var(--dg);font-weight:600;border-bottom-color:var(--lg)}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--rule);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.q{margin:0 0 14px}.q:last-child{margin-bottom:0}
+.q .ql{font-weight:600;color:var(--dg);margin-bottom:6px;display:flex;gap:8px;align-items:baseline}
+.q .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--dg);color:#fff;font-size:12px;align-items:center;justify-content:center;flex:none}
+.q .qh{font-size:12px;color:var(--grey);margin:-2px 0 6px 30px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-left:30px}
+.opt{font:inherit;font-weight:500;padding:7px 14px;border-radius:999px;border:1px solid #C9D0C2;background:#fff;color:var(--dg);cursor:pointer}
+.opt.on{background:var(--dg);border-color:var(--dg);color:#fff}
+.num{margin-left:30px;display:flex;align-items:center;gap:8px}
+.num input{width:96px;font:inherit;font-weight:600;color:var(--blue);background:#EEF4FF;border:1px solid #BFD3F5;border-radius:8px;padding:5px 8px;text-align:right}
+.reset{font:inherit;font-size:12.5px;padding:4px 12px;border-radius:999px;border:1px solid #C9D0C2;background:#fff;color:var(--dg);cursor:pointer;float:right}
+.res{position:sticky;top:12px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--tint);color:var(--dg)}
+.mname{font-size:22px;font-weight:600;color:var(--dg);margin:6px 0 2px}
+.mline{color:var(--grey);font-size:13px;margin-bottom:10px}
+.stop{border-left:4px solid var(--red);background:#FBEFEF}
+.warn{border-left:4px solid var(--amber);background:#FFF8E6}
+.ok{border-left:4px solid var(--lg)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13.5px;margin:8px 0}
+.kv b{color:var(--dg);font-weight:600}
+@media(max-width:600px){.kv{grid-template-columns:1fr}}
+ul.ck{list-style:none;padding:0;margin:6px 0}ul.ck li{padding:4px 0 4px 26px;position:relative;border-top:1px solid var(--tint2)}
+ul.ck li:before{position:absolute;left:2px;top:4px;width:18px;text-align:center;font-weight:700}
+ul.ck li.y:before{content:"✓";color:#2F7A2F}ul.ck li.x:before{content:"✗";color:var(--red)}ul.ck li.u:before{content:"?";color:var(--amber)}
+h3{margin:14px 0 4px;font-size:14.5px;color:var(--dg)}
+ul.pl{margin:4px 0;padding-left:20px}ul.pl li{margin:3px 0}
+table{border-collapse:collapse;background:#fff;border:1px solid var(--rule);width:100%;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--tint2);text-align:left;vertical-align:top}
+th{background:#EAEEE5;color:var(--dg);font-weight:600;font-size:12.5px}
+.scroll{overflow-x:auto}
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0 4px}
+@media(max-width:800px){.flow{grid-template-columns:1fr}}
+.fbox{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:12px 14px}
+.fhead{text-align:center;margin:0 auto 10px;max-width:220px;background:var(--dg);color:#fff;border-radius:12px;padding:8px;font-weight:600}
+.ftitle{font-weight:600;color:var(--dg);font-size:15px;margin-bottom:6px}
+.fsplit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fk{background:var(--tint2);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.fk b{display:block;color:var(--dg);margin-bottom:3px}
+.fm{display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;background:var(--dg);color:#fff;font-size:11.5px;font-weight:600}
+.fm.no{background:#E9E3D3;color:#6B5A2E}
+.note{font-size:12.5px;color:var(--grey)}
+iframe.old{width:100%;height:80vh;border:1px solid var(--rule);border-radius:12px;background:#fff}
+.small{font-size:12px;color:var(--grey)}
+.panel{background:#fff;border:1px solid var(--rule);border-radius:18px;padding:6px 20px;margin-bottom:22px;box-shadow:0 2px 10px rgba(47,84,38,.05)}
+.step{display:flex;gap:14px;align-items:flex-start;padding:16px 0}.step+.step{border-top:1px solid var(--tint2)}
+.sn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--dg);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center}.sn.dim{background:#C9D0C2}
+.sb{flex:1}.st{font-weight:600;color:var(--dg);font-size:15.5px;margin:3px 0 10px}
+.seg{display:inline-flex;background:var(--tint2);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{font:inherit;font-weight:600;font-size:14.5px;padding:10px 22px;border:0;border-radius:9px;background:transparent;color:var(--dg);cursor:pointer;min-height:44px}
+.seg button.on{background:var(--dg);color:#fff;box-shadow:0 2px 6px rgba(47,84,38,.25)}
+.seg button:focus-visible,.tk:focus-within{outline:2px solid var(--lg);outline-offset:2px}
+.hint{color:var(--grey);font-size:13px}.warnline{margin-top:10px;color:var(--amber)}
+.ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tk{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--rule);border-radius:12px;cursor:pointer;background:#fff;font-size:14px;font-weight:500;min-height:48px;transition:border-color .12s,background .12s}
+.tk:hover{border-color:#B9D3A3}
+.tk input{width:20px;height:20px;accent-color:var(--dg);margin:0;flex:none}
+.tk span{display:flex;flex-direction:column}.tk small{font-size:11.5px;color:var(--grey);font-weight:400;margin-top:2px}
+.tk.nb{cursor:default}.tk span.nrow{flex-direction:row;justify-content:flex-start}.nrow{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--grey);font-size:13px}.nrow input{width:96px;font:inherit;font-size:16px;padding:7px 10px;border:1.5px solid var(--rule);border-radius:9px;background:#fff;color:var(--body)}.nrow input:focus{outline:2px solid var(--lg);border-color:var(--lg)}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.lang{display:inline-flex;background:var(--tint2);border-radius:10px;padding:3px;gap:2px}.lang button{font:inherit;font-size:13px;font-weight:500;border:0;background:transparent;color:var(--dg);padding:7px 12px;border-radius:8px;cursor:pointer;min-height:36px}.lang button.on{background:#fff;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12)}.lang button:focus-visible{outline:2px solid var(--lg)}
+.hbox{--c:var(--dg);margin-top:20px;background:#fff;border:1px solid var(--rule);border-top:5px solid var(--c);border-radius:16px;padding:16px 20px}.hbox h2{margin:0 0 12px;font-size:17px;color:var(--c)}.hbox h3{margin:18px 0 6px;font-size:14.5px}
+.fld.sm{flex:0 1 160px;min-width:120px}.fld input:disabled{background:var(--tint2);color:#9AA092}
+.hck{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px;cursor:pointer}.hck input{width:18px;height:18px;accent-color:var(--dg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:16px}.kpi{background:var(--tint);border-radius:12px;padding:12px 14px}.kpi:first-child{background:var(--c);color:#fff}.kpi:first-child .kl,.kpi:first-child .ks{color:rgba(255,255,255,.85)}
+.kl{font-size:12px;color:var(--grey)}.kv{font-size:21px;font-weight:600;margin-top:2px}.ks{font-size:11.5px;color:var(--grey)}
+.ht{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}.ht th{text-align:left;font-size:12px;color:var(--grey);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--rule)}.ht td{padding:7px 8px;border-bottom:1px solid var(--tint2)}.ht .r{text-align:right;white-space:nowrap}.ht .b{font-weight:600}.ht td:first-child{max-width:420px}.hn{font-weight:500}.hd{font-size:12px;color:var(--grey);line-height:1.45;margin-top:2px}.ht td{vertical-align:top}.ht .how{color:var(--grey);font-size:12.5px}
+.ht tfoot td{font-weight:700;border-top:2px solid var(--rule);border-bottom:0;background:var(--tint2)}
+details.rates{margin-top:14px;border-top:1px solid var(--tint2);padding-top:10px}details.rates summary{cursor:pointer;font-weight:600;color:var(--dg)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.rt{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--tint2);border-radius:10px;padding:8px 10px;font-size:13px}.rt span{display:flex;flex-direction:column}.rt small{color:var(--grey);font-size:11px}
+.rt input{width:96px;font:inherit;padding:6px 8px;border:1px solid var(--rule);border-radius:8px;text-align:right}.rt.chg{background:#FFF8E1;border-color:#F0D58A}.need{color:var(--red)}.lnk{background:none;border:0;color:var(--dg);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
+.ru{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:6px}.rg{background:var(--tint2);border-radius:12px;padding:12px 14px}.rh{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--c,var(--dg));margin-bottom:6px}.rn{width:22px;height:22px;border-radius:50%;background:var(--c,var(--dg));color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}.rl{margin:0;padding-left:18px}.rl li{margin:4px 0;font-size:13.5px;line-height:1.5}
+.flt{border-collapse:collapse;font-size:13px;min-width:700px}.flt th{font-size:11px;color:var(--grey);font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--rule)}.flt td{padding:4px 6px;border-bottom:1px solid var(--tint2)}.flt td.c{text-align:center}.flt input[type=text]{width:170px}.flt input[type=number]{width:80px}.flt input[type=text],.flt input[type=number]{font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--rule);border-radius:7px}.flt input:disabled{background:var(--tint2)}.flt input[type=checkbox]{width:16px;height:16px;accent-color:var(--dg)}.flt tfoot td{font-weight:600;background:var(--tint2)}.flt .del{border:1px solid var(--rule);background:#fff;color:var(--red);border-radius:7px;padding:2px 8px;cursor:pointer}
+.fsh{border:1px solid var(--rule);border-radius:10px;overflow:hidden;font-size:13px;margin-bottom:10px}.fsr{display:grid;grid-template-columns:2fr .7fr .7fr 1.2fr 1.1fr .9fr 1fr;gap:8px;padding:8px 12px;align-items:center}.fsr span:nth-child(n+2){text-align:right}.fsh-h{background:var(--tint2);font-size:11px;font-weight:600;color:var(--grey)}.fsd{border-top:1px solid var(--tint2)}.fsd>summary{cursor:pointer;list-style:none}.fsd>summary::-webkit-details-marker{display:none}.fsd>summary span:first-child::before{content:"";display:inline-block;width:0;height:0;border-left:8px solid var(--dg);border-top:5px solid transparent;border-bottom:5px solid transparent;margin-right:9px;transition:transform .15s}.fsd[open]>summary span:first-child::before{transform:rotate(90deg)}.fsd>summary:hover{background:var(--tint2)}.fsd[open]>summary{background:var(--tint2)}.fsd .tg{font-size:11px;color:var(--grey);font-weight:400}.fsd .fsl{margin:0;width:100%}.fsd .fsl td,.fsd .fsl th{padding:5px 12px}.fsr .pc{display:inline-block;min-width:38px;margin-left:6px;padding:1px 6px;border-radius:9px;background:var(--tint2);color:var(--dg);font-size:11px;font-weight:600;text-align:center}.fsd[open]>summary .pc,.fsh-t .pc{background:#fff}.fsh-t{border-top:1px solid var(--rule);background:var(--tint2);font-weight:600}@media(max-width:640px){.fsr{grid-template-columns:1.5fr 1fr 1fr .8fr 1fr;font-size:12px}.fsr span:nth-child(2),.fsr span:nth-child(3){display:none}}
+.hsec{border:1px solid var(--rule);border-radius:10px;margin:10px 0;overflow:hidden}.hsec>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-weight:600;color:var(--dg)}.hsec>summary::-webkit-details-marker{display:none}.hsec>summary:hover,.hsec[open]>summary{background:var(--tint2)}.hsec>summary .hst::before{content:"";display:inline-block;border-left:8px solid var(--dg);border-top:5px solid transparent;border-bottom:5px solid transparent;margin-right:10px;transition:transform .15s}.hsec[open]>summary .hst::before{transform:rotate(90deg)}.hsec .tw{margin:0;border:0;border-radius:0}
+.rgsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px}.rgsum div{background:var(--tint2);border-radius:9px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:13px}.rgsum b{font-size:15px;color:var(--dg)}@media(max-width:640px){.rgsum{grid-template-columns:1fr}}
+.flbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}#flchips{margin-top:0}.flc{font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--rule);background:#fff}.flc b{font-weight:600;margin-right:2px}.flc.fa{background:#fff4e5;border-color:#f3d3a3}.flc.fb{background:var(--tint2)}.flc.fd{background:#f3eefb;border-color:#d9cdee}
+.savebox{margin-top:20px;background:#fff;border:1px solid var(--rule);border-radius:16px;padding:16px 20px}.savebox h2{margin:0 0 12px;font-size:17px;color:var(--dg)}
+.srow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--grey);flex:1;min-width:180px}
+.fld input{font:inherit;font-size:15px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;color:var(--body);background:#fff}.fld input:focus{outline:2px solid var(--lg);border-color:var(--lg)}
+.btn{font:inherit;font-weight:600;font-size:14.5px;padding:10px 20px;min-height:44px;border:0;border-radius:10px;background:var(--dg);color:#fff;cursor:pointer}.btn:disabled{background:#C9D0C2;cursor:not-allowed}
+.btn.ghost{background:var(--tint2);color:var(--dg)}.okmsg{color:var(--dg);font-weight:600;font-size:13.5px;margin:10px 0 0}
+.svhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 8px;border-top:1px solid var(--tint2);padding-top:14px}.svhead h3{margin:0}
+.tw{overflow-x:auto}.svt{width:100%;border-collapse:collapse;font-size:13.5px}.svt th{text-align:left;font-weight:600;color:var(--grey);font-size:12px;padding:8px;border-bottom:1px solid var(--rule)}.svt td{padding:8px;border-bottom:1px solid var(--tint2)}
+.svt tr.cur td{background:var(--tint)}.svt .code{background:var(--c);color:#fff}.act{white-space:nowrap;text-align:right}.act button{font:inherit;font-size:12.5px;border:1px solid var(--rule);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;margin-left:4px;color:var(--dg)}.act .del{color:var(--red)}
+.pct{margin-left:8px;font-size:12.5px;padding:1px 8px;border-radius:999px}.pct.ok{background:#E3F0D8;color:var(--dg)}.pct.no{background:#FBEFEF;color:var(--red)}
+.tk.on{background:var(--tint);border-color:var(--lg)}
+.mhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 10px}.mhead h2{margin:0;font-size:18px;color:var(--dg)}
+.msg{font-size:13px;font-weight:500;padding:4px 12px;border-radius:999px}.msg.red{background:#FBEFEF;color:var(--red)}.msg.amber{background:#FFF4DE;color:#8A5A12}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.mc{--c:var(--dg);background:#fff;border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:14px;padding:14px 16px;transition:opacity .15s,transform .15s,box-shadow .15s}
+.m-m1{--c:#2F5426}.m-m2a{--c:#8A6D1F}.m-m2b{--c:#B7791F}.m-m3{--c:#2E6E8E}
+.mc.dimc{opacity:.5}
+.mc.sel{opacity:1;border:2px solid var(--c);border-top-width:6px;box-shadow:0 10px 28px rgba(0,0,0,.10);transform:translateY(-3px)}
+.mtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.code{font-weight:700;font-size:13px;color:#fff;background:var(--c);border-radius:8px;padding:2px 9px}
+.pick{font-size:12px;font-weight:600;color:var(--c)}
+.mc .mname{font-size:16.5px;font-weight:600;color:var(--body);margin:0 0 2px}
+.mc .mline{font-size:12.5px;margin-bottom:8px}
+.meter{height:6px;background:var(--tint2);border-radius:999px;overflow:hidden}.meter i{display:block;height:100%;background:var(--c)}
+.mcount{font-size:11.5px;color:var(--grey);margin:3px 0 4px}
+ul.ck li.n:before{content:"•";color:#B5BCAE}
+.mc ul.ck li{font-size:13px}
+.badn{color:var(--amber);font-size:12.5px;margin:6px 0 0}
+.detail{--c:var(--dg);margin-top:20px;background:#fff;border:1px solid var(--rule);border-left:6px solid var(--c);border-radius:16px;padding:16px 20px}
+.detail h2{margin:0 0 12px;font-size:17px;color:var(--c)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:6px}
+.fact{background:var(--tint2);border-radius:12px;padding:10px 12px}.fl{font-size:12px;color:var(--grey)}.fv{font-weight:600;color:var(--body);font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+@media(max-width:560px){.step{flex-wrap:wrap}.step .sb{flex:1 1 calc(100% - 44px);min-width:0}.step .reset{margin-left:44px}.seg{display:flex;width:100%;flex-wrap:nowrap}.seg button{flex:1;padding:8px 6px;font-size:13.5px}.panel{padding:4px 14px}.step{gap:10px}}
+@media(prefers-reduced-motion:reduce){.mc,.tk{transition:none}.mc.sel{transform:none}}
+
+/* compact pass */
+.panel{padding:2px 16px;border-radius:14px;margin-bottom:16px}
+.step{padding:12px 0;gap:12px}.sn{width:24px;height:24px;font-size:13px}.st{font-size:14.5px;margin:1px 0 8px}
+.seg{padding:3px;border-radius:10px}.seg button{padding:7px 16px;min-height:36px;font-size:13.5px;border-radius:8px}
+.ticks{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.tk{padding:8px 11px;min-height:0;font-size:13px;border-width:1px;border-radius:9px;gap:8px;align-items:center}
+.tk input{width:16px;height:16px}.tk small{font-size:11px;margin-top:0}
+.tk.nb{align-items:flex-start}.nrow{margin-top:5px}.nrow input{width:80px;font-size:14px;padding:4px 8px;border-radius:7px}
+.mhead{margin-bottom:8px}.mhead h2{font-size:16px}
+.mgrid{gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mc{padding:10px 12px;border-radius:11px;border-top-width:3px}.mc.sel{border-top-width:4px;transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.09)}
+.mc .mname{font-size:14.5px}.mc .mline{font-size:12px;margin-bottom:6px}.code{font-size:11.5px;padding:1px 7px;border-radius:6px}
+.mc ul.ck li{font-size:12.5px;padding-top:3px;padding-bottom:3px}.detail ul.pl li,.card ul.pl li{font-size:13px;margin:3px 0}.meter{height:4px}.mcount{font-size:11px}
+.detail,.hbox,.savebox{padding:12px 16px;border-radius:12px;margin-top:14px}.detail h2,.hbox h2,.savebox h2{font-size:15px;margin-bottom:10px}
+.facts{gap:8px}.fact{padding:7px 10px;border-radius:9px}.fl{font-size:11px}.fv{font-size:13px}
+.ru{gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.rg{padding:9px 11px;border-radius:9px}.rh{font-size:13px;margin-bottom:4px}.rn{width:18px;height:18px;font-size:11px}.rl li{font-size:12.5px;margin:2px 0;line-height:1.45}
+.srow{gap:8px}.fld{font-size:11.5px}.fld input{font-size:13.5px;padding:6px 9px;border-radius:8px}.fld.sm{flex:0 1 130px;min-width:100px}
+.hck{font-size:13px;margin-top:8px}.hck input{width:16px;height:16px}
+.kpis{gap:8px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.kpi{padding:8px 11px;border-radius:9px}.kl{font-size:11px}.kv{font-size:17px}.ks{font-size:11px}
+.hbox h3{font-size:13.5px;margin:14px 0 4px}.ht{font-size:12.5px}.ht th{font-size:11px;padding:5px 7px}.ht td{padding:5px 7px}.hd{font-size:11.5px}
+.btn{padding:7px 16px;min-height:36px;font-size:13.5px;border-radius:8px}
+.rt{padding:6px 9px;font-size:12.5px}.rt input{width:84px;padding:4px 7px}
+.svt{font-size:12.5px}.svt td,.svt th{padding:6px 7px}
+.card{padding:12px 16px}
+@media(max-width:560px){.seg button{padding:7px 6px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hrow"><h1 id="ttl"></h1><div class="lang" id="lang" role="group" aria-label="Language"></div></div>
+  <div class="sub" id="subl"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <section class="view" id="v-pick"><div id="qs"></div><div id="res"></div><div id="hs"></div><div id="sv"></div></section>
+  <section class="view" id="v-all"></section>
+  <section class="view" id="v-rules"></section>
+  <section class="view" id="v-open"></section>
+  <section class="view" id="v-old"></section>
+</div>
+<script>
+/* NBL Planning (naya roop, 29 Dec 2026): kisaan ya samooh ke liye model chunna.
+   Niyam: "फेंसिंग व बांस मॉडल SOP" (28 Dec 2026 ki baithak) aur Rajesh ji ka diagram:
+   Kisaan -> Akela (Ropa poora / sirf baans) ya Samooh -> Core/Buffer ya Samanya -> Model, aur shartein.
+   Purana Vibhor ji wala planning tool purana.html me hai (tab "Purana tool"). */
+(function () {
+  let L = (() => { try { const ls = localStorage.getItem("nbl-lang"); if (ls) return ls; } catch (e) {} try { const q = new URLSearchParams(location.search).get("lang"); if (q) return q; } catch (e) {}
+    try { const m = (JSON.parse(localStorage.getItem("lpr-f") || "{}") || {}).mlang; return !m || m === "mix" ? "hl" : m; } catch (e) { return "hl"; } })();
+  const t = (o) => (o == null ? "" : typeof o === "string" ? o : o[L] || o.hl);
+  const X = (hl, en, hi) => ({ hl, en, hi });
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  window.addEventListener("storage", (e) => { if (e.key === "lpr-f") location.reload(); });
+
+  const SOP = "https://claude.ai/artifact/WyZj5iXmuaddR76nw1KAzx";
+  const W = {
+    ttl: X("NBL Planning: kaunsa model?", "NBL Planning: which model?", "NBL प्लानिंग: कौन सा मॉडल?"),
+    sub: X("Kisaan ya samooh ki jaankari bhariye, model aur uski shartein apne-aap dikhengi. Niyam ka srot: ", "Fill in the farmer's or group's details; the model and its conditions appear by themselves. Rules from: ", "किसान या समूह की जानकारी भरें, मॉडल और उसकी शर्तें अपने-आप दिखेंगी। नियम का स्रोत: "),
+    sop: X("फेंसिंग व बांस मॉडल SOP (28 Dec 2026)", "Fencing and bamboo model SOP (28 Dec 2026)", "फेंसिंग व बांस मॉडल SOP (28 दिसंबर 2026)"),
+    tabs: [["pick", X("Model chuno", "Pick a model", "मॉडल चुनें")], ["all", X("Sab model", "All models", "सभी मॉडल")], ["rules", X("Kaam ke niyam", "Work rules", "काम के नियम")], ["open", X("Abhi tay hona baaki", "Still to decide", "अभी तय होना बाकी")], ["old", X("Purana planning tool", "Old planning tool", "पुराना प्लानिंग टूल")]],
+    reset: X("Naye sire se", "Start again", "फिर से शुरू"),
+    yes: X("Haan", "Yes", "हाँ"), no: X("Nahi", "No", "नहीं"),
+    result: X("Nateeja", "Result", "नतीजा"),
+    fill: X("Baayi taraf sawaalon ke jawab chuniye, yahan model dikhega.", "Answer the questions on the left; the model appears here.", "बाईं ओर सवालों के जवाब चुनें, यहाँ मॉडल दिखेगा।"),
+    pre: X("Poorv shartein", "Pre-conditions", "पूर्व शर्तें"),
+    plant: X("Kya lagega", "What is planted", "क्या लगेगा"), water: X("Paani", "Water", "पानी"), cow: X("Gaay va pashu shed", "Cow and cattle shed", "गाय व पशु शेड"), rg: X("RG (kisaan ansh)", "RG (farmer's share)", "RG (किसान अंशदान)"),
+    mrules: X("Is model ke niyam", "Rules for this model", "इस मॉडल के नियम"),
+    allr: X("Sabhi model par laagu", "Applies to every model", "सभी मॉडल पर लागू"),
+    acres: X("acre", "acres", "एकड़"), farmers: X("kisaan", "farmers", "किसान"),
+    mou: X("Sabhi shartein kisaan ke saath likhit MoU me darj hongi.", "Every condition goes into the written MoU with the farmer.", "सभी शर्तें किसान के साथ लिखित MoU में दर्ज होंगी।"),
+    oldNote: X("Vibhor ji ka purana NBL Planning tool (patch, ghar aur RG), jaisa pehle tha.", "Vibhor's earlier NBL Planning tool (patches, households and RG), as it was.", "विभोर जी का पुराना NBL प्लानिंग टूल (पैच, घर और RG), जैसा पहले था।"),
+    openOld: X("Alag khidki me kholein", "Open in a new window", "अलग खिड़की में खोलें")
+  };
+
+  // ---- model data (SOP tab 1) ----
+  const M = {
+    m1: { code: "1", name: X("Model 1: Mishrit", "Model 1: Mixed", "मॉडल 1: मिश्रित"),
+      line: X("Samooh, core/buffer, aam aur baans", "Group in core/buffer, mango and bamboo", "समूह, कोर/बफर, आम और बांस"),
+      pre: X("Samooh; core/buffer; kam se kam 50% kisaan aam lagayein; aam kul kam se kam 3–4 acre", "Group; core/buffer; at least 50% plant mango; at least 3–4 acres of mango in all", "समूह; कोर/बफर; कम से कम 50% किसान आम लगाएँ; आम कुल कम से कम 3–4 एकड़"),
+      plant: X("Aam, baans, napier, haldi, intercropping, fencing", "Mango, bamboo, napier, turmeric, intercropping, fencing", "आम, बांस, नेपियर, हल्दी, इंटरक्रॉपिंग, फेंसिंग"),
+      water: X("Vyavastha karenge", "We arrange it", "व्यवस्था करेंगे"),
+      cow: X("Aam wale har kisaan ko: gaay nahi hai to nayi gaay + shed; gaay hai to napier + shed sudhar", "Every mango farmer: no cow means a new cow + shed; has a cow means napier + shed repair", "आम वाले हर किसान को: गाय नहीं है तो नई गाय + शेड; गाय है तो नेपियर + शेड सुधार"),
+      rg: X("Laagat tay karte samay", "Set when costs are fixed", "लागत तय करते समय"),
+      rules: [X("Aam na laga sakne wale kisaan (door rehte hain, buzurg hain, ya dekhbhaal karne wala nahi) ko sirf baans.", "Farmers who cannot plant mango (live far away, elderly, or no one to look after it) get bamboo only.", "आम न लगा सकने वाले किसान (दूर रहते हैं, बुज़ुर्ग हैं, या देखभाल करने वाला नहीं) को केवल बांस।"),
+        X("Ghaas, napier aur baans lagayein. Aam lagane wale kisaan ko pashu shed (ya maujooda shed ka sudhaar) aur vermi bed zaroorat ke anusaar.", "Plant grass, napier and bamboo. Farmers who plant mango get a cattle shed (or repair of the existing one) and a vermi bed as needed.", "घास, नेपियर और बांस लगाएँ। आम लगाने वाले किसान को पशु शेड (या मौजूदा शेड का सुधार) और वर्मी बेड ज़रूरत के अनुसार।"),
+        X("Paani: pehle prakritik ya maujooda srot (dabri, kuaan, naale me jhiriya). Naya borewell rechargeable ho; nahi to maujooda srot ki marammat ya gahrikaran.", "Water: first natural or existing sources (dabri, well, seep in the stream). A new borewell must be rechargeable; otherwise repair or deepen the existing source.", "पानी: पहले प्राकृतिक या मौजूदा स्रोत (डबरी, कुआँ, नाले में झिरिया)। नया बोरवेल रिचार्जेबल हो; नहीं तो मौजूदा स्रोत की मरम्मत या गहरीकरण।"),
+        X("Talaab, talaab lining, recharge pit aur bunding sirf daandaata/funder ke paise se; laagu sarkari jal yojanaayein jodein.", "Ponds, pond lining, recharge pits and bunding only with donor/funder money; add the government water schemes that apply.", "तालाब, तालाब लाइनिंग, रिचार्ज पिट और बंडिंग केवल दानदाता/फंडर के पैसे से; लागू सरकारी जल योजनाएँ जोड़ें।")] },
+    m2a: { code: "2A", name: X("Model 2A: Sirf baans, bada tukda", "Model 2A: Bamboo only, large plot", "मॉडल 2A: केवल बांस, बड़ा टुकड़ा"),
+      line: X("Samooh, aam ke liye taiyaar ya upyukt nahi", "Group not ready for or suited to mango", "समूह, आम के लिए तैयार या उपयुक्त नहीं"),
+      pre: X("Samooh; koi bhi kshetra; kisaan aam ke liye taiyaar ya upyukt nahi; paani wale tukde ko prathmikta", "Group; any area; farmers not ready for or suited to mango; plots with water come first", "समूह; कोई भी क्षेत्र; किसान आम के लिए तैयार या उपयुक्त नहीं; पानी वाले टुकड़े को प्राथमिकता"),
+      plant: X("Baans, fencing", "Bamboo, fencing", "बांस, फेंसिंग"), water: X("Paani ka koi kaam nahi", "No water works", "पानी का कोई काम नहीं"), cow: X("Nahi", "No", "नहीं"), rg: X("0 (kuch nahi)", "0 (none)", "0 (कुछ नहीं)"),
+      rules: [X("Sirf baans lagayein; aam nahi.", "Plant bamboo only; no mango.", "केवल बांस लगाएँ; आम नहीं।")] },
+    m2b: { code: "2B", name: X("Model 2B: Sirf baans, akela kisaan", "Model 2B: Bamboo only, single farmer", "मॉडल 2B: केवल बांस, अकेला किसान"),
+      line: X("Akela kisaan, 1–3 acre, sirf baans", "Single farmer, 1–3 acres, bamboo only", "अकेला किसान, 1–3 एकड़, सिर्फ़ बांस"),
+      pre: X("Akela kisaan; 1–3 acre; sirf baans (aam nahi)", "Single farmer; 1–3 acres; bamboo only (no mango)", "अकेला किसान; 1–3 एकड़; सिर्फ़ बांस (आम नहीं)"),
+      plant: X("Baans, fencing", "Bamboo, fencing", "बांस, फेंसिंग"), water: X("Paani ka koi kaam nahi", "No water works", "पानी का कोई काम नहीं"), cow: X("Nahi", "No", "नहीं"), rg: X("Haan, pole ke liye (raashi abhi tay nahi)", "Yes, for the poles (amount not fixed yet)", "हाँ, पोल के लिए (राशि अभी तय नहीं)"),
+      rules: [X("Baans State Bamboo Mission yojana se; sirf SBM ke bataaye kshetron me.", "Bamboo from the State Bamboo Mission scheme; only in areas SBM names.", "बांस राज्य बांस मिशन योजना से; केवल SBM के बताए क्षेत्रों में।"),
+        X("Site pahunch ke bheetar ho; baaki input kisaan dega.", "The site must be within reach; the farmer gives the other inputs.", "साइट पहुँच के भीतर हो; बाकी इनपुट किसान देगा।"),
+        X("1–2 acre ke plot par baans ke saath ghaas ka beej, taaki model dikhe.", "Grass seed with the bamboo on a 1–2 acre plot, so the model shows.", "1–2 एकड़ के प्लॉट पर बांस के साथ घास का बीज, ताकि मॉडल दिखे।"),
+        X("Tukda badhe to purane pole nayi seema par shift honge; kisaan ka RG wapas nahi hoga.", "If the plot grows, old poles move to the new boundary; the farmer's RG is not returned.", "टुकड़ा बढ़े तो पुराने पोल नई सीमा पर शिफ्ट होंगे; किसान का RG वापस नहीं होगा।")] },
+    m3: { code: "3", name: X("Model 3: Ropa", "Model 3: Ropa (seed plot)", "मॉडल 3: रोपा"),
+      line: X("Core/buffer ka akela kisaan, aas-paas vistaar ki gunjaaish", "Single farmer in core/buffer, room to grow around", "कोर/बफर का अकेला किसान, आसपास विस्तार की गुंजाइश"),
+      pre: X("Core/buffer; akela kisaan (paani ho ya na ho); vistaar ki gunjaaish", "Core/buffer; single farmer (with or without water); room to grow", "कोर/बफर; अकेला किसान (पानी हो या न हो); विस्तार की गुंजाइश"),
+      plant: X("Aam, baans, fencing", "Mango, bamboo, fencing", "आम, बांस, फेंसिंग"),
+      water: X("Apna ho to wahi; na ho to vyavastha karenge", "Use their own if they have it; otherwise we arrange it", "अपना हो तो वही; न हो तो व्यवस्था करेंगे"),
+      cow: X("Gaay nahi hai to nayi gaay + shed; gaay hai to napier + shed sudhar", "No cow: a new cow + shed; has a cow: napier + shed repair", "गाय नहीं है तो नई गाय + शेड; गाय है तो नेपियर + शेड सुधार"), rg: X("Laagat tay karte samay", "Set when costs are fixed", "लागत तय करते समय"),
+      rules: [X("Uddeshya: aisa patch banana jise dekhkar aas-paas ke kisaan agle saal judein.", "Aim: a patch that makes nearby farmers join next year.", "उद्देश्य: ऐसा पैच बनाना जिसे देखकर आसपास के किसान अगले साल जुड़ें।"),
+        X("Paani: kisaan ke paas apna paani ho to usi ka upyog, naya paani ka kaam nahi. Na ho to vyavastha hum karenge; dabri ya anya maujooda srot pehle.", "Water: if the farmer has their own, use it and do no new water works. If not, we arrange it; a dabri or other existing source first.", "पानी: किसान के पास अपना पानी हो तो उसी का उपयोग, नया पानी का काम नहीं। न हो तो व्यवस्था हम करेंगे; डबरी या अन्य मौजूदा स्रोत पहले।"),
+        X("Paani saajha karne ki shart kisaan ke saath MoU me likhein.", "Write the water-sharing condition into the MoU with the farmer.", "पानी साझा करने की शर्त किसान के साथ MoU में लिखें।"),
+        X("1–2 acre ke plot par baans ke saath ghaas ka beej.", "Grass seed with the bamboo on a 1–2 acre plot.", "1–2 एकड़ के प्लॉट पर बांस के साथ घास का बीज।"),
+        X("Tukda badhe to purane pole nayi seema par shift honge.", "If the plot grows, old poles move to the new boundary.", "टुकड़ा बढ़े तो पुराने पोल नई सीमा पर शिफ्ट होंगे।")] }
+  };
+  // har model ke niyam, point to point (SOP 28 Dec + Rajesh 29 Dec)
+  const RU = {
+    m1: [
+      [X("Kaun le sakta hai", "Who can join", "कौन ले सकता है"), [
+        X("Kisaanon ka samooh (kitne bhi kisaan, kitni bhi zameen)", "A group of farmers (any number, any land size)", "किसानों का समूह (कितने भी किसान, कितनी भी ज़मीन)"),
+        X("Zameen core / buffer kshetra me", "Land in the core / buffer area", "ज़मीन कोर / बफर क्षेत्र में"),
+        X("Kam se kam 50% kisaan aam lagayein, aur aam kul 3–4 acre ya zyada", "At least 50% of farmers plant mango, with 3–4 acres of mango or more in all", "कम से कम 50% किसान आम लगाएँ, और आम कुल 3–4 एकड़ या अधिक")]],
+      [X("Kya lagega", "What is planted", "क्या लगेगा"), [
+        X("Aam lagane wala har kisaan sirf 1 acre me aam lagata hai (200 paudhe)", "Each mango farmer plants mango on 1 acre only (200 plants)", "आम लगाने वाला हर किसान सिर्फ़ 1 एकड़ में आम लगाता है (200 पौधे)"),
+        X("Desi paudhe 25 decimal (0.25 acre) me; aam + desi = 1.25 acre, baaki zameen par baans. Bina aam wala kisaan bhi 0.25 acre me desi laga sakta hai", "Native trees on 25 decimal (0.25 acre); mango + natives = 1.25 acres, bamboo on the rest. A farmer without mango can also plant natives on 0.25 acre", "देसी पौधे 25 डिसमिल (0.25 एकड़) में; आम + देसी = 1.25 एकड़, बाकी ज़मीन पर बांस। बिना आम वाला किसान भी 0.25 एकड़ में देसी लगा सकता है"),
+        X("Aam, drip ke saath (drip sirf aam ke paudhon tak)", "Mango, with drip (drip to the mango plants only)", "आम, ड्रिप के साथ (ड्रिप सिर्फ़ आम के पौधों तक)"),
+        X("Aam ke saath haldi zaroori, doosre saal se", "Haldi with the mango is required, from the second year", "आम के साथ हल्दी अनिवार्य, दूसरे साल से"),
+        X("Baans, ghaas aur napier", "Bamboo, grass and napier", "बांस, घास और नेपियर"),
+        X("Poore samooh ki zameen par ek fencing", "One fence around the whole group's land", "पूरे समूह की ज़मीन पर एक फेंसिंग"),
+        X("Jo kisaan aam nahi laga sakte (door rehte hain, buzurg hain, dekhbhaal karne wala nahi), unke hisse me sirf baans", "Farmers who cannot plant mango (live far away, elderly, no one to look after it) get bamboo only on their part", "जो किसान आम नहीं लगा सकते (दूर रहते हैं, बुज़ुर्ग हैं, देखभाल करने वाला नहीं), उनके हिस्से में सिर्फ़ बांस")]],
+      [X("Gaay", "Cows", "गाय"), [
+        X("Aam lagane wale har kisaan ko", "For every farmer who plants mango", "आम लगाने वाले हर किसान को"),
+        X("Gaay nahi hai: nayi gaay aur pashu shed", "No cow: a new cow and a cattle shed", "गाय नहीं है: नई गाय और पशु शेड"),
+        X("Gaay pehle se hai: napier aur pashu shed ka sudhaar", "Already has a cow: napier and shed repair", "गाय पहले से है: नेपियर और पशु शेड का सुधार"),
+        X("Vermi bed zaroorat ke anusaar", "A vermi bed as needed", "वर्मी बेड ज़रूरत के अनुसार")]],
+      [X("Paani", "Water", "पानी"), [
+        X("Vyavastha hum karenge", "We arrange it", "व्यवस्था हम करेंगे"),
+        X("Pehle prakritik ya maujooda srot: dabri, kuaan, naale ki jhiriya", "Natural or existing sources first: dabri, well, stream seep", "पहले प्राकृतिक या मौजूदा स्रोत: डबरी, कुआँ, नाले की झिरिया"),
+        X("Naya borewell tabhi jab rechargeable ho; nahi to maujooda srot ki marammat ya gahrikaran", "A new borewell only if rechargeable; otherwise repair or deepen the existing source", "नया बोरवेल तभी जब रिचार्जेबल हो; नहीं तो मौजूदा स्रोत की मरम्मत या गहरीकरण"),
+        X("Talaab, lining, recharge pit aur bunding sirf funder ke paise se; sarkari jal yojanaayein jodein", "Ponds, lining, recharge pits and bunding only with funder money; add government water schemes", "तालाब, लाइनिंग, रिचार्ज पिट और बंडिंग सिर्फ़ फंडर के पैसे से; सरकारी जल योजनाएँ जोड़ें")]],
+      [X("Kisaan ka hissa (RG)", "Farmer's share (RG)", "किसान का हिस्सा (RG)"), [
+        X("Laagat tay karte samay tay hoga", "Set when costs are fixed", "लागत तय करते समय तय होगा"),
+        X("MoU me likhein ki RG kis mad ke liye hai", "Write in the MoU what the RG is for", "MoU में लिखें कि RG किस मद के लिए है")]]
+    ],
+    m2a: [
+      [X("Kaun le sakta hai", "Who can join", "कौन ले सकता है"), [
+        X("Kisaanon ka samooh (kitne bhi kisaan, kitni bhi zameen)", "A group of farmers (any number, any land size)", "किसानों का समूह (कितने भी किसान, कितनी भी ज़मीन)"),
+        X("Koi bhi kshetra (core / buffer ya samanya)", "Any area (core / buffer or general)", "कोई भी क्षेत्र (कोर / बफर या सामान्य)"),
+        X("Samooh aam ke liye taiyaar nahi, ya kshetra aam ke layak nahi", "The group is not ready for mango, or the area does not suit mango", "समूह आम के लिए तैयार नहीं, या क्षेत्र आम के लायक नहीं")]],
+      [X("Kya lagega", "What is planted", "क्या लगेगा"), [
+        X("Sirf baans", "Bamboo only", "सिर्फ़ बांस"),
+        X("Poore samooh ki zameen par ek fencing", "One fence around the whole group's land", "पूरे समूह की ज़मीन पर एक फेंसिंग"),
+        X("Aam, haldi aur gaay nahi", "No mango, haldi or cows", "आम, हल्दी और गाय नहीं")]],
+      [X("Paani", "Water", "पानी"), [
+        X("Paani ka koi naya kaam nahi", "No new water works", "पानी का कोई नया काम नहीं"),
+        X("Jis tukde par paani hai, use pehle chunein", "Choose the plot with water first", "जिस टुकड़े पर पानी है, उसे पहले चुनें")]],
+      [X("Kisaan ka hissa (RG)", "Farmer's share (RG)", "किसान का हिस्सा (RG)"), [
+        X("RG nahi (0)", "No RG (0)", "RG नहीं (0)")]]
+    ],
+    m2b: [
+      [X("Kaun le sakta hai", "Who can join", "कौन ले सकता है"), [
+        X("Akela kisaan", "A single farmer", "अकेला किसान"),
+        X("Zameen 1–3 acre", "1–3 acres of land", "ज़मीन 1–3 एकड़"),
+        X("Kisaan sirf baans chahta hai, ya kshetra samanya hai (aam nahi lagta)", "The farmer wants bamboo only, or the area is general (no mango)", "किसान सिर्फ़ बांस चाहता है, या क्षेत्र सामान्य है (आम नहीं लगता)"),
+        X("Site pahunch ke bheetar ho", "The site must be within reach", "साइट पहुँच के भीतर हो")]],
+      [X("Kya lagega", "What is planted", "क्या लगेगा"), [
+        X("Baans, State Bamboo Mission (SBM) yojana se", "Bamboo, through the State Bamboo Mission (SBM) scheme", "बांस, राज्य बांस मिशन (SBM) योजना से"),
+        X("Fencing", "Fencing", "फेंसिंग"),
+        X("1–2 acre ke plot par baans ke saath ghaas ka beej, taaki model dikhe", "Grass seed with the bamboo on a 1–2 acre plot, so the model shows", "1–2 एकड़ के प्लॉट पर बांस के साथ घास का बीज, ताकि मॉडल दिखे"),
+        X("Aam, haldi, gaay aur paani ka kaam nahi", "No mango, haldi, cows or water works", "आम, हल्दी, गाय और पानी का काम नहीं")]],
+      [X("Kisaan ka hissa (RG)", "Farmer's share (RG)", "किसान का हिस्सा (RG)"), [
+        X("Pole ke liye RG (raashi abhi tay nahi)", "RG for the poles (amount not fixed yet)", "पोल के लिए RG (राशि अभी तय नहीं)"),
+        X("Baaki input kisaan khud dega", "The farmer gives the other inputs", "बाकी इनपुट किसान खुद देगा")]],
+      [X("Dhyan rakhein", "Keep in mind", "ध्यान रखें"), [
+        X("Tukda badhe to purane pole nayi seema par shift honge", "If the plot grows, old poles move to the new boundary", "टुकड़ा बढ़े तो पुराने पोल नई सीमा पर शिफ्ट होंगे"),
+        X("Pole shift hone par kisaan ka RG wapas nahi hoga", "The farmer's RG is not returned when poles move", "पोल शिफ्ट होने पर किसान का RG वापस नहीं होगा")]]
+    ],
+    m3: [
+      [X("Kaun le sakta hai", "Who can join", "कौन ले सकता है"), [
+        X("Akela kisaan, core / buffer kshetra me", "A single farmer in the core / buffer area", "अकेला किसान, कोर / बफर क्षेत्र में"),
+        X("Kisaan aam bhi lagana chahta hai", "The farmer wants to plant mango too", "किसान आम भी लगाना चाहता है"),
+        X("Aas-paas aur kisaan judne ki gunjaaish ho", "Room for nearby farmers to join", "आसपास और किसान जुड़ने की गुंजाइश हो"),
+        X("Paani ho ya na ho, dono chalega", "With or without water", "पानी हो या न हो, दोनों चलेगा")]],
+      [X("Uddeshya", "Aim", "उद्देश्य"), [
+        X("Aisa patch banana jise dekhkar aas-paas ke kisaan agle saal judein", "A patch that makes nearby farmers join next year", "ऐसा पैच बनाना जिसे देखकर आसपास के किसान अगले साल जुड़ें")]],
+      [X("Kya lagega", "What is planted", "क्या लगेगा"), [
+        X("Aam lagane wala har kisaan sirf 1 acre me aam lagata hai (200 paudhe)", "Each mango farmer plants mango on 1 acre only (200 plants)", "आम लगाने वाला हर किसान सिर्फ़ 1 एकड़ में आम लगाता है (200 पौधे)"),
+        X("Desi paudhe 25 decimal (0.25 acre) me; aam + desi = 1.25 acre, baaki zameen par baans. Bina aam wala kisaan bhi 0.25 acre me desi laga sakta hai", "Native trees on 25 decimal (0.25 acre); mango + natives = 1.25 acres, bamboo on the rest. A farmer without mango can also plant natives on 0.25 acre", "देसी पौधे 25 डिसमिल (0.25 एकड़) में; आम + देसी = 1.25 एकड़, बाकी ज़मीन पर बांस। बिना आम वाला किसान भी 0.25 एकड़ में देसी लगा सकता है"),
+        X("Aam, drip ke saath (drip sirf aam ke paudhon tak)", "Mango, with drip (drip to the mango plants only)", "आम, ड्रिप के साथ (ड्रिप सिर्फ़ आम के पौधों तक)"),
+        X("Aam ke saath haldi zaroori, doosre saal se", "Haldi with the mango is required, from the second year", "आम के साथ हल्दी अनिवार्य, दूसरे साल से"),
+        X("Baans aur fencing", "Bamboo and fencing", "बांस और फेंसिंग"),
+        X("1–2 acre ke plot par baans ke saath ghaas ka beej", "Grass seed with the bamboo on a 1–2 acre plot", "1–2 एकड़ के प्लॉट पर बांस के साथ घास का बीज")]],
+      [X("Gaay", "Cows", "गाय"), [
+        X("Gaay nahi hai: nayi gaay aur pashu shed", "No cow: a new cow and a cattle shed", "गाय नहीं है: नई गाय और पशु शेड"),
+        X("Gaay pehle se hai: napier aur pashu shed ka sudhaar", "Already has a cow: napier and shed repair", "गाय पहले से है: नेपियर और पशु शेड का सुधार")]],
+      [X("Paani", "Water", "पानी"), [
+        X("Kisaan ka apna paani hai: usi ka upyog, naya kaam nahi", "Farmer has their own water: use it, no new works", "किसान का अपना पानी है: उसी का उपयोग, नया काम नहीं"),
+        X("Apna paani nahi: vyavastha hum karenge, dabri ya maujooda srot pehle", "No water of their own: we arrange it, a dabri or existing source first", "अपना पानी नहीं: व्यवस्था हम करेंगे, डबरी या मौजूदा स्रोत पहले"),
+        X("Paani aas-paas ke kisaanon se saajha karne ki shart MoU me likhein", "Write the water-sharing condition into the MoU", "पानी आसपास के किसानों से साझा करने की शर्त MoU में लिखें")]],
+      [X("Kisaan ka hissa (RG)", "Farmer's share (RG)", "किसान का हिस्सा (RG)"), [
+        X("Laagat tay karte samay tay hoga", "Set when costs are fixed", "लागत तय करते समय तय होगा")]],
+      [X("Dhyan rakhein", "Keep in mind", "ध्यान रखें"), [
+        X("Tukda badhe to purane pole nayi seema par shift honge", "If the plot grows, old poles move to the new boundary", "टुकड़ा बढ़े तो पुराने पोल नई सीमा पर शिफ्ट होंगे")]]
+    ]
+  };
+  const ruHtml = (k) => '<div class="ru">' + RU[k].map(([hd, pts], i) => '<div class="rg"><div class="rh"><span class="rn">' + (i + 1) + "</span>" + t(hd) + '</div><ul class="rl">' + pts.map((p) => "<li>" + t(p) + "</li>").join("") + "</ul></div>").join("") + "</div>";
+  const ALL = [
+    X("<b>Zameen:</b> kaam wahi jahan zameen kisaan ke naam par ho ya maalik ki likhit sahmati ho, koi vivaad na ho.", "<b>Land:</b> work only where the land is in the farmer's name or has the owner's written consent, with no dispute.", "<b>ज़मीन:</b> काम वहीं जहाँ ज़मीन किसान के नाम पर हो या मालिक की लिखित सहमति हो, कोई विवाद न हो।"),
+    X("<b>Pole:</b> 6 feet cement pole, 4 x 3 inch; lakshya laagat Rs 150 prati pole, abhi pakki nahi (Rs 190 manzoor nahi); supplier khojenge. Baans ya lakdi ke pole nahi.", "<b>Poles:</b> 6 ft cement poles, 4 x 3 inch; target cost Rs 150 a pole, not fixed yet (Rs 190 not approved); a supplier is being found. No bamboo or wooden poles.", "<b>पोल:</b> 6 फीट सीमेंट पोल, 4 x 3 इंच; लक्ष्य लागत ₹150 प्रति पोल, अभी पक्की नहीं (₹190 मंज़ूर नहीं); सप्लायर खोजेंगे। बांस या लकड़ी के पोल नहीं।"),
+    X("<b>Jaali:</b> 5 feet oonchi, patli, 12 gauge. Sirf jaali ka prakaar badal sakta hai.", "<b>Mesh:</b> 5 ft high, thin, 12 gauge. Only the mesh type may change.", "<b>जाली:</b> 5 फीट ऊँची, पतली, 12 गेज। केवल जाली का प्रकार बदल सकता है।"),
+    X("<b>Aam:</b> sirf core/buffer me. Jahan aam, wahan drip (sirf paudhon tak) aur intercropping zaroori; haldi doosre saal se zaroori.", "<b>Mango:</b> only in core/buffer. Where there is mango, drip (to the plants only) and intercropping are required; turmeric from the second year.", "<b>आम:</b> केवल कोर/बफर में। जहाँ आम, वहाँ ड्रिप (केवल पौधों तक) और इंटरक्रॉपिंग अनिवार्य; हल्दी दूसरे साल से अनिवार्य।"),
+    X("<b>Likhit MoU:</b> sabhi shartein kisaan ke saath MoU me darj hongi.", "<b>Written MoU:</b> every condition goes into the MoU with the farmer.", "<b>लिखित MoU:</b> सभी शर्तें किसान के साथ MoU में दर्ज होंगी।"),
+    X("<b>RG:</b> jahan lein, likhein ki kis mad ke liye hai: pole, gaddha ya fencing.", "<b>RG:</b> wherever it is taken, write what it is for: poles, pits or fencing.", "<b>RG:</b> जहाँ लें, लिखें कि किस मद के लिए है: पोल, गड्ढा या फेंसिंग।")
+  ];
+  const OPEN = [
+    X("RG (laagat tay karte samay): 2B me pole ki raashi; Model 1 aur 3 me raashi aur mad.", "RG (when costs are fixed): the pole amount in 2B; the amount and purpose in Models 1 and 3.", "RG (लागत तय करते समय): 2B में पोल की राशि; मॉडल 1 और 3 में राशि और मद।"),
+    X("Cement pole ka supplier khojein aur bhaav pakka karein (lakshya Rs 150).", "Find a cement pole supplier and fix the price (target Rs 150).", "सीमेंट पोल का सप्लायर खोजें और भाव पक्का करें (लक्ष्य ₹150)।"),
+    X("Model 3 me kam se kam kitna acre.", "The minimum acres for Model 3.", "मॉडल 3 में कम से कम कितना एकड़।"),
+    X("Team poorv shartein par charcha karke unhe pakka kare (baithak me tay hua tha).", "The team discusses and confirms the pre-conditions (agreed in the meeting).", "टीम पूर्व शर्तों पर चर्चा करके उन्हें पक्का करे (बैठक में तय हुआ था)।"),
+    X("Aam ki laagat me kisaan ka hissa hoga ya nahi; shed par ek hi baat kya hogi (25 Dec ke faisle aur SOP me fark hai).", "Whether the farmer shares the mango cost; one agreed line on cattle sheds (the 25 Dec decision and the SOP differ).", "आम की लागत में किसान का हिस्सा होगा या नहीं; शेड पर एक ही बात क्या होगी (25 दिसंबर के फैसले और SOP में फर्क है)।"),
+    X("Desi paudhe kis model me milenge, SOP me abhi saaf nahi.", "Which model gets native trees is not yet clear in the SOP.", "देसी पौधे किस मॉडल में मिलेंगे, SOP में अभी साफ़ नहीं।")
+  ];
+
+  // ---- upar tick wali shartein, neeche saare model (chuna hua highlight) ----
+  const KEY = "nbl-model-v2";
+  let A = {};
+  try { A = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { A = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) {} };
+  // [key, label, kab dikhe]
+  const T = [
+    ["core", X("Core / Buffer kshetra", "Core / buffer area", "कोर / बफर क्षेत्र"), "", X("Tick nahi = samanya kshetra", "Unticked = general area", "टिक नहीं = सामान्य क्षेत्र")],
+    ["ac15", X("Samooh ki kul zameen kitni hai?", "Total land of the group?", "समूह की कुल ज़मीन कितनी है?"), "g", X("Kharche ke hisaab ke liye.", "Used for the cost estimate.", "खर्च के हिसाब के लिए।"), "num"],
+    ["f4", X("Samooh me kitne kisaan?", "How many farmers in the group?", "समूह में कितने किसान?"), "g", X("Aam wale % aur kharche ke liye.", "Used for the mango % and costs.", "आम वाले % और खर्च के लिए।"), "num"],
+    ["m75", X("Kitne kisaan aam lagayenge?", "How many will plant mango?", "कितने किसान आम लगाएँगे?"), "g", X("Model 1 ke liye 50% ya zyada. Inko aam, haldi aur gaay milegi.", "Model 1 needs 50% or more. They get mango, haldi and a cow.", "मॉडल 1 के लिए 50% या अधिक। इन्हें आम, हल्दी और गाय मिलेगी।"), "num"],
+    ["ropa", X("Aam bhi lagana chahta hai (Ropa)", "Wants mango too (Ropa)", "आम भी लगाना चाहता है (रोपा)"), "a", X("Tick nahi = sirf baans", "Unticked = bamboo only", "टिक नहीं = सिर्फ़ बांस")],
+    ["ac13", X("Kisaan ki zameen kitni hai?", "How much land does the farmer have?", "किसान की ज़मीन कितनी है?"), "a", X("Acre me likhein. Model 2B ke liye 1–3 acre.", "Enter in acres. Model 2B needs 1–3 acres.", "एकड़ में लिखें। मॉडल 2B के लिए 1–3 एकड़।"), "num"],
+    ["grow", X("Aas-paas vistaar ki gunjaaish", "Room to grow nearby", "आसपास विस्तार की गुंजाइश"), "a"],
+    ["wat", X("Apna paani hai", "Has own water", "अपना पानी है"), "a"]
+  ];
+  const acre = () => { const v = parseFloat(A.acre); return isFinite(v) && v > 0 ? v : null; };
+  const kisN = () => { const v = parseInt(A.kis, 10); return isFinite(v) && v > 0 ? v : null; };
+  const gacN = () => { const v = parseFloat((A.h || {}).acre); return isFinite(v) && v > 0 ? v : null; };
+  const gAcre = () => { const v = parseFloat((A.h || {}).acre); return isFinite(v) && v > 0 ? v : (acre() !== null ? acre() : 15); };
+  const mkN = () => { const v = parseInt(A.mk, 10); return isFinite(v) && v >= 0 && A.mk !== "" && A.mk != null ? v : null; };
+  const mPct = () => (mkN() !== null && kisN()) ? Math.round(mkN() / kisN() * 100) : null;
+  const on = (k) => k === "land" ? true : k === "m75" ? (mPct() !== null && mPct() >= 50) : k === "ac15" ? !!A.group : k === "f4" ? !!A.group : k === "ac13" ? (acre() !== null && acre() >= 1 && acre() <= 3) : !!A[k];
+  // kaunsa model banta hai
+  function pickModel() {
+    if (!on("land")) return { stop: 1 };
+    let alone = !on("group"), fell = false;
+    if (on("group")) {
+      if (on("ac15") && on("f4")) return { m: on("core") && (mPct() === null || mPct() >= 50) ? "m1" : "m2a" };
+      alone = true; fell = true;
+    }
+    if (on("ropa") && on("core")) return { m: "m3", fell };
+    return { m: "m2b", fell, noRopa: on("ropa") && !on("core") };
+  }
+  // har model ki shartein: [label, poori hui? (true/false/null = khet par jaanchein)]
+  function conds(k) {
+    const land = [t(X("Zameen: naam par / likhit sahmati", "Land: in their name / written consent", "ज़मीन: नाम पर / लिखित सहमति")), on("land")];
+    const G = [t(X("Samooh", "Group", "समूह")), on("group")], S = [t(X("Akela kisaan", "Single farmer", "अकेला किसान")), !on("group") || !(on("ac15") && on("f4"))];
+    const C = [t(X("Core / Buffer", "Core / buffer", "कोर / बफर")), on("core")];
+    if (k === "m1") return [G, C, [t(X("50%+ kisaan aam lagayein", "50%+ plant mango", "50%+ किसान आम लगाएँ")) + (mPct() !== null ? " (" + mkN() + "/" + kisN() + " = " + mPct() + "%)" : ""), mPct() === null ? null : mPct() >= 50], (listOn() ? [t(X("Aam kul 3 acre ya zyada", "3+ acres of mango in all", "आम कुल 3 एकड़ या अधिक")) + " (" + A.h.aam + ")", parseFloat(A.h.aam) >= 3] : [t(X("Aam kul 3–4 acre (khet par jaanchein)", "3–4 acres of mango in all (check on site)", "आम कुल 3–4 एकड़ (खेत पर जाँचें)")), null])];
+    if (k === "m2a") return [G, [t(X("Paani wale tukde ko prathmikta", "Plots with water first", "पानी वाले टुकड़े को प्राथमिकता")), null]];
+    if (k === "m2b") return [S, [t(X("1–3 acre", "1–3 acres", "1–3 एकड़")) + (acre() !== null ? " (" + t(X("likha", "entered", "लिखा")) + ": " + acre() + ")" : ""), acre() === null ? null : on("ac13")]];
+    return [S, C, [t(X("Aam bhi lagana chahta hai (Ropa)", "Wants mango too (Ropa)", "आम भी लगाना चाहता है (रोपा)")), on("ropa")], [t(X("Vistaar ki gunjaaish", "Room to grow", "विस्तार की गुंजाइश")), on("grow")], [t(X("Kam se kam acre: abhi tay nahi", "Minimum acres: not decided", "कम से कम एकड़: अभी तय नहीं")), null]];
+  }
+  // ---- samooh: kisaan-wise list ----
+  // niyam (Rajesh, 29 Dec): aam lagane wala har kisaan sirf 1 acre me aam lagata hai
+  const aacOf = (r) => { const x = parseFloat(r.ac); return r.aam ? (isFinite(x) && x > 0 ? Math.min(1, x) : 1) : 0; };
+  // desi paudhe 25 decimal (0.25 acre) par: aam wale kisaan ke liye fix (aam + desi = 1.25), baaki kisaan desi lagayein to 0.25. Pehle: sirf aam wale (0.25 acre) zameen par; aam + desi = 1.25 acre, baaki baans
+  const dacOf = (r) => { const x = parseFloat(r.ac), z = isFinite(x) && x > 0 ? x : 1; const d = parseFloat(r.des); return (r.aam || (isFinite(d) && d > 0)) ? Math.min(0.25, Math.max(z - aacOf(r), 0)) : 0; };
+  const listOn = () => !!(A.group && Array.isArray(A.fl) && A.fl.length);
+  function applyList() {
+    if (!listOn()) return;
+    const f = A.fl, n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; }, rd = (x) => Math.round(x * 100) / 100;
+    A.h = A.h || {};
+    A.kis = String(f.length); A.mk = String(f.filter((r) => r.aam).length);
+    A.h.acre = String(rd(f.reduce((a, r) => a + n2(r.ac), 0)));
+    A.h.aam = String(rd(f.reduce((a, r) => a + aacOf(r), 0)));
+    A.h.ak = A.mk; A.h.have = String(f.filter((r) => r.aam && r.gaay).length); A.h.des = String(f.reduce((a, r) => a + Math.round(n2(r.des)), 0)); A.h.desAc = String(rd(f.reduce((a, r) => a + dacOf(r), 0))); delete A.h.kis;
+  }
+  function flHtml() {
+    const f = A.fl || [];
+    let h = '<div class="step"><span class="sn">2</span><div class="sb"><div class="st">' + t(X("Kisaanon ki list", "List of farmers", "किसानों की सूची")) + ' <span class="hint">' + t(X("(zaroori nahi; bharne par neeche ke number isi se banenge)", "(optional; once filled, the numbers below come from it)", "(ज़रूरी नहीं; भरने पर नीचे के नंबर इसी से बनेंगे)")) + "</span></div>";
+    if (f.length) {
+      h += '<div class="tw"><table class="flt"><thead><tr><th>#</th><th>' + [X("Kisaan ka naam", "Farmer name", "किसान का नाम"), X("Zameen (acre)", "Land (acres)", "ज़मीन (एकड़)"), X("Aam lagayega", "Will plant mango", "आम लगाएगा"), X("Aam (1 acre)", "Mango (1 acre)", "आम (1 एकड़)"), X("Gaay pehle se hai", "Already has a cow", "गाय पहले से है"), X("Desi paudhe (0.25 acre)", "Native plants (0.25 acre)", "देसी पौधे (0.25 एकड़)"), ""].map((x) => t(x)).join("</th><th>") + "</th></tr></thead><tbody>";
+      f.forEach((r, i) => {
+        h += "<tr><td>" + (i + 1) + '</td><td><input type="text" data-fl="' + i + '" data-f="n" value="' + esc(r.n || "") + '"></td><td><input type="number" min="0" step="0.1" data-fl="' + i + '" data-f="ac" value="' + esc(r.ac || "") + '"></td>' +
+          '<td class="c"><input type="checkbox" data-fl="' + i + '" data-f="aam"' + (r.aam ? " checked" : "") + '></td><td class="c">' + (r.aam ? aacOf(r) + " ac" : "—") + '</td>' +
+          '<td class="c"><input type="checkbox" data-fl="' + i + '" data-f="gaay"' + (r.gaay ? " checked" : "") + (r.aam ? "" : " disabled") + '></td><td><input type="number" min="0" step="1" data-fl="' + i + '" data-f="des" value="' + esc(r.des || "") + '"></td><td><button type="button" class="del" data-fd="' + i + '" aria-label="remove">✕</button></td></tr>';
+      });
+      const n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
+      h += '</tbody><tfoot><tr><td></td><td>' + t(X("Kul", "Total", "कुल")) + " " + f.length + "</td><td>" + Math.round(f.reduce((a, r) => a + n2(r.ac), 0) * 100) / 100 + '</td><td class="c">' + f.filter((r) => r.aam).length + "</td><td>" + Math.round(f.reduce((a, r) => a + aacOf(r), 0) * 100) / 100 + '</td><td class="c">' + f.filter((r) => r.aam && r.gaay).length + "</td><td>" + f.reduce((a, r) => a + Math.round(n2(r.des)), 0) + "</td><td></td></tr></tfoot></table></div>";
+    }
+    h += '<div class="flbar"><button type="button" class="btn ghost" id="fladd">+ ' + t(X("Kisaan jodein", "Add farmer", "किसान जोड़ें")) + '</button><span id="flchips" class="flbar">' + flChips() + "</span></div></div></div>";
+    return h;
+  }
+  function flChips() {
+    const f = A.fl || []; let chips = "";
+    if (f.length) {
+      const pm = pickModel() || {}, ha = pm.m === "m1" || pm.m === "m3", n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; }, rd = (x) => Math.round(x * 100) / 100;
+      const aAc = ha ? f.reduce((x, r) => x + aacOf(r), 0) : 0, dAc = f.reduce((x, r) => x + dacOf(r), 0), bAc = Math.max(f.reduce((x, r) => x + n2(r.ac), 0) - aAc - dAc, 0);
+      const dPl = f.reduce((x, r) => x + Math.round(n2(r.des)), 0), chip = (cls, lab, ac, pl) => '<span class="flc ' + cls + '"><b>' + t(lab) + "</b> " + rd(ac) + " " + t(X("acre", "acres", "एकड़")) + " · " + pl.toLocaleString("en-IN") + " " + t(X("paudhe", "plants", "पौधे")) + "</span>";
+      chips = chip("fa", X("Aam", "Mango", "आम"), aAc, Math.round(aAc * rv("mDen"))) + chip("fb", X("Baans", "Bamboo", "बांस"), bAc, Math.round(bAc * rv("bDen"))) + chip("fd", X("Desi", "Native", "देसी"), dAc, dPl);
+    }
+    return chips;
+  }
+  const li = (cls, s) => '<li class="' + cls + '">' + s + "</li>";
+  function qHtml() {
+    const g = A.group, chosen = g === true || g === false;
+    let h = '<div class="panel"><div class="step"><span class="sn">1</span><div class="sb"><div class="st">' + t(X("Kisaan kaun hai?", "Who is the farmer?", "किसान कौन है?")) + '</div><div class="seg">' +
+      [[false, X("Akela kisaan", "Single farmer", "अकेला किसान")], [true, X("Samooh (kai kisaan)", "Group (several farmers)", "समूह (कई किसान)")]].map(([v, lab]) => '<button type="button" class="' + (g === v ? "on" : "") + '" data-g="' + (v ? 1 : 0) + '">' + t(lab) + "</button>").join("") +
+      '</div></div><button class="reset" id="rst">↻ ' + t(W.reset) + "</button></div>";
+    if (g === true) h += flHtml();
+    h += '<div class="step"><span class="sn' + (chosen ? "" : " dim") + '">' + (g === true ? 3 : 2) + '</span><div class="sb"><div class="st">' + t(X("Jo sahi hai, us par tick karein", "Tick what is true", "जो सही है, उस पर टिक करें")) + "</div>";
+    if (!chosen) h += '<div class="hint">' + t(X("Pehle upar chuniye: akela kisaan ya samooh.", "First choose above: single farmer or group.", "पहले ऊपर चुनें: अकेला किसान या समूह।")) + "</div>";
+    else {
+      const fell = g && !(on("ac15") && on("f4"));
+      h += '<div class="ticks">';
+      T.forEach(([k, lab, sc, sub, typ]) => {
+        if (sc === "g" && !g) return;
+        if (sc === "a" && g && !fell) return;
+        if (typ === "num") { const nk = k === "f4" ? "kis" : k === "m75" ? "mk" : k === "ac15" ? "gac" : "acre", isK = nk === "kis" || nk === "mk", v = nk === "kis" ? kisN() : nk === "mk" ? mkN() : nk === "gac" ? gacN() : acre();
+          const pc = nk === "mk" ? '<b class="pct' + (mPct() === null ? "" : mPct() >= 50 ? " ok" : " no") + '" id="mkpct">' + (mPct() === null ? "" : mPct() + "%") + "</b>" : "";
+          h += '<label class="tk nb' + (v !== null ? " on" : "") + '"><span>' + t(lab) + "<small>" + t(sub) + '</small><span class="nrow"><input type="number" inputmode="' + (isK ? "numeric" : "decimal") + '" min="0" step="' + (isK ? 1 : 0.1) + '" data-n="' + nk + '" value="' + (v !== null ? v : "") + '"' + (listOn() && nk !== "acre" ? " disabled" : "") + '" placeholder="' + (isK ? "0" : "0.0") + '"> ' + t(isK ? X("kisaan", "farmers", "किसान") : X("acre", "acres", "एकड़")) + pc + "</span></span></label>"; return; }
+        h += '<label class="tk' + (on(k) ? " on" : "") + '"><input type="checkbox" data-k="' + k + '"' + (on(k) ? " checked" : "") + "><span>" + t(lab) + (sub ? "<small>" + t(sub) + "</small>" : "") + "</span></label>";
+      });
+      h += "</div>";
+      if (fell && (kisN() !== null || mkN() !== null)) h += '<div class="hint warnline">' + t(X("Kisaan 4 se kam hain ya kul acre (neeche hisaab me) 15 se kam hai, isliye har kisaan ko akela maana gaya. Akela kisaan wali shartein bhi upar aa gayi hain.", "Fewer than 4 farmers or under 15 acres in all (in the costs below), so each farmer counts as single. The single-farmer conditions now show above.", "किसान 4 से कम हैं या कुल एकड़ (नीचे हिसाब में) 15 से कम है, इसलिए हर किसान को अकेला माना गया। अकेले किसान वाली शर्तें भी ऊपर आ गई हैं।")) + "</div>";
+    }
+    return h + "</div></div></div>";
+  }
+  function modelsHtml() {
+    const chosen = A.group === true || A.group === false, r = chosen ? pickModel() : null;
+    let h = '<div class="mhead"><h2>' + t(X("Model", "Models", "मॉडल")) + "</h2>";
+    if (!chosen) h += '<span class="hint">' + t(X("Upar chunte hi sahi model yahan chamkega.", "The fitting model lights up here as you choose.", "ऊपर चुनते ही सही मॉडल यहाँ चमकेगा।")) + "</span>";
+    else if (r.stop) h += '<span class="msg red">' + t(X("Zameen wali shart tick nahi: iske bina kisi model me kaam shuru nahi.", "Land condition not ticked: no model can start without it.", "ज़मीन वाली शर्त टिक नहीं: इसके बिना किसी मॉडल में काम शुरू नहीं।")) + "</span>";
+    else if (r.noRopa) h += '<span class="msg amber">' + t(X("Samanya kshetra me aam (Ropa) nahi lagta, isliye sirf baans (2B).", "No mango (Ropa) in a general area, so bamboo only (2B).", "सामान्य क्षेत्र में आम (रोपा) नहीं लगता, इसलिए सिर्फ़ बांस (2B)।")) + "</span>";
+    h += '</div><div class="mgrid">';
+    ["m1", "m2a", "m2b", "m3"].forEach((k) => {
+      const m = M[k], sel = r && !r.stop && r.m === k, cs = conds(k), done = cs.filter((c) => c[1] === true).length, tot = cs.filter((c) => c[1] !== null).length, bad = cs.some((c) => c[1] === false);
+      h += '<div class="mc m-' + k + (sel ? " sel" : "") + (r && !sel ? " dimc" : "") + '"><div class="mtop"><span class="code">' + m.code + "</span>" + (sel ? '<span class="pick">✓ ' + t(X("Yahi model", "This model", "यही मॉडल")) + "</span>" : "") + "</div>" +
+        '<div class="mname">' + t(m.name).replace(/^[^:]*:\s*/, "") + '</div><div class="mline">' + t(m.line) + "</div>" +
+        (chosen ? '<div class="meter"><i style="width:' + (tot ? Math.round((done / tot) * 100) : 0) + '%"></i></div><div class="mcount">' + done + "/" + tot + " " + t(X("shartein poori", "conditions met", "शर्तें पूरी")) + "</div>" : "") +
+        '<ul class="ck">' + cs.map(([s2, ok]) => li(!chosen ? "n" : ok === true ? "y" : ok === false ? "x" : "u", s2)).join("") + "</ul>" +
+        (sel && bad ? '<p class="badn">' + t(X("✗ wali shart poori hone tak kaam shuru na karein.", "Do not start until the ✗ conditions are met.", "✗ वाली शर्तें पूरी होने तक काम शुरू न करें।")) + "</p>" : "") + "</div>";
+    });
+    h += "</div>";
+    const k = r && !r.stop ? r.m : null;
+    if (k) {
+      const m = M[k];
+      let water = t(m.water);
+      if (k === "m3") water = on("wat") ? t(X("Kisaan ka apna paani; naya kaam nahi. Paani saajha karne ki shart MoU me.", "The farmer's own water; no new works. Water-sharing goes into the MoU.", "किसान का अपना पानी; नया काम नहीं। पानी साझा करने की शर्त MoU में।")) : t(X("Vyavastha hum karenge; dabri ya maujooda srot pehle.", "We arrange it; a dabri or existing source first.", "व्यवस्था हम करेंगे; डबरी या मौजूदा स्रोत पहले।"));
+      const box = (lab, v) => '<div class="fact"><div class="fl">' + t(lab) + '</div><div class="fv">' + v + "</div></div>";
+      h += '<div class="detail m-' + k + '"><h2>' + t(m.name) + ": " + t(X("kya milega aur niyam", "what it includes and the rules", "क्या मिलेगा और नियम")) + '</h2><div class="facts">' + box(W.plant, t(m.plant)) + box(W.water, water) + box(W.cow, t(m.cow)) + box(W.rg, t(m.rg)) + "</div>" +
+        '<h3>' + t(W.mrules) + "</h3>" + ruHtml(k) + '<h3>' + t(W.allr) + '</h3><ul class="pl">' + ALL.map((x) => "<li>" + t(x) + "</li>").join("") + "</ul></div>";
+    }
+    return h;
+  }
+
+  function allHtml() {
+    const fm = (k) => '<span class="fm">' + t(M[k].name).split(":")[0] + "</span>";
+    let h = '<div class="flow"><div class="fbox"><div class="fhead">' + t(X("Kisaan", "Farmer", "किसान")) + " → " + t(X("Akela", "Single", "अकेला")) + '</div>' +
+      '<div class="note" style="margin-bottom:8px">' + t(X("Kisaan chunta hai: Ropa (poora) ya sirf baans", "The farmer chooses: Ropa (full) or bamboo only", "किसान चुनता है: रोपा (पूरा) या सिर्फ़ बांस")) + "</div>" +
+      '<div class="fsplit"><div class="fk"><b>' + t(X("Core / Buffer", "Core / Buffer", "कोर / बफर")) + "</b>" + t(X("Ropa (poora)", "Ropa (full)", "रोपा (पूरा)")) + " → " + fm("m3") + "<br>" + t(X("Sirf baans", "Bamboo only", "सिर्फ़ बांस")) + " → " + fm("m2b") + '</div><div class="fk"><b>' + t(X("Samanya", "General", "सामान्य")) + "</b>" + t(X("Ropa (poora)", "Ropa (full)", "रोपा (पूरा)")) + ' → <span class="fm no">' + t(X("Nahi (aam sirf core/buffer)", "No (mango only in core/buffer)", "नहीं (आम केवल कोर/बफर)")) + "</span><br>" + t(X("Sirf baans", "Bamboo only", "सिर्फ़ बांस")) + " → " + fm("m2b") + "</div></div></div>" +
+      '<div class="fbox"><div class="fhead">' + t(X("Kisaan", "Farmer", "किसान")) + " → " + t(X("Samooh", "Group", "समूह")) + '</div>' +
+      '<div class="note" style="margin-bottom:8px">' + t(X("Samooh me acre aur kisaan ki koi seema nahi. Core/buffer aur 50%+ kisaan aam lagayein to Model 1, nahi to 2A.", "No acre or farmer limit for a group. Core/buffer with 50%+ planting mango is Model 1, otherwise 2A.", "समूह में एकड़ और किसान की कोई सीमा नहीं। कोर/बफर और 50%+ किसान आम लगाएँ तो मॉडल 1, नहीं तो 2A।")) + "</div>" +
+      '<div class="fsplit"><div class="fk"><b>' + t(X("Core / Buffer", "Core / Buffer", "कोर / बफर")) + "</b>" + t(X("50%+ aam lagayenge", "50%+ plant mango", "50%+ आम लगाएँगे")) + " → " + fm("m1") + "<br>" + t(X("Aam ke liye taiyaar nahi", "Not ready for mango", "आम के लिए तैयार नहीं")) + " → " + fm("m2a") + '</div><div class="fk"><b>' + t(X("Samanya", "General", "सामान्य")) + "</b>" + t(X("Sirf baans", "Bamboo only", "सिर्फ़ बांस")) + " → " + fm("m2a") + "</div></div></div></div>" +
+      '<p class="note">' + t(X("Pehli shart har jagah: zameen naam par ya likhit sahmati, koi vivaad nahi. Phir model ki shartein (conditions).", "First condition everywhere: land in their name or written consent, no dispute. Then the model's conditions.", "पहली शर्त हर जगह: ज़मीन नाम पर या लिखित सहमति, कोई विवाद नहीं। फिर मॉडल की शर्तें।")) + "</p>";
+    h += '<div class="scroll"><table><tr><th>' + t(X("Model", "Model", "मॉडल")) + "</th><th>" + t(W.pre) + "</th><th>" + t(W.plant) + "</th><th>" + t(W.water) + "</th><th>" + t(W.cow) + "</th><th>" + t(W.rg) + "</th></tr>";
+    ["m1", "m2a", "m2b", "m3"].forEach((k) => { const m = M[k]; h += "<tr><td><b>" + t(m.name) + "</b></td><td>" + t(m.pre) + "</td><td>" + t(m.plant) + "</td><td>" + t(m.water) + "</td><td>" + t(m.cow) + "</td><td>" + t(m.rg) + "</td></tr>"; });
+    return h + "</table></div>";
+  }
+  function rulesHtml() {
+    let h = '<div class="card"><h3 style="margin-top:0">' + t(W.allr) + '</h3><ul class="pl">' + ALL.map((x) => "<li>" + t(x) + "</li>").join("") + "</ul></div>";
+    ["m1", "m2a", "m2b", "m3"].forEach((k) => { const m = M[k]; h += '<div class="card m-' + k + '"><h3 style="margin-top:0">' + t(m.name) + '</h3>' + ruHtml(k) + "</div>"; });
+    return h;
+  }
+  function openHtml() { return '<div class="card"><ul class="ck">' + OPEN.map((x) => li("u", t(x))).join("") + '</ul><p class="note" style="margin:8px 0 0">' + t(X("Ye baatein tay hone par is page me jod di jaayengi.", "These will be added here once decided.", "ये बातें तय होने पर इस पेज में जोड़ दी जाएँगी।")) + "</p></div>"; }
+  function oldHtml() { return '<p class="note">' + t(W.oldNote) + ' <a href="purana.html" target="_blank" rel="noopener">' + t(W.openOld) + ' ↗</a></p><iframe class="old" src="purana.html" title="NBL Planning Tool"></iframe>'; }
+
+  let tab = "pick"; try { tab = sessionStorage.getItem("nbl-tab") || "pick"; } catch (e) {}
+  // ---- 3 saal ka kharcha (rate: Vibhor ji ke NBL Planning Tool ke Common assumptions, Dec 2026) ----
+  const RK = "nbl-rates-v2";
+  // rate: Vibhor ji ke "Planning Tool: NBL" ke Common assumptions (settings/rates, 29 Dec 2026 13:48 IST); jo wahan badla nahi, wo tool ka default
+  const U = (hl, en, hi) => X(hl, en, hi);
+  const R = [
+    ["fPoleP", X("Cement pole", "Cement pole", "सीमेंट पोल"), 190, U("Rs prati pole", "Rs per pole", "रु. प्रति पोल")],
+    ["fGap", X("Do pole ke beech doori", "Gap between poles", "दो पोल के बीच दूरी"), 3, U("meter", "metres", "मीटर")],
+    ["fMeshP", X("Jaali", "Mesh", "जाली"), 80, U("Rs (tool ki ikai)", "Rs (tool's unit)", "रु. (टूल की इकाई)")],
+    ["fMeshM", X("Jaali guna", "Mesh multiplier", "जाली गुणा"), 1.8, U("prati meter seema", "per metre of boundary", "प्रति मीटर सीमा")],
+    ["fGateP", X("Gate", "Gate", "गेट"), 5500, U("Rs prati gate", "Rs per gate", "रु. प्रति गेट")],
+    ["fGateAc", X("Ek gate kitne acre par", "Acres per gate", "एक गेट कितने एकड़ पर"), 20, U("acre", "acres", "एकड़")],
+    ["landprep", X("Zameen ki taiyaari", "Land preparation", "ज़मीन की तैयारी"), 600, U("Rs prati acre", "Rs per acre", "रु. प्रति एकड़")],
+    ["fire", X("Aag se bachaav", "Fire protection", "आग से बचाव"), 1000, U("Rs prati acre, har saal", "Rs per acre a year", "रु. प्रति एकड़, हर साल")],
+    ["soil", X("Mitti jaanch", "Soil test", "मिट्टी जाँच"), 200, U("Rs prati patch, har saal", "Rs per patch a year", "रु. प्रति पैच, हर साल")],
+    ["monitor", X("Nigrani", "Monitoring", "निगरानी"), 0, U("Rs prati patch, saal 2–3", "Rs per patch, Years 2–3", "रु. प्रति पैच, साल 2–3")],
+    ["bDen", X("Baans ke paudhe", "Bamboo saplings", "बांस के पौधे"), 449, U("prati acre", "per acre", "प्रति एकड़")],
+    ["bBuy", X("Baans paudha (EFF khareede)", "Bamboo sapling (EFF buys)", "बांस पौधा (EFF खरीदे)"), 25, U("Rs prati paudha", "Rs per sapling", "रु. प्रति पौधा")],
+    ["bPlant", X("Baans ropai (transport 5 + gaddha 2 + bharai 1 + vermi 4 + chlorpyriphos 3 + NPK 3)", "Bamboo planting (transport 5 + pit 2 + filling 1 + vermi 4 + chlorpyriphos 3 + NPK 3)", "बांस रोपाई (ट्रांसपोर्ट 5 + गड्ढा 2 + भराई 1 + वर्मी 4 + क्लोरपायरीफॉस 3 + NPK 3)"), 18, U("Rs prati paudha", "Rs per sapling", "रु. प्रति पौधा")],
+    ["bRpl", X("Baans dobara paudha", "Bamboo replacement", "बांस दोबारा पौधा"), 18, U("Rs prati paudha", "Rs per sapling", "रु. प्रति पौधा")],
+    ["sbmN", X("Baans paudha (sarkar/SBM nursery)", "Bamboo sapling (SBM nursery)", "बांस पौधा (SBM नर्सरी)"), 18, U("Rs prati paudha", "Rs per sapling", "रु. प्रति पौधा")],
+    ["bSurv", X("Baans bache", "Bamboo survival", "बांस बचे"), 85, U("%", "%", "%")],
+    ["bPc", X("Baans keet niyantran", "Bamboo pest control", "बांस कीट नियंत्रण"), 0, U("Rs prati acre, saal 1–3", "Rs per acre, Years 1–3", "रु. प्रति एकड़, साल 1–3")],
+    ["mDen", X("Aam ke paudhe", "Mango grafts", "आम के पौधे"), 200, U("prati acre", "per acre", "प्रति एकड़")],
+    ["mBuy", X("Aam paudha", "Mango graft", "आम पौधा"), 60, U("Rs prati paudha", "Rs per graft", "रु. प्रति पौधा")],
+    ["mPlant", X("Aam ropai (transport 11 + gaddha 47 + bharai 8 + gobar khaad 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6)", "Mango planting (transport 11 + pit 47 + filling 8 + FYM 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6)", "आम रोपाई (ट्रांसपोर्ट 11 + गड्ढा 47 + भराई 8 + गोबर खाद 20 + क्लोरपायरीफॉस 7 + ह्यूमिक 1.9 + सल्फर 0.2 + कॉपर सल्फेट 1.2 + COC 0.9 + स्प्रे पंप 6)"), 103.2, U("Rs prati paudha", "Rs per plant", "रु. प्रति पौधा")],
+    ["mCare", X("Aam khaad-dawa saal 2 (gobar 20 + chlorpyriphos 7 + humic, sulphur, copper, COC 4.2)", "Mango supplements Year 2 (FYM 20 + chlorpyriphos 7 + humic, sulphur, copper, COC 4.2)", "आम खाद-दवा साल 2 (गोबर 20 + क्लोरपायरीफॉस 7 + ह्यूमिक, सल्फर, कॉपर, COC 4.2)"), 31.2, U("Rs prati paudha", "Rs per plant", "रु. प्रति पौधा")],
+    ["mRpl", X("Aam dobara paudha", "Mango replacement", "आम दोबारा पौधा"), 60, U("Rs prati paudha", "Rs per graft", "रु. प्रति पौधा")],
+    ["mSurv", X("Aam bache", "Mango survival", "आम बचे"), 95, U("%", "%", "%")],
+    ["mPc", X("Aam keet niyantran", "Mango pest control", "आम कीट नियंत्रण"), 4, U("Rs prati paudha, saal 1–3", "Rs per plant, Years 1–3", "रु. प्रति पौधा, साल 1–3")],
+    ["nBuy", X("Desi paudha", "Native sapling", "देसी पौधा"), 25, U("Rs prati paudha", "Rs per sapling", "रु. प्रति पौधा")],
+    ["nPlant", X("Desi ropai (transport 5, gaddha 47, bharai 8, gobar 20, chlorpyriphos 7)", "Native planting (transport 5, pit 47, filling 8, FYM 20, chlorpyriphos 7)", "देसी रोपाई (ट्रांसपोर्ट 5, गड्ढा 47, भराई 8, गोबर 20, क्लोरपायरीफॉस 7)"), 87, U("Rs prati paudha", "Rs per plant", "रु. प्रति पौधा")],
+    ["nSurv", X("Desi kitne bachte hain", "Native survival", "देसी कितने बचते हैं"), 65, U("%", "%", "%")],
+    ["nRpl", X("Desi dobara lagana", "Native replanting", "देसी दोबारा लगाना"), 25, U("Rs prati paudha, saal 2", "Rs per plant, Year 2", "रु. प्रति पौधा, साल 2")],
+    ["nPc", X("Desi keet niyantran", "Native pest control", "देसी कीट नियंत्रण"), 4, U("Rs prati paudha, saal 1–3", "Rs per plant, Years 1–3", "रु. प्रति पौधा, साल 1–3")],
+    ["drip", X("Drip set (200 paudhe)", "Drip set (200 plants)", "ड्रिप सेट (200 पौधे)"), 15000, U("Rs prati set", "Rs per set", "रु. प्रति सेट")],
+    ["pond", X("Talab / dabri khudai", "Pond / dabri digging", "तालाब / डबरी खुदाई"), 150000, U("Rs prati talab", "Rs per pond", "रु. प्रति तालाब")],
+    ["pFix", X("Dabri gahrikaran / marammat", "Dabri deepening / repair", "डबरी गहरीकरण / मरम्मत"), 150000, U("Rs prati dabri", "Rs per dabri", "रु. प्रति डबरी")],
+    ["pumpFix", X("Pump marammat", "Pump repair", "पंप मरम्मत"), 15000, U("Rs prati pump set", "Rs per pump set", "रु. प्रति पंप सेट")],
+    ["pump", X("Pump, pipe, saamaan", "Pump, pipes, materials", "पंप, पाइप, सामान"), 50000, U("Rs prati set", "Rs per set", "रु. प्रति सेट")],
+    ["hSeed", X("Haldi beej (400 kg × Rs 30 + transport Rs 8)", "Haldi seed (400 kg × Rs 30 + transport Rs 8)", "हल्दी बीज (400 किलो × रु. 30 + ट्रांसपोर्ट रु. 8)"), 15200, U("Rs prati acre, ek baar", "Rs per acre, once", "रु. प्रति एकड़, एक बार")],
+    ["hIn", X("Haldi kheti (taiyaari 4,000, keet 1,000, jaivik 1,800, gobar 6,000)", "Haldi inputs (prep 4,000, pest 1,000, bio 1,800, compost 6,000)", "हल्दी खेती (तैयारी 4,000, कीट 1,000, जैविक 1,800, गोबर 6,000)"), 12800, U("Rs prati acre, har mausam", "Rs per acre a season", "रु. प्रति एकड़, हर मौसम")],
+    ["cow", X("Gaay", "Cow", "गाय"), 35000, U("Rs prati gaay", "Rs per cow", "रु. प्रति गाय")],
+    ["shed", X("Pashu shed aur saamaan", "Cattle shed and materials", "पशु शेड और सामान"), 24000, U("Rs prati gaay", "Rs per cow", "रु. प्रति गाय")],
+    ["feed", X("Chaara (saal 1)", "Feed (Year 1)", "चारा (साल 1)"), 5000, U("Rs prati gaay", "Rs per cow", "रु. प्रति गाय")],
+    ["ins", X("Gaay beema", "Cow insurance", "गाय बीमा"), 500, U("Rs prati gaay, saal 1", "Rs per cow, Year 1", "रु. प्रति गाय, साल 1")],
+    ["vacc", X("Teeka", "Vaccination", "टीका"), 500, U("Rs prati gaay, saal 1", "Rs per cow, Year 1", "रु. प्रति गाय, साल 1")],
+    ["napier", X("Napier beej", "Napier slips", "नेपियर बीज"), 1800, U("Rs prati kisaan", "Rs per farmer", "रु. प्रति किसान")],
+    ["shedFix", X("Pashu shed sudhar", "Cattle shed repair", "पशु शेड सुधार"), 24000, U("Rs prati kisaan (naye shed jitna, Rajesh ji 29 Dec)", "Rs per farmer (same as a new shed, Rajesh ji 29 Dec)", "रु. प्रति किसान (नए शेड जितना, राजेश जी 29 दिसंबर)")],
+    ["captain", X("Patch captain", "Patch captain", "पैच कैप्टन"), 8500, U("Rs mahina", "Rs a month", "रु. महीना")],
+    ["capAc", X("Ek captain kitne acre", "Acres per captain", "एक कैप्टन कितने एकड़"), 30, U("acre", "acres", "एकड़")],
+    ["fMango", X("Kisaan: aam ki dekhbhaal", "Farmer: mango inputs", "किसान: आम की देखभाल"), 5000, U("Rs prati aam acre, saal 3 se", "Rs per mango acre, from Year 3", "रु. प्रति आम एकड़, साल 3 से")],
+    ["fDrip", X("Kisaan: drip marammat", "Farmer: drip upkeep", "किसान: ड्रिप मरम्मत"), 1000, U("Rs prati set, saal 3 se", "Rs per set, from Year 3", "रु. प्रति सेट, साल 3 से")],
+    ["fHaldi", X("Kisaan: haldi ka nakad kharcha", "Farmer: haldi cash cost", "किसान: हल्दी का नकद खर्च"), 10000, U("Rs prati haldi acre, saal 3 se", "Rs per haldi acre, from Year 3", "रु. प्रति हल्दी एकड़, साल 3 से")],
+    ["fFeed", X("Kisaan: gaay ka chaara", "Farmer: cow feed", "किसान: गाय का चारा"), 8000, U("Rs prati gaay, saal 2 se", "Rs per cow, from Year 2", "रु. प्रति गाय, साल 2 से")],
+    ["fNap", X("Kisaan: napier ka kharcha", "Farmer: napier cost", "किसान: नेपियर का खर्च"), 3500, U("Rs prati acre, har saal", "Rs per acre a year", "रु. प्रति एकड़, हर साल")],
+    ["fVacc", X("Kisaan: teeka (saal 2 se)", "Farmer: vaccination (from Year 2)", "किसान: टीका (साल 2 से)"), 500, U("Rs prati gaay, har saal", "Rs per cow a year", "रु. प्रति गाय, हर साल")],
+    ["rgTrB", X("RG: baans transport wapas", "RG: bamboo transport returned", "RG: बांस ट्रांसपोर्ट वापस"), 81, U("% (Rs 5 prati paudha par)", "% (of Rs 5 a plant)", "% (₹5 प्रति पौधा पर)")],
+    ["rgPitB", X("RG: baans gaddha + bharai wapas", "RG: bamboo pit + filling returned", "RG: बांस गड्ढा + भराई वापस"), 68, U("% (Rs 3 prati paudha par)", "% (of Rs 3 a plant)", "% (₹3 प्रति पौधा पर)")],
+    ["rgPitM", X("RG: aam gaddha + bharai wapas", "RG: mango pit + filling returned", "RG: आम गड्ढा + भराई वापस"), 83, U("% (Rs 55 prati paudha par)", "% (of Rs 55 a plant)", "% (₹55 प्रति पौधा पर)")]
+  ];
+  let RO = {};
+  try { RO = JSON.parse(localStorage.getItem(RK) || "{}") || {}; } catch (e) { RO = {}; }
+  const rv = (k) => { const v = parseFloat(RO[k]); return isFinite(v) ? v : R.find((x) => x[0] === k)[2]; };
+  const inr = (n) => "Rs " + Math.round(n).toLocaleString("en-IN");
+  const num = (v, d) => { const x = parseFloat(v); return isFinite(x) && x >= 0 ? x : d; };
+  function hIn(k) {
+    const H = A.h || {};
+    const acDef = acre() !== null ? acre() : A.group ? 15 : 2;
+    const ac = num(H.acre, acDef);
+    const aamDef = k === "m1" ? Math.min(3.5, ac) : k === "m3" ? Math.min(1, ac) : 0;
+    const hasAam = k === "m1" || k === "m3";
+    const akN = !hasAam ? 0 : k === "m3" ? 1 : num(H.ak, mkN() !== null ? mkN() : Math.ceil(num(H.kis, A.group ? (kisN() || 4) : 1) * 0.75));
+    return { ac, aam: !hasAam ? 0 : listOn() ? Math.min(num(H.aam, akN), ac) : Math.min(akN, ac), hasAam, kis: num(H.kis, A.group ? (kisN() || 4) : 1), ak: !hasAam ? 0 : k === "m3" ? 1 : num(H.ak, mkN() !== null ? mkN() : Math.ceil(num(H.kis, A.group ? (kisN() || 4) : 1) * 0.75)), have: 0, cows: 0, sbm: !!H.sbm,
+      water: H.water === undefined ? (k === "m3" && !on("wat")) : !!H.water, wfix: !!H.wfix, des: Math.max(Math.round(num(H.des, 0)), 0), desAc: 0 };
+  }
+  function hCalc(k) {
+    const I = hIn(k);
+    const H0 = A.h || {}; I.have = k === "m3" ? (H0.haveC ? 1 : 0) : Math.min(num(H0.have, 0), I.ak); I.cows = Math.max(I.ak - I.have, 0);
+    I.desAc = listOn() ? num(H0.desAc, 0) : Math.min(I.hasAam ? 0.25 * Math.max(I.ak, 1) : I.des ? 0.25 : 0, Math.max(I.ac - I.aam, 0));
+    const b = Math.max(I.ac - I.aam - I.desAc, 0), L = [], F = [];
+    const add = (arr, lab, how, y1, y2, y3) => { if (y1 || y2 || y3) arr.push([lab, how, y1 || 0, y2 || 0, y3 || 0]); };
+    const AC = " " + t(X("acre", "acres", "एकड़")), PL = " " + t(X("paudhe", "plants", "पौधे"));
+    const bPl = Math.round(b * rv("bDen")), mPl = Math.round(I.aam * rv("mDen")), bRep = Math.round(bPl * (1 - rv("bSurv") / 100)), mRep = Math.round(mPl * (1 - rv("mSurv") / 100));
+    const sets = Math.ceil(mPl / 200), caps = I.ac / Math.max(rv("capAc"), 1);
+    // fencing: chaukor maankar seema = 4 × √(acre × 4,047 m²)
+    const per = Math.round(4 * Math.sqrt(I.ac * 4046.86)), poles = Math.ceil(per / Math.max(rv("fGap"), 0.5)) + 1, gates = Math.max(1, Math.ceil(I.ac / Math.max(rv("fGateAc"), 1)));
+    I.per = per; I.poles = poles; I.gates = gates;
+    add(L, X("Fencing: cement pole", "Fencing: cement poles", "फेंसिंग: सीमेंट पोल"), poles + " × " + inr(rv("fPoleP")), poles * rv("fPoleP"));
+    add(L, X("Fencing: jaali", "Fencing: mesh", "फेंसिंग: जाली"), per + " m × " + rv("fMeshM") + " × " + inr(rv("fMeshP")), per * rv("fMeshM") * rv("fMeshP"));
+    add(L, X("Fencing: gate", "Fencing: gates", "फेंसिंग: गेट"), gates + " × " + inr(rv("fGateP")), gates * rv("fGateP"));
+    add(L, X("Zameen ki taiyaari", "Land preparation", "ज़मीन की तैयारी"), I.ac + AC + " × " + inr(rv("landprep")), I.ac * rv("landprep"));
+    add(L, X("Aag se bachaav", "Fire protection", "आग से बचाव"), I.ac + AC + " × " + inr(rv("fire")), I.ac * rv("fire"), I.ac * rv("fire"), I.ac * rv("fire"));
+    add(L, X("Mitti jaanch", "Soil test", "मिट्टी जाँच"), inr(rv("soil")), rv("soil"), rv("soil"), rv("soil"));
+    add(L, X("Nigrani", "Monitoring", "निगरानी"), inr(rv("monitor")), 0, rv("monitor"), rv("monitor"));
+    if (!I.sbm) add(L, X("Baans ke paudhe", "Bamboo saplings", "बांस के पौधे"), bPl.toLocaleString("en-IN") + PL + " × " + inr(rv("bBuy")), bPl * rv("bBuy"));
+    add(L, X("Baans ki ropai", "Bamboo planting", "बांस की रोपाई"), bPl.toLocaleString("en-IN") + PL + " × " + inr(rv("bPlant")), bPl * rv("bPlant"));
+    if (!I.sbm) add(L, X("Baans dobara (saal 2)", "Bamboo replanting (Year 2)", "बांस दोबारा (साल 2)"), bRep + PL + " × " + inr(rv("bRpl")), 0, bRep * rv("bRpl"));
+    else add(F, X("Baans: marne wale paudhe dobara (SBM nahi deta)", "Bamboo: replanting losses (SBM gives none)", "बांस: मरे पौधे दोबारा (SBM नहीं देता)"), bRep + " × " + inr(rv("sbmN")), 0, bRep * rv("sbmN"));
+    add(L, X("Baans keet niyantran", "Bamboo pest control", "बांस कीट नियंत्रण"), b + AC + " × " + inr(rv("bPc")), b * rv("bPc"), b * rv("bPc"), b * rv("bPc"));
+    add(L, X("Aam ke paudhe", "Mango grafts", "आम के पौधे"), mPl + PL + " × " + inr(rv("mBuy")), mPl * rv("mBuy"));
+    add(L, X("Aam ki ropai", "Mango planting", "आम की रोपाई"), mPl + PL + " × " + inr(rv("mPlant")), mPl * rv("mPlant"));
+    add(L, X("Aam khaad-dawa (saal 2)", "Mango supplements (Year 2)", "आम खाद-दवा (साल 2)"), mPl + PL + " × " + inr(rv("mCare")), 0, mPl * rv("mCare"));
+    add(L, X("Aam dobara (saal 2)", "Mango replanting (Year 2)", "आम दोबारा (साल 2)"), mRep + PL + " × " + inr(rv("mRpl")), 0, mRep * rv("mRpl"));
+    add(L, X("Aam keet niyantran", "Mango pest control", "आम कीट नियंत्रण"), mPl + PL + " × " + inr(rv("mPc")), mPl * rv("mPc"), mPl * rv("mPc"), mPl * rv("mPc"));
+    if (I.des) { const nRep = Math.round(I.des * (1 - rv("nSurv") / 100)), NP = I.des + PL;
+      add(L, X("Desi paudhe", "Native saplings", "देसी पौधे"), NP + " × " + inr(rv("nBuy")), I.des * rv("nBuy"));
+      add(L, X("Desi paudhon ki ropai", "Native planting", "देसी पौधों की रोपाई"), NP + " × " + inr(rv("nPlant")), I.des * rv("nPlant"));
+      add(L, X("Desi dobara (saal 2)", "Native replanting (Year 2)", "देसी दोबारा (साल 2)"), nRep + PL + " × " + inr(rv("nRpl")), 0, nRep * rv("nRpl"));
+      add(L, X("Desi keet niyantran", "Native pest control", "देसी कीट नियंत्रण"), NP + " × " + inr(rv("nPc")), I.des * rv("nPc"), I.des * rv("nPc"), I.des * rv("nPc")); }
+    add(L, X("Drip (sirf aam tak)", "Drip (mango only)", "ड्रिप (सिर्फ़ आम तक)"), sets + " set × " + inr(rv("drip")), sets * rv("drip"));
+    add(L, X("Haldi beej (saal 2)", "Haldi seed (Year 2)", "हल्दी बीज (साल 2)"), I.aam + AC + " × " + inr(rv("hSeed")), 0, I.aam * rv("hSeed"));
+    add(L, X("Haldi kheti (saal 2)", "Haldi inputs (Year 2)", "हल्दी खेती (साल 2)"), I.aam + AC + " × " + inr(rv("hIn")), 0, I.aam * rv("hIn"));
+    add(F, X("Haldi kheti (saal 3 se)", "Haldi inputs (from Year 3)", "हल्दी खेती (साल 3 से)"), I.aam + AC + " × " + inr(rv("fHaldi")), 0, 0, I.aam * rv("fHaldi"));
+    if (I.water) { add(L, X("Talab / dabri khudai", "Pond / dabri digging", "तालाब / डबरी खुदाई"), "1 × " + inr(rv("pond")), rv("pond")); add(L, X("Pump, pipe, saamaan", "Pump, pipes, materials", "पंप, पाइप, सामान"), "1 × " + inr(rv("pump")), rv("pump")); }
+    if (I.wfix) { add(L, X("Dabri gahrikaran / marammat", "Dabri deepening / repair", "डबरी गहरीकरण / मरम्मत"), "1 × " + inr(rv("pFix")), rv("pFix")); add(L, X("Pump marammat", "Pump repair", "पंप मरम्मत"), "1 × " + inr(rv("pumpFix")), rv("pumpFix")); }
+    if (I.cows) {
+      add(L, X("Nayi gaay, shed, chaara, beema", "New cow, shed, feed, insurance", "नई गाय, शेड, चारा, बीमा"), I.cows + " × " + inr(rv("cow") + rv("shed") + rv("feed") + rv("ins")), I.cows * (rv("cow") + rv("shed") + rv("feed") + rv("ins")));
+      add(L, X("Teeka (nayi gaay, saal 1)", "Vaccination (new cows, Year 1)", "टीका (नई गाय, साल 1)"), I.cows + " × " + inr(rv("vacc")), I.cows * rv("vacc"));
+      add(F, X("Nayi gaay ka chaara", "Feed for new cows", "नई गाय का चारा"), I.cows + " × " + inr(rv("fFeed")), 0, I.cows * rv("fFeed"), I.cows * rv("fFeed"));
+      add(F, X("Teeka (saal 2 se)", "Vaccination (from Year 2)", "टीका (साल 2 से)"), I.cows + " × " + inr(rv("fVacc")), 0, I.cows * rv("fVacc"), I.cows * rv("fVacc"));
+    }
+    if (I.ak) { add(L, X("Napier beej", "Napier slips", "नेपियर बीज"), I.ak + " " + t(X("kisaan", "farmers", "किसान")) + " × " + inr(rv("napier")), I.ak * rv("napier"));
+      add(F, X("Napier ka kharcha", "Napier cost", "नेपियर का खर्च"), I.ak + " × 1" + AC + " × " + inr(rv("fNap")), I.ak * rv("fNap"), I.ak * rv("fNap"), I.ak * rv("fNap")); }
+    if (I.have) L.push([X("Pashu shed sudhar (jinke paas gaay hai)", "Shed repair (farmers who have a cow)", "पशु शेड सुधार (जिनके पास गाय है)"), I.have + " × " + (rv("shedFix") ? inr(rv("shedFix")) : '<b class="need">' + t(X("rate chahiye", "rate needed", "रेट चाहिए")) + "</b>"), I.have * rv("shedFix"), 0, 0]);
+    add(L, X("Patch captain (hissa)", "Patch captain (share)", "पैच कैप्टन (हिस्सा)"), I.ac + "/" + rv("capAc") + " × " + inr(rv("captain")) + " × 12", caps * rv("captain") * 12, caps * rv("captain") * 12, caps * rv("captain") * 12);
+    add(F, X("Aam ki dekhbhaal (saal 3 se)", "Mango inputs (from Year 3)", "आम की देखभाल (साल 3 से)"), I.aam + AC + " × " + inr(rv("fMango")), 0, 0, I.aam * rv("fMango"));
+    add(F, X("Drip marammat", "Drip upkeep", "ड्रिप मरम्मत"), sets + " × " + inr(rv("fDrip")), 0, 0, sets * rv("fDrip"));
+    // RG (Vibhor ji ka tool: tr_b 5, pd_b 2 + pf_b 1, pd_m 47 + pf_m 8; saal 1 ka kharcha saal 2 me wapas). SOP: sirf Model 1 aur 3.
+    const RG = [];
+    if (k === "m1" || k === "m3") {
+      const g = (lab, how, base, pk) => { const pc = Math.min(Math.max(rv(pk), 0), 100); if (base > 0 && pc > 0) RG.push([lab, how, base, pc, base * pc / 100]); };
+      g(X("Baans paudhon ka transport", "Bamboo sapling transport", "बांस पौधों का ट्रांसपोर्ट"), bPl.toLocaleString("en-IN") + PL + " × Rs 5", bPl * 5, "rgTrB");
+      g(X("Baans gaddha + bharai", "Bamboo pits + filling", "बांस गड्ढा + भराई"), bPl.toLocaleString("en-IN") + PL + " × Rs 3", bPl * 3, "rgPitB");
+      g(X("Aam gaddha + bharai", "Mango pits + filling", "आम गड्ढा + भराई"), mPl + PL + " × Rs 55", mPl * 55, "rgPitM");
+    }
+    const rgBack = RG.reduce((a, x) => a + x[4], 0);
+    return { I, L, F, RG, rgBack, plants: bPl + mPl + I.des, bPl, mPl };
+  }
+  // har kharche ka vivran: kya shaamil hai, rate kahan se (Vibhor ji ka tool, Dec 2026)
+  const SRC = X(" Rate: Vibhor ji ka NBL tool.", " Rate: Vibhor ji's NBL tool.", " रेट: विभोर जी का NBL टूल।");
+  const DET = {
+    "Fencing: cement pole": X("Zameen ko chaukor maankar seema nikali (4 × √(acre × 4,047 m²)), har 3 meter par ek 6 ft cement pole.", "Boundary taken as a square (4 × √(acres × 4,047 m²)), one 6 ft cement pole every 3 m.", "ज़मीन को चौकोर मानकर सीमा निकाली (4 × √(एकड़ × 4,047 m²)), हर 3 मीटर पर एक 6 फीट सीमेंट पोल।"),
+    "Fencing: jaali": X("5 ft, 12 gauge jaali poori seema par: seema (meter) × 1.8 × Rs 80, jaisa tool me hai.", "5 ft, 12 gauge mesh along the whole boundary: boundary (m) × 1.8 × Rs 80, as in the tool.", "5 फीट, 12 गेज जाली पूरी सीमा पर: सीमा (मीटर) × 1.8 × ₹80, जैसा टूल में है।"),
+    "Fencing: gate": X("Har 20 acre par ek gate, kam se kam ek.", "One gate for every 20 acres, at least one.", "हर 20 एकड़ पर एक गेट, कम से कम एक।"),
+    "Zameen ki taiyaari": X("Lantana hatana, jutaai aur samtal karna.", "Removing lantana, ploughing and levelling.", "लैंटाना हटाना, जुताई और समतल करना।"),
+    "Aag se bachaav": X("Fire line aur aag se suraksha. EFF saal 1–3, saal 4 se kisaan.", "Fire lines and protection. EFF Years 1–3, farmers from Year 4.", "फायर लाइन और आग से सुरक्षा। EFF साल 1–3, साल 4 से किसान।"),
+    "Mitti jaanch": X("Sarkari / KVK lab me, poore patch ki saal me ek sampling.", "At a government / KVK lab, one sampling a year for the whole patch.", "सरकारी / KVK लैब में, पूरे पैच की साल में एक सैंपलिंग।"),
+    "Nigrani": X("Tool me abhi Rs 0 hai.", "Rs 0 in the tool for now.", "टूल में अभी ₹0 है।"),
+    "Baans ke paudhe": X("Aam aur desi wali zameen chhodkar baaki par, 3 × 3 m doori par 449 paudhe prati acre. EFF khareedta hai.", "On the land left after mango and natives, 449 saplings an acre at 3 × 3 m. EFF buys them.", "आम और देसी वाली ज़मीन छोड़कर बाकी पर, 3 × 3 मीटर दूरी पर 449 पौधे प्रति एकड़। EFF खरीदता है।"),
+    "Baans ki ropai": X("Prati paudha: transport Rs 5 + gaddha Rs 2 + bharai Rs 1 + vermicompost Rs 4 + chlorpyriphos Rs 3 + NPK Rs 3 = Rs 18.", "Per sapling: transport Rs 5 + pit Rs 2 + filling Rs 1 + vermicompost Rs 4 + chlorpyriphos Rs 3 + NPK Rs 3 = Rs 18.", "प्रति पौधा: ट्रांसपोर्ट ₹5 + गड्ढा ₹2 + भराई ₹1 + वर्मीकम्पोस्ट ₹4 + क्लोरपायरीफॉस ₹3 + NPK ₹3 = ₹18।"),
+    "Baans dobara (saal 2)": X("85% bachte hain; mare 15% paudhe saal 2 me Rs 18 me dobara.", "85% survive; the 15% lost are replanted in Year 2 at Rs 18.", "85% बचते हैं; मरे 15% पौधे साल 2 में ₹18 में दोबारा।"),
+    "Baans keet niyantran": X("Baans wali zameen par Rs 500 prati acre, saal 1–3 (2027-28 budget).", "Rs 500 per bamboo acre, Years 1–3 (2027-28 budget).", "बांस वाली ज़मीन पर ₹500 प्रति एकड़, साल 1–3 (2027-28 बजट)।"),
+    "Aam ke paudhe": X("200 grafted aam prati acre, Rs 60 prati paudha.", "200 grafted mango an acre, Rs 60 a graft.", "200 ग्राफ्टेड आम प्रति एकड़, ₹60 प्रति पौधा।"),
+    "Aam ki ropai": X("Prati paudha: transport 11 + gaddha 47 + bharai 8 + gobar khaad 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6 = Rs 103.2.", "Per plant: transport 11 + pit 47 + filling 8 + FYM 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6 = Rs 103.2.", "प्रति पौधा: ट्रांसपोर्ट 11 + गड्ढा 47 + भराई 8 + गोबर खाद 20 + क्लोरपायरीफॉस 7 + ह्यूमिक 1.9 + सल्फर 0.2 + कॉपर सल्फेट 1.2 + COC 0.9 + स्प्रे पंप 6 = ₹103.2।"),
+    "Aam khaad-dawa (saal 2)": X("Tool ke niyam se saal 2 me EFF pehle saal wali khaad-dawa sabhi aam ko phir deta hai (spray pump chhodkar).", "Per the tool's rule, EFF gives Year-1 supplements to all mango again in Year 2 (spray pump left out).", "टूल के नियम से साल 2 में EFF पहले साल वाली खाद-दवा सभी आम को फिर देता है (स्प्रे पंप छोड़कर)।"),
+    "Aam dobara (saal 2)": X("95% bachte hain; mare 5% paudhe saal 2 me Rs 60 me dobara.", "95% survive; the 5% lost are replanted in Year 2 at Rs 60.", "95% बचते हैं; मरे 5% पौधे साल 2 में ₹60 में दोबारा।"),
+    "Aam keet niyantran": X("Rs 4 prati paudha har saal, saal 1–3.", "Rs 4 a plant each year, Years 1–3.", "₹4 प्रति पौधा हर साल, साल 1–3।"),
+    "Desi paudhe": X("Har kisaan ki 25 decimal (0.25 acre) zameen par (aam wale ke liye fix), jitne paudhe likhe utne. Ye zameen baans se ghat jaati hai. Rs 25 prati paudha, EFF khareedta hai.", "On 25 decimal (0.25 acre) of the farmer's land (fixed for mango farmers), as many as written. This land comes out of the bamboo area. Rs 25 a sapling, bought by EFF.", "किसान की 25 डिसमिल (0.25 एकड़) ज़मीन पर (आम वाले के लिए तय), जितने पौधे लिखे उतने। ये ज़मीन बांस से घट जाती है। ₹25 प्रति पौधा, EFF खरीदता है।"),
+    "Desi paudhon ki ropai": X("Prati paudha: transport Rs 5 + gaddha Rs 47 + bharai Rs 8 + gobar khaad Rs 20 + chlorpyriphos Rs 7 = Rs 87.", "Per plant: transport Rs 5 + pit Rs 47 + filling Rs 8 + FYM Rs 20 + chlorpyriphos Rs 7 = Rs 87.", "प्रति पौधा: ट्रांसपोर्ट ₹5 + गड्ढा ₹47 + भराई ₹8 + गोबर खाद ₹20 + क्लोरपायरीफॉस ₹7 = ₹87।"),
+    "Desi dobara (saal 2)": X("65% bachte hain; mare 35% paudhe saal 2 me Rs 25 me dobara.", "65% survive; the 35% lost are replanted in Year 2 at Rs 25.", "65% बचते हैं; मरे 35% पौधे साल 2 में ₹25 में दोबारा।"),
+    "Desi keet niyantran": X("Rs 4 prati paudha har saal, saal 1–3.", "Rs 4 a plant each year, Years 1–3.", "₹4 प्रति पौधा हर साल, साल 1–3।"),
+    "Drip (sirf aam tak)": X("Har 200 aam paudhon par ek set, Rs 15,000 prati set.", "One set for every 200 mango plants, Rs 15,000 a set.", "हर 200 आम पौधों पर एक सेट, ₹15,000 प्रति सेट।"),
+    "Haldi beej (saal 2)": X("Aam wali zameen par: 400 kg prati acre × (Rs 30 beej + Rs 8 transport). EFF ek baar deta hai.", "On the mango land: 400 kg an acre × (Rs 30 seed + Rs 8 transport). EFF gives it once.", "आम वाली ज़मीन पर: 400 किलो प्रति एकड़ × (₹30 बीज + ₹8 ट्रांसपोर्ट)। EFF एक बार देता है।"),
+    "Haldi kheti (saal 2)": X("Taiyaari 4,000 + keet 1,000 + jaivik (Sagarika) 1,800 + gobar 6,000 prati acre. Tool me EFF sirf haldi ke pehle saal (saal 2) deta hai.", "Prep 4,000 + pest 1,000 + bio (Sagarika) 1,800 + compost 6,000 an acre. In the tool EFF pays only haldi's first year (Year 2).", "तैयारी 4,000 + कीट 1,000 + जैविक (सागरिका) 1,800 + गोबर 6,000 प्रति एकड़। टूल में EFF सिर्फ़ हल्दी के पहले साल (साल 2) देता है।"),
+    "Haldi kheti (saal 3 se)": X("Saal 3 se haldi ka nakad kharcha kisaan deta hai: Rs 10,000 prati acre har fasal (tool me fHaldi).", "From Year 3 the farmer pays the haldi cash cost: Rs 10,000 an acre a crop (fHaldi in the tool).", "साल 3 से हल्दी का नकद खर्च किसान देता है: ₹10,000 प्रति एकड़ हर फसल (टूल में fHaldi)।"),
+    "Talab / dabri khudai": X("Khudai ya gahrikaran, Rs 1.5 lakh. Lining isme nahi.", "Digging or deepening, Rs 1.5 lakh. Lining not included.", "खुदाई या गहरीकरण, ₹1.5 लाख। लाइनिंग इसमें नहीं।"),
+    "Dabri gahrikaran / marammat": X("Purani dabri ya talab ko gahra karna ya theek karna. Vibhor ji ke tool me 'khudai ya gahrikaran' ka ek hi rate hai (Rs 1.5 lakh), isliye wahi liya; chhoti marammat ho to Rate me kam kar dein.", "Deepening or fixing an existing dabri or pond. Vibhor ji's tool has one rate for 'digging or deepening' (Rs 1.5 lakh), so that is used; lower it under Rates for a small repair.", "पुरानी डबरी या तालाब को गहरा करना या ठीक करना। विभोर जी के टूल में 'खुदाई या गहरीकरण' का एक ही रेट है (₹1.5 लाख), इसलिए वही लिया; छोटी मरम्मत हो तो रेट में कम कर दें।"),
+    "Pump marammat": X("Purane pump set ki marammat, Rs 15,000 (tool me pump repair ka rate, jo wahan har 7 saal me hota hai).", "Repair of an existing pump set, Rs 15,000 (the tool's pump repair rate, used there every 7 years).", "पुराने पंप सेट की मरम्मत, ₹15,000 (टूल में पंप रिपेयर का रेट, जो वहाँ हर 7 साल में होता है)।"),
+    "Pump, pipe, saamaan": X("Pump, pipe aur paani ka baaki saamaan.", "Pump, pipes and other water materials.", "पंप, पाइप और पानी का बाकी सामान।"),
+    "Nayi gaay, shed, chaara, beema": X("Prati gaay: gaay Rs 35,000 + shed Rs 24,000 + pehle saal chaara Rs 5,000 + beema Rs 500. Sirf jinke paas gaay nahi.", "Per cow: cow Rs 35,000 + shed Rs 24,000 + first-year feed Rs 5,000 + insurance Rs 500. Only for farmers with no cow.", "प्रति गाय: गाय ₹35,000 + शेड ₹24,000 + पहले साल चारा ₹5,000 + बीमा ₹500। सिर्फ़ जिनके पास गाय नहीं।"),
+    "Teeka (nayi gaay, saal 1)": X("Rs 500 prati gaay; tool me EFF sirf saal 1 deta hai.", "Rs 500 a cow; in the tool EFF pays Year 1 only.", "₹500 प्रति गाय; टूल में EFF सिर्फ़ साल 1 देता है।"),
+    "Napier beej": X("Aam wale har kisaan ko napier slips, Rs 1,800.", "Napier slips for every mango farmer, Rs 1,800.", "आम वाले हर किसान को नेपियर स्लिप, ₹1,800।"),
+    "Pashu shed sudhar (jinke paas gaay hai)": X("Jinke paas gaay hai, unke shed ki marammat ya sudhaar: Rs 24,000 prati kisaan, naye shed jitna (tool me alag rate nahi tha; Rajesh ji ne 29 Dec ko tay kiya).", "Repair or upgrade of the shed for farmers who have a cow: Rs 24,000 each, same as a new shed (the tool had no separate rate; Rajesh ji set it on 29 Dec).", "जिनके पास गाय है, उनके शेड की मरम्मत या सुधार: ₹24,000 प्रति किसान, नए शेड जितना (टूल में अलग रेट नहीं था; राजेश जी ने 29 दिसंबर को तय किया)।"),
+    "Patch captain (hissa)": X("Rs 8,500 mahina; ek captain 30 acre dekhta hai, is patch ka hissa = acre ÷ 30. EFF saal 1–3.", "Rs 8,500 a month; one captain covers 30 acres, this patch's share = acres ÷ 30. EFF Years 1–3.", "₹8,500 महीना; एक कैप्टन 30 एकड़ देखता है, इस पैच का हिस्सा = एकड़ ÷ 30। EFF साल 1–3।"),
+    "Baans: marne wale paudhe dobara (SBM nahi deta)": X("SBM dobara paudhe nahi deta, isliye mare 15% kisaan Rs 18 (nursery rate) me khareedta hai.", "SBM gives no replacements, so the farmer buys the 15% lost at Rs 18 (nursery price).", "SBM दोबारा पौधे नहीं देता, इसलिए मरे 15% किसान ₹18 (नर्सरी रेट) में खरीदता है।"),
+    "Nayi gaay ka chaara": X("Saal 2 se chaara kisaan deta hai, Rs 8,000 prati gaay har saal.", "From Year 2 the farmer pays for feed, Rs 8,000 a cow a year.", "साल 2 से चारा किसान देता है, ₹8,000 प्रति गाय हर साल।"),
+    "Teeka (saal 2 se)": X("Saal 2 se teeka kisaan karwata hai, Rs 500 prati gaay.", "From Year 2 the farmer pays vaccination, Rs 500 a cow.", "साल 2 से टीका किसान करवाता है, ₹500 प्रति गाय।"),
+    "Napier ka kharcha": X("Har aam wale ghar me 1 acre napier, ghar ka apna kharcha Rs 3,500 prati acre har saal.", "1 acre of napier per mango household, the household's own cost Rs 3,500 an acre a year.", "हर आम वाले घर में 1 एकड़ नेपियर, घर का अपना खर्च ₹3,500 प्रति एकड़ हर साल।"),
+    "Aam ki dekhbhaal (saal 3 se)": X("Khaad, dawai aur dekhbhaal: Rs 5,000 prati aam acre har saal, saal 3 se (saal 2 EFF deta hai).", "Manure, sprays and care: Rs 5,000 per mango acre a year, from Year 3 (EFF covers Year 2).", "खाद, दवाई और देखभाल: ₹5,000 प्रति आम एकड़ हर साल, साल 3 से (साल 2 EFF देता है)।"),
+    "Drip marammat": X("Saal 3 se drip ki marammat kisaan karta hai, Rs 1,000 prati set har saal.", "From Year 3 the farmer maintains the drip, Rs 1,000 a set a year.", "साल 3 से ड्रिप की मरम्मत किसान करता है, ₹1,000 प्रति सेट हर साल।")
+  };
+  function hTable(rows, tot) {
+    const s = [0, 0, 0]; rows.forEach((r) => { s[0] += r[2]; s[1] += r[3]; s[2] += r[4]; });
+    let h = '<div class="tw"><table class="ht"><thead><tr><th>' + t(X("Kharcha", "Cost", "खर्च")) + "</th><th>" + t(X("Kaise", "How", "कैसे")) + '</th><th class="r">' + t(X("Saal 1", "Year 1", "साल 1")) + '</th><th class="r">' + t(X("Saal 2", "Year 2", "साल 2")) + '</th><th class="r">' + t(X("Saal 3", "Year 3", "साल 3")) + '</th><th class="r">' + t(X("Kul", "Total", "कुल")) + "</th></tr></thead><tbody>";
+    rows.forEach((r) => { const dt = DET[r[0].hl]; h += "<tr><td><div class=\"hn\">" + t(r[0]) + "</div>" + (dt ? '<div class="hd">' + t(dt) + "</div>" : "") + '</td><td class="how">' + r[1] + "</td>" + [r[2], r[3], r[4], r[2] + r[3] + r[4]].map((v, i) => '<td class="r' + (i === 3 ? " b" : "") + '">' + (v ? inr(v) : "—") + "</td>").join("") + "</tr>"; });
+    h += '</tbody><tfoot><tr><td colspan="2">' + t(tot) + "</td>" + [s[0], s[1], s[2], s[0] + s[1] + s[2]].map((v) => '<td class="r">' + inr(v) + "</td>").join("") + "</tr></tfoot></table></div>";
+    return { h, total: s[0] + s[1] + s[2] };
+  }
+  // ---- har kisaan ka hissa (list se) ----
+  function fShare(c) {
+    const f = A.fl || [], n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; }, noAam = !c.I.aam;
+    const BS = {
+      acre: [X("acre ke hisaab se", "by acres", "एकड़ के हिसाब से"), (r) => n2(r.ac)],
+      baans: [X("baans acre se", "by bamboo acres", "बांस एकड़ से"), (r) => Math.max(n2(r.ac) - (noAam ? 0 : aacOf(r) + dacOf(r)), 0)],
+      aam: [X("aam acre se", "by mango acres", "आम एकड़ से"), (r) => aacOf(r)],
+      desi: [X("desi paudhon se", "by native plants", "देसी पौधों से"), (r) => n2(r.des)],
+      cow: [X("nayi gaay wale", "farmers getting a cow", "नई गाय वाले"), (r) => (r.aam && !r.gaay ? 1 : 0)],
+      ak: [X("aam wale kisaan", "mango farmers", "आम वाले किसान"), (r) => (r.aam ? 1 : 0)],
+      have: [X("gaay wale kisaan", "farmers with a cow", "गाय वाले किसान"), (r) => (r.aam && r.gaay ? 1 : 0)],
+    };
+    const basis = (hl) => /^Desi/.test(hl) ? "desi" : /^Baans/.test(hl) ? "baans" : /^Aam |^Drip|^Haldi/.test(hl) ? "aam" : /Nayi gaay|^Teeka/.test(hl) ? "cow" : /Napier/.test(hl) ? "ak" : /shed sudhar/.test(hl) ? "have" : "acre";
+    const out = f.map((r) => ({ r, e: 0, k: 0, lines: [] }));
+    const spread = (rows, who) => rows.forEach((ln) => {
+      const b = basis(ln[0].hl), tot = ln[2] + ln[3] + ln[4]; let w = f.map(BS[b][1]), sw = w.reduce((a, x) => a + x, 0), bl = BS[b][0];
+      if (!sw) { w = f.map(BS.acre[1]); sw = w.reduce((a, x) => a + x, 0); bl = BS.acre[0]; }
+      if (!sw) { w = f.map(() => 1); sw = f.length; }
+      out.forEach((o, i) => { const v = tot * w[i] / sw; if (!v) return; o[who] += v; o.lines.push([ln[0], bl, who === "e" ? v : 0, who === "k" ? v : 0]); });
+    });
+    spread(c.L, "e"); spread(c.F, "k");
+    out.forEach((o) => { o.g = 0; });
+    (c.RG || []).forEach((x) => { const b = /^Aam/.test(x[0].hl) ? "aam" : "baans"; let w = f.map(BS[b][1]), sw = w.reduce((a, y) => a + y, 0); if (!sw) { w = f.map(BS.acre[1]); sw = w.reduce((a, y) => a + y, 0) || 1; }
+      out.forEach((o, i) => { const v = x[4] * w[i] / sw; if (!v) return; o.g += v; o.lines.push([X("RG lautana: " + x[0].hl, "RG repay: " + x[0].en, "RG लौटाना: " + x[0].hi), BS[b][0], 0, 0, v]); }); });
+    return out;
+  }
+  function fShareHtml(c) {
+    const S = fShare(c), n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
+    let h = "<h3>" + t(X("Har kisaan ka hissa (3 saal)", "Each farmer's share (3 years)", "हर किसान का हिस्सा (3 साल)")) + "</h3>" +
+      '<p class="hint" style="margin-top:0">' + t(X("Poore samooh ka kharcha list se baanta hai: fencing, taiyaari, aag, captain jaise kharche zameen (acre) ke hisaab se; baans wale baans acre se; aam, haldi aur drip aam acre se; nayi gaay sirf jinke paas gaay nahi; napier har aam wale kisaan ko; shed sudhar jinke paas gaay hai. Naam par click karke har kharche ka hissa dekhein.", "The group's cost is split using the list: fencing, land prep, fire and captain by acres; bamboo costs by bamboo acres; mango, haldi and drip by mango acres; new cows only to farmers without one; napier to every mango farmer; shed repair to farmers who have a cow. Click a name to see each cost line.", "पूरे समूह का खर्च सूची से बँटता है: फेंसिंग, तैयारी, आग, कैप्टन जैसे खर्च ज़मीन (एकड़) के हिसाब से; बांस वाले बांस एकड़ से; आम, हल्दी और ड्रिप आम एकड़ से; नई गाय सिर्फ़ जिनके पास गाय नहीं; नेपियर हर आम वाले किसान को; शेड सुधार जिनके पास गाय है। नाम पर क्लिक करके हर खर्च का हिस्सा देखें।")) + "</p>" +
+      '<div class="fsh"><div class="fsr fsh-h"><span>' + [X("Kisaan", "Farmer", "किसान"), X("Zameen", "Land", "ज़मीन"), X("Aam", "Mango", "आम"), X("EFF dega", "EFF pays", "EFF देगा"), X("Kisaan dega", "Farmer pays", "किसान देगा"), X("RG lautayega", "RG repaid", "RG लौटाएगा"), X("Kul", "Total", "कुल")].map((x) => t(x)).join("</span><span>") + "</span></div>";
+    let se = 0, sk = 0, sg = 0;
+    const pc = (v, tot) => '<small class="pc">' + (tot ? Math.round(v / tot * 100) : 0) + "%</small>";
+    S.forEach((o, i) => {
+      se += o.e; sk += o.k; sg += o.g;
+      const nm = esc(o.r.n || t(X("Kisaan", "Farmer", "किसान")) + " " + (i + 1));
+      const ma = o.r.aam && c.I.aam > 0, tag = ma ? (o.r.gaay ? t(X("gaay hai", "has cow", "गाय है")) : t(X("nayi gaay", "new cow", "नई गाय"))) : t(X("sirf baans", "bamboo only", "सिर्फ़ बांस"));
+      h += '<details class="fsd"><summary class="fsr"><span><b>' + nm + '</b> <small class="tg">' + tag + "</small></span><span>" + n2(o.r.ac) + " ac</span><span>" + (ma ? aacOf(o.r) + " ac" : "—") + "</span><span>" + inr(o.e) + pc(o.e, o.e + o.k) + "</span><span>" + inr(o.k) + pc(o.k, o.e + o.k) + "</span><span>" + (o.g ? inr(o.g) : "—") + "</span><span><b>" + inr(o.e + o.k) + "</b></span></summary>" +
+        '<table class="ht fsl"><thead><tr><th>' + t(X("Kharcha", "Cost", "खर्च")) + "</th><th>" + t(X("Kaise baanta", "How split", "कैसे बँटा")) + '</th><th class="r">EFF</th><th class="r">' + t(X("Kisaan", "Farmer", "किसान")) + '</th><th class="r">RG</th></tr></thead><tbody>' +
+        o.lines.map((l) => "<tr><td>" + t(l[0]) + '</td><td class="how">' + t(l[1]) + '</td><td class="r">' + (l[2] ? inr(l[2]) : "—") + '</td><td class="r">' + (l[3] ? inr(l[3]) : "—") + '</td><td class="r">' + (l[4] ? inr(l[4]) : "—") + "</td></tr>").join("") +
+        '</tbody><tfoot><tr><td colspan="2">' + t(X("Kul", "Total", "कुल")) + '</td><td class="r">' + inr(o.e) + '</td><td class="r">' + inr(o.k) + '</td><td class="r">' + (o.g ? inr(o.g) : "—") + "</td></tr></tfoot></table></details>";
+    });
+    h += '<div class="fsr fsh-t"><span>' + t(X("Kul", "Total", "कुल")) + " " + S.length + "</span><span></span><span></span><span>" + inr(se) + pc(se, se + sk) + "</span><span>" + inr(sk) + pc(sk, se + sk) + "</span><span>" + (sg ? inr(sg) : "—") + "</span><span>" + inr(se + sk) + "</span></div></div>";
+    return h;
+  }
+  function rgHtml(c, eT, fT) {
+    const k = (pickModel() || {}).m;
+    if (!c.RG.length) return '<details class="hsec"><summary><span class="hst">' + t(X("RG (kisaan lautayega)", "RG (farmer repays)", "RG (किसान लौटाएगा)")) + '</span><span class="hsv">Rs 0</span></summary><p class="hint" style="padding:0 14px 10px;margin:0">' +
+      t(k === "m2b" ? X("SOP me 2B ka RG sirf pole ke liye hai, par raashi abhi tay nahi. Vibhor ji ke tool me bhi fencing RG band hai, isliye abhi 0.", "In the SOP, 2B's RG is only for poles, but the amount is not set yet. Fencing RG is also off in Vibhor ji's tool, so 0 for now.", "SOP में 2B का RG सिर्फ़ पोल के लिए है, पर राशि अभी तय नहीं। विभोर जी के टूल में भी फेंसिंग RG बंद है, इसलिए अभी 0।") : X("SOP ke hisaab se is model me RG nahi.", "Per the SOP, this model has no RG.", "SOP के हिसाब से इस मॉडल में RG नहीं।")) + "</p></details>";
+    let h = '<details class="hsec"><summary><span class="hst">' + t(X("RG (kisaan lautayega)", "RG (farmer repays)", "RG (किसान लौटाएगा)")) + '</span><span class="hsv">' + inr(c.rgBack) + "</span></summary>" +
+      '<div class="tw"><table class="ht"><thead><tr><th>' + t(X("Kharcha", "Cost", "खर्च")) + "</th><th>" + t(X("Kaise", "How", "कैसे")) + '</th><th class="r">' + t(X("EFF ne diya (saal 1)", "EFF paid (Year 1)", "EFF ने दिया (साल 1)")) + '</th><th class="r">% ' + t(X("wapas", "returned", "वापस")) + '</th><th class="r">' + t(X("Kisaan lautayega (saal 2)", "Farmer repays (Year 2)", "किसान लौटाएगा (साल 2)")) + "</th></tr></thead><tbody>" +
+      c.RG.map((x) => "<tr><td><div class=\"hn\">" + t(x[0]) + '</div></td><td class="how">' + x[1] + '</td><td class="r">' + inr(x[2]) + '</td><td class="r">' + x[3] + '%</td><td class="r b">' + inr(x[4]) + "</td></tr>").join("") +
+      '</tbody><tfoot><tr><td colspan="2">' + t(X("Kul RG wapas", "Total RG returned", "कुल RG वापस")) + '</td><td class="r">' + inr(c.RG.reduce((a, x) => a + x[2], 0)) + '</td><td></td><td class="r">' + inr(c.rgBack) + "</td></tr></tfoot></table></div>" +
+      '<div class="rgsum"><div><span>' + t(X("EFF ka shuddh kharcha (RG ke baad)", "EFF net cost (after RG)", "EFF का शुद्ध खर्च (RG के बाद)")) + "</span><b>" + inr(eT - c.rgBack) + "</b></div><div><span>" + t(X("Kisaan ka kul (apna kharcha + RG)", "Farmer total (own cost + RG)", "किसान का कुल (अपना खर्च + RG)")) + "</span><b>" + inr(fT + c.rgBack) + "</b></div></div>" +
+      '<p class="hint" style="padding:0 14px 10px;margin:0">' + t(X("Vibhor ji ke NBL tool jaisa: ye kharche RG ke roop me diye jaate hain aur kisaan ek saal baad % lautata hai (FY 2026-27 me asal me jitna wapas aaya). RG lena-dena hai, kul kharcha nahi badalta; sirf EFF ka hissa ghatta aur kisaan ka badhta hai. % \"Rate dekhein / badlein\" me badal sakte hain.", "As in Vibhor ji's NBL tool: these costs are given as RG and the farmer repays the % a year later (actual FY 2026-27 recovery). RG is a transfer: the total does not change; EFF's share falls and the farmer's rises. Change the % under \"See / change rates\".", "विभोर जी के NBL टूल जैसा: ये खर्च RG के रूप में दिए जाते हैं और किसान एक साल बाद % लौटाता है (FY 2026-27 में असल में जितना वापस आया)। RG लेन-देन है, कुल खर्च नहीं बदलता; सिर्फ़ EFF का हिस्सा घटता और किसान का बढ़ता है। % \"रेट देखें / बदलें\" में बदल सकते हैं।")) + "</p></details>";
+    return h;
+  }
+  function hOut(k) {
+    const c = hCalc(k), e = hTable(c.L, X("EFF ka kul kharcha", "EFF total", "EFF का कुल खर्च")), f = c.F.length ? hTable(c.F, X("Kisaan ka kul kharcha", "Farmer total", "किसान का कुल खर्च")) : null;
+    const kpi = (lab, v, sub) => '<div class="kpi"><div class="kl">' + t(lab) + '</div><div class="kv">' + v + "</div>" + (sub ? '<div class="ks">' + sub + "</div>" : "") + "</div>";
+    let h = '<div class="kpis">' + kpi(X("EFF kharcha, 3 saal", "EFF cost, 3 years", "EFF खर्च, 3 साल"), inr(e.total)) +
+      kpi(X("Prati acre", "Per acre", "प्रति एकड़"), c.I.ac ? inr(e.total / c.I.ac) : "—", c.I.ac + " acre") +
+      kpi(X("Prati paudha", "Per plant", "प्रति पौधा"), c.plants ? inr(e.total / c.plants) : "—", c.bPl.toLocaleString("en-IN") + " " + t(X("baans", "bamboo", "बांस")) + (c.mPl ? " + " + c.mPl.toLocaleString("en-IN") + " " + t(X("aam", "mango", "आम")) : "") + (c.I.des ? " + " + c.I.des + " " + t(X("desi", "native", "देसी")) : "")) +
+      (c.I.kis > 1 ? kpi(X("Prati kisaan", "Per farmer", "प्रति किसान"), inr(e.total / c.I.kis), c.I.kis + " " + t(X("kisaan", "farmers", "किसान"))) : "") +
+      kpi(X("Kisaan ka kharcha, 3 saal", "Farmer cost, 3 years", "किसान का खर्च, 3 साल"), f ? inr(f.total) : "Rs 0") +
+      kpi(X("Kul kharcha, 3 saal", "Total cost, 3 years", "कुल खर्च, 3 साल"), inr(e.total + (f ? f.total : 0)), (c.rgBack ? "RG " + inr(c.rgBack) + " · " : "") + "EFF " + Math.round(e.total / Math.max(e.total + (f ? f.total : 0), 1) * 100) + "% + " + t(X("kisaan", "farmer", "किसान")) + " " + (100 - Math.round(e.total / Math.max(e.total + (f ? f.total : 0), 1) * 100)) + "%") + "</div>";
+    const sec = (lab, tot, body) => '<details class="hsec"><summary><span class="hst">' + t(lab) + '</span><span class="hsv">' + inr(tot) + "</span></summary>" + body + "</details>";
+    h += sec(X("EFF kya dega", "What EFF pays", "EFF क्या देगा"), e.total, e.h);
+    if (f) h += sec(X("Kisaan kya dega", "What the farmer pays", "किसान क्या देगा"), f.total, f.h);
+    h += rgHtml(c, e.total, f ? f.total : 0);
+    if (listOn()) h += fShareHtml(c);
+    return h;
+  }
+  function hsHtml() {
+    const r = (A.group === true || A.group === false) ? pickModel() : null;
+    if (!r || r.stop) return "";
+    const k = r.m, I = hIn(k), m = M[k];
+    const fld = (key, lab, v, dis) => '<label class="fld sm"><span>' + t(lab) + '</span><input type="number" inputmode="decimal" min="0" step="0.1" data-h="' + key + '" value="' + v + '"' + (dis ? " disabled" : "") + "></label>";
+    const chk = (key, lab, v) => '<label class="hck"><input type="checkbox" data-hc="' + key + '"' + (v ? " checked" : "") + "> " + t(lab) + "</label>";
+    let h = '<div class="hbox m-' + k + '"><h2>' + t(m.name) + ": " + t(X("pehle 3 saal ka kharcha", "cost for the first 3 years", "पहले 3 साल का खर्च")) + "</h2>" +
+      '<div class="srow">' + fld("acre", X("Kul acre", "Total acres", "कुल एकड़"), I.ac, listOn()) + fld("aam", X("Aam acre", "Mango acres", "आम एकड़"), I.aam, true) +
+      (A.group ? fld("kis", X("Kisaan kitne", "Farmers", "किसान कितने"), I.kis, listOn()) : "") + fld("des", X("Desi paudhe", "Native plants", "देसी पौधे"), I.des, listOn()) + (k === "m1" ? fld("ak", X("Aam wale kisaan", "Farmers with mango", "आम वाले किसान"), I.ak, listOn()) + fld("have", X("Jinke paas gaay hai", "Already have a cow", "जिनके पास गाय है"), num((A.h || {}).have, 0), listOn()) : "") + "</div>" +
+      '<div class="srow">' + chk("sbm", X("Baans ke paudhe sarkar (SBM) se", "Bamboo saplings from government (SBM)", "बांस के पौधे सरकार (SBM) से"), I.sbm) + (k === "m3" ? chk("haveC", X("Kisaan ke paas pehle se gaay hai (to nayi gaay nahi, shed sudhar + napier)", "The farmer already has a cow (no new cow; shed repair + napier)", "किसान के पास पहले से गाय है (तो नई गाय नहीं, शेड सुधार + नेपियर)"), !!(A.h || {}).haveC) : "") + chk("water", X("Naya paani kaam (dabri + pump)", "New water works (dabri + pump)", "नया पानी काम (डबरी + पंप)"), I.water) + chk("wfix", X("Purane paani kaam ki marammat (dabri + pump)", "Repair of existing water works (dabri + pump)", "पुराने पानी काम की मरम्मत (डबरी + पंप)"), I.wfix) + "</div>" +
+      '<div id="hsout">' + hOut(k) + "</div>" +
+      '<details class="rates"><summary>' + t(X("Rate dekhein / badlein", "See / change rates", "रेट देखें / बदलें")) + '</summary><p class="hint">' + t(X("Rate Vibhor ji ke NBL tool ke Common assumptions (29 Dec 2026, 13:48) se. Badla hua rate peela dikhega aur isi browser me yaad rahega.", "Rates from the Common assumptions of Vibhor ji's NBL tool (29 Dec 2026, 13:48). A changed rate shows yellow and is remembered in this browser.", "रेट विभोर जी के NBL टूल के Common assumptions (29 दिसंबर 2026, 13:48) से। बदला हुआ रेट पीला दिखेगा और इसी ब्राउज़र में याद रहेगा।")) + ' <button type="button" class="lnk" id="rreset">' + t(X("Sab rate wapas", "Reset all rates", "सब रेट वापस")) + '</button></p><div class="rgrid">' +
+      R.map(([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"></label>').join("") + "</div></details></div>";
+    return h;
+  }
+  const hsRefresh = () => { const r = pickModel(), o = document.getElementById("hsout"); if (o && !r.stop) o.innerHTML = hOut(r.m); };
+  // ---- save kiye model (isi browser me) ----
+  const SKEY = "nbl-saved-v1";
+  let SV = [];
+  try { SV = JSON.parse(localStorage.getItem(SKEY) || "[]") || []; } catch (e) { SV = []; }
+  const saveSV = () => { try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {} };
+  let svMsg = "";
+  function svHtml() {
+    const chosen = A.group === true || A.group === false, r = chosen ? pickModel() : null, ok = r && !r.stop;
+    let h = '<div class="savebox"><h2>' + t(X("Model save karein", "Save this model", "मॉडल सेव करें")) + '</h2><div class="srow">' +
+      '<label class="fld"><span>' + t(A.group ? X("Samooh ka naam", "Group name", "समूह का नाम") : X("Kisaan ka naam", "Farmer name", "किसान का नाम")) + '</span><input type="text" data-n="nm" value="' + esc(A.nm || "") + '"></label>' +
+      '<label class="fld"><span>' + t(X("Gaon / patch", "Village / patch", "गाँव / पैच")) + '</span><input type="text" data-n="gaon" value="' + esc(A.gaon || "") + '"></label>' +
+      '<button type="button" class="btn" id="svbtn"' + (ok ? "" : " disabled") + ">" + (A.sid ? t(X("Badlaav save karein", "Save changes", "बदलाव सेव करें")) : "💾 " + t(X("Save karein", "Save", "सेव करें"))) + "</button>" +
+      (A.sid ? '<button type="button" class="btn ghost" id="svnew">' + t(X("Naya kisaan", "New farmer", "नया किसान")) + "</button>" : "") + "</div>" +
+      (!ok ? '<p class="hint">' + t(X("Kisaan chunein aur zameen wali shart tick karein, tab save hoga.", "Choose the farmer and tick the land condition to save.", "किसान चुनें और ज़मीन वाली शर्त टिक करें, तब सेव होगा।")) + "</p>" : "") +
+      (svMsg ? '<p class="okmsg">' + svMsg + "</p>" : "");
+    if (SV.length) {
+      h += '<div class="svhead"><h3>' + t(X("Save kiye model", "Saved models", "सेव किए मॉडल")) + " (" + SV.length + ')</h3><button type="button" class="btn ghost" id="svcsv">⬇ ' + t(X("Excel (CSV) download", "Download Excel (CSV)", "Excel (CSV) डाउनलोड")) + '</button></div><div class="tw"><table class="svt"><thead><tr><th>' +
+        [X("Naam", "Name", "नाम"), X("Gaon / patch", "Village / patch", "गाँव / पैच"), X("Kisaan", "Farmer", "किसान"), X("Model", "Model", "मॉडल"), X("Acre", "Acres", "एकड़"), X("Shartein", "Conditions", "शर्तें"), X("EFF kharcha (3 saal)", "EFF cost (3 yrs)", "EFF खर्च (3 साल)"), X("Tareekh", "Date", "तारीख"), ""].map((x) => t(x)).join("</th><th>") + "</th></tr></thead><tbody>";
+      SV.forEach((it, i) => {
+        h += '<tr' + (A.sid === it.id ? ' class="cur"' : "") + "><td>" + esc(it.nm || "—") + "</td><td>" + esc(it.gaon || "—") + "</td><td>" + t(it.a.group ? X("Samooh", "Group", "समूह") : X("Akela", "Single", "अकेला")) + '</td><td><span class="code m-' + it.m + '">' + M[it.m].code + "</span></td><td>" + (it.a.acre || "—") + "</td><td>" + it.done + "/" + it.tot + "</td><td>" + (it.eff ? inr(it.eff) : "—") + "</td><td>" + esc(it.dt) + '</td><td class="act"><button type="button" data-o="' + i + '">' + t(X("Kholein", "Open", "खोलें")) + '</button><button type="button" class="del" data-d="' + i + '" aria-label="delete">✕</button></td></tr>';
+      });
+      h += "</tbody></table></div><p class=\"hint\">" + t(X("Ye list abhi sirf isi computer/phone ke browser me save hoti hai.", "This list is saved only in this computer/phone's browser for now.", "यह सूची अभी सिर्फ़ इसी कंप्यूटर/फ़ोन के ब्राउज़र में सेव होती है।")) + "</p>";
+    }
+    return h + "</div>";
+  }
+  function doSave() {
+    const r = pickModel(); if (r.stop) return;
+    const cs = conds(r.m), d = new Date();
+    const it = { id: A.sid || String(Date.now()), nm: (A.nm || "").trim(), gaon: (A.gaon || "").trim(), m: r.m, done: cs.filter((c) => c[1] === true).length, tot: cs.filter((c) => c[1] !== null).length,
+      eff: hTable(hCalc(r.m).L, "").total, dt: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }), a: {} };
+    Object.keys(A).forEach((k) => { if (!["nm", "gaon", "sid"].includes(k)) it.a[k] = A[k]; });
+    const i = SV.findIndex((x) => x.id === it.id);
+    if (i >= 0) SV[i] = it; else SV.unshift(it);
+    A.sid = it.id; save(); saveSV();
+    svMsg = "✓ " + t(X("Save ho gaya", "Saved", "सेव हो गया")) + ": " + esc(it.nm || M[it.m].code);
+    document.getElementById("sv").innerHTML = svHtml();
+  }
+  function csv() {
+    const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const rows = [["Naam", "Gaon/patch", "Kisaan", "Model", "Acre", "Core/Buffer", "Shartein poori", "Kul shartein", "EFF kharcha 3 saal (Rs)", "Tareekh"]].concat(SV.map((it) => [it.nm, it.gaon, it.a.group ? "Samooh" : "Akela", M[it.m].code + " " + t(M[it.m].name).replace(/^[^:]*:\s*/, ""), it.a.acre || "", it.a.core ? "Haan" : "Nahi", it.done, it.tot, Math.round(it.eff || 0), it.dt]));
+    const b = new Blob(["\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "nbl-model-list.csv"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function renderPick() {
+    applyList();
+    document.getElementById("qs").innerHTML = qHtml();
+    document.getElementById("res").innerHTML = modelsHtml();
+    document.getElementById("hs").innerHTML = hsHtml();
+    document.getElementById("sv").innerHTML = svHtml();
+  }
+  function render() {
+    document.getElementById("ttl").textContent = t(W.ttl);
+    document.getElementById("lang").innerHTML = [["hl", "Hinglish"], ["hi", "हिंदी"], ["en", "English"]].map(([k, n]) => '<button type="button" data-l="' + k + '" class="' + (L === k ? "on" : "") + '" aria-pressed="' + (L === k) + '">' + n + "</button>").join("");
+    document.documentElement.lang = L === "en" ? "en" : "hi";
+    document.getElementById("subl").innerHTML = esc(t(W.sub)) + '<a href="' + SOP + '" target="_blank" rel="noopener">' + esc(t(W.sop)) + "</a>";
+    document.getElementById("tabs").innerHTML = W.tabs.map(([k, lab]) => '<a data-t="' + k + '" class="' + (k === tab ? "on" : "") + '">' + t(lab) + "</a>").join("");
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + tab));
+    if (tab === "pick") renderPick();
+    if (tab === "all") document.getElementById("v-all").innerHTML = allHtml();
+    if (tab === "rules") document.getElementById("v-rules").innerHTML = rulesHtml();
+    if (tab === "open") document.getElementById("v-open").innerHTML = openHtml();
+    if (tab === "old" && !document.querySelector("#v-old iframe")) document.getElementById("v-old").innerHTML = oldHtml();
+  }
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("#fladd,[data-fd],#rreset,[data-l],[data-t],[data-g],#rst,#svbtn,#svnew,#svcsv,[data-o],[data-d]"); if (!el) return;
+    if (el.dataset.l) { L = el.dataset.l; try { localStorage.setItem("nbl-lang", L); } catch (x) {} render(); return; }
+    if (el.id === "fladd") { A.fl = A.fl || []; A.fl.push({ n: "", ac: "", aam: false, aac: "", gaay: false, des: "" }); applyList(); save(); renderPick(); const ins = document.querySelectorAll('[data-f="n"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
+    if (el.dataset.fd !== undefined) { A.fl.splice(+el.dataset.fd, 1); if (!A.fl.length) delete A.fl; applyList(); save(); renderPick(); return; }
+    if (el.id === "rreset") { RO = {}; try { localStorage.removeItem(RK); } catch (x) {} document.getElementById("hs").innerHTML = hsHtml(); const d = document.querySelector("details.rates"); if (d) d.open = true; return; }
+    if (el.id === "svbtn") { doSave(); return; }
+    if (el.id === "svcsv") { csv(); return; }
+    if (el.id === "svnew") { A = {}; svMsg = ""; save(); renderPick(); return; }
+    if (el.dataset.o) { const it = SV[+el.dataset.o]; A = Object.assign({}, it.a, { nm: it.nm, gaon: it.gaon, sid: it.id }); svMsg = ""; save(); renderPick(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (el.dataset.d) { const it = SV[+el.dataset.d]; if (!confirm(t(X("Ise list se hatayein?", "Remove this from the list?", "इसे सूची से हटाएँ?")) + " " + (it.nm || ""))) return; SV.splice(+el.dataset.d, 1); if (A.sid === it.id) delete A.sid; saveSV(); save(); svMsg = ""; document.getElementById("sv").innerHTML = svHtml(); return; }
+    if (el.dataset.g) { A.group = el.dataset.g === "1"; save(); renderPick(); return; }
+    if (el.dataset.t) { tab = el.dataset.t; try { sessionStorage.setItem("nbl-tab", tab); } catch (x) {} render(); return; }
+    if (el.id === "rst") { A = {}; svMsg = ""; save(); renderPick(); }
+  });
+  document.addEventListener("input", (e) => { const el = e.target;
+    if (el.dataset && el.dataset.fl !== undefined && el.type !== "checkbox") { const r = A.fl[+el.dataset.fl]; r[el.dataset.f] = el.value; applyList(); save(); document.getElementById("res").innerHTML = modelsHtml(); document.getElementById("hs").innerHTML = hsHtml(); const fc = document.getElementById("flchips"); if (fc) fc.innerHTML = flChips(); return; }
+    if (el.dataset && el.dataset.n === "gac") { A.h = A.h || {}; A.h.acre = el.value; save(); el.closest(".tk").classList.toggle("on", gacN() !== null); document.getElementById("res").innerHTML = modelsHtml(); document.getElementById("hs").innerHTML = hsHtml(); return; }
+    if (el.dataset && el.dataset.h) { A.h = A.h || {}; A.h[el.dataset.h] = el.value; if (el.dataset.h === "acre" && !A.group) A.acre = el.value; save(); if (A.group && el.dataset.h === "acre") { document.getElementById("qs").innerHTML = qHtml(); document.getElementById("res").innerHTML = modelsHtml(); } hsRefresh(); const I = hIn(pickModel().m); document.querySelectorAll("[data-h]").forEach((x) => { if (x !== el && A.h[x.dataset.h] === undefined && I[x.dataset.h] !== undefined && x.dataset.h !== "have") x.value = I[x.dataset.h]; }); return; }
+    if (el.dataset && el.dataset.r) { RO[el.dataset.r] = el.value; try { localStorage.setItem(RK, JSON.stringify(RO)); } catch (x) {} el.closest(".rt").classList.toggle("chg", parseFloat(el.value) !== R.find((q) => q[0] === el.dataset.r)[2]); hsRefresh(); return; } if (!el.dataset || !el.dataset.n) return; A[el.dataset.n] = el.value; save(); if (!["acre", "kis", "mk"].includes(el.dataset.n)) return; el.closest(".tk").classList.toggle("on", (el.dataset.n === "kis" ? kisN() : el.dataset.n === "mk" ? mkN() : acre()) !== null); const pe = document.getElementById("mkpct"); if (pe) { const p = mPct(); pe.textContent = p === null ? "" : p + "%"; pe.className = "pct" + (p === null ? "" : p >= 50 ? " ok" : " no"); } document.getElementById("res").innerHTML = modelsHtml(); if (A.h) { delete A.h[el.dataset.n]; if (el.dataset.n === "mk") delete A.h.ak; } document.getElementById("hs").innerHTML = hsHtml(); const b = document.getElementById("svbtn"); if (b) b.disabled = !((A.group === true || A.group === false) && !pickModel().stop); });
+  document.addEventListener("change", (e) => {
+    if (e.target.dataset && e.target.dataset.fl !== undefined) { const r = A.fl[+e.target.dataset.fl]; if (e.target.type === "checkbox") { r[e.target.dataset.f] = e.target.checked; if (e.target.dataset.f === "aam" && !r.aam) r.gaay = false; } applyList(); save(); renderPick(); return; }
+    if (e.target.dataset && e.target.dataset.h === "acre" && A.group) { document.getElementById("hs").innerHTML = hsHtml(); return; }
+    if (e.target.dataset && e.target.dataset.hc) { A.h = A.h || {}; A.h[e.target.dataset.hc] = e.target.checked; save(); hsRefresh(); return; } const el = e.target; if (!el.dataset || !el.dataset.k) return; A[el.dataset.k] = el.checked; svMsg = ""; save(); renderPick(); });
+  render();
+})();
+</script>
+</body>
+</html>
