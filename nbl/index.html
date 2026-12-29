@@ -155,6 +155,19 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
 .svt{font-size:12.5px}.svt td,.svt th{padding:6px 7px}
 .card{padding:12px 16px}
 @media(max-width:560px){.seg button{padding:7px 6px;font-size:13px}}
+.rcat{font-size:14px;margin:14px 0 6px;color:var(--g,#2f5d34)}.ht tr.cat td{background:#eef3ea;font-weight:600;color:#2f5d34}
+.s1row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.s1row .seg{margin:0}.tk.s1core{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;margin:0;width:auto}.tk.s1core small{display:none}
+.kmlbtn{cursor:pointer}.kmlbox{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px solid var(--rule);border-radius:12px;background:#fbfcf9}.kmlmap{width:260px;height:200px;background:#f1f4ec;border-radius:8px}.kmlinfo{font-size:13px;line-height:1.6;flex:1;min-width:200px}
+.kanal{flex:2;min-width:300px}.kah{font-weight:600;font-size:13px;color:#2f5d34;margin-bottom:6px}.kag{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}.ka{background:#fff;border:1px solid var(--rule);border-radius:9px;padding:6px 9px;font-size:12px;line-height:1.35}.ka span{display:block;color:#6b7468}.ka b{display:block;font-size:14px;color:#1d3b22}.ka small{display:block;color:#6b7468;margin-top:2px}.ka.warn{border-color:#e0b25a;background:#fff8e8}.ka.ok{border-color:#9cc59f;background:#f0f7ef}.kmlinfo{flex:0 1 240px}
+.kanal.gis{flex-basis:100%;margin-top:6px}
+.kmlleft{display:flex;flex-direction:column;gap:6px;width:380px;max-width:100%}.kmlleft .kmlmap{width:100%;height:300px}.kmllg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px}.lgi{display:inline-flex;align-items:center;gap:4px}.lgi i{display:inline-block;width:12px;height:10px;border:1px solid;border-radius:2px}
+#v3d{position:fixed;inset:0;z-index:9999;background:#111;display:flex;flex-direction:column}.v3bar{display:flex;gap:12px;align-items:center;padding:8px 12px;background:#fff;font-size:13px;flex-wrap:wrap}.v3bar span{flex:1;color:#555}#v3map{flex:1;position:relative}
+.kanal.gis{flex:2;flex-basis:auto;margin-top:0;min-width:300px}
+.kmlleft{width:480px}.kmlmap3{width:100%;height:340px;border-radius:8px;overflow:hidden;background:#f1f4ec;position:relative}.kmlmap3 .kmlmap{width:100%;height:100%}
+.kmlinfo{flex:1 1 320px;min-width:0}.kmlinfo .gis{flex:none;min-width:0;margin-top:10px}.kmlinfo .kag{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ht tr.cat td{background:#eef4e8;font-weight:600;color:#2f5d34;font-size:12.5px;border-top:2px solid #cfdcc6}.fcat{margin-top:12px}.fcat th:first-child{min-width:200px}
+.repbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:13px}.repbar span{font-weight:600;color:#2f5d34}
+.topact{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.topact .rlab{font-size:12.5px;font-weight:600;color:#2f5d34;margin-right:2px}.topact .rbtn{border:1px solid #cfdcc6;background:#f3f7ef;color:#2f5d34;border-radius:8px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.topact .rbtn:hover{background:#e7f1df}
 </style>
 </head>
 <body>
@@ -407,6 +420,263 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     A.h.aam = String(rd(f.reduce((a, r) => a + aacOf(r), 0)));
     A.h.ak = A.mk; A.h.have = String(f.filter((r) => r.aam && r.gaay).length); A.h.des = String(f.reduce((a, r) => a + Math.round(n2(r.des)), 0)); A.h.desAc = String(rd(f.reduce((a, r) => a + dacOf(r), 0))); delete A.h.kis;
   }
+  // ---- KML/KMZ se kisaan list aur patch seema ----
+  let kmlMsg = "";
+  async function kmlText(file) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    if (!(buf[0] === 0x50 && buf[1] === 0x4b)) return new TextDecoder().decode(buf);
+    const dv = new DataView(buf.buffer);
+    let e = buf.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("zip");
+    let o = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+    for (let i = 0; i < n; i++) {
+      const meth = dv.getUint16(o + 10, true), csz = dv.getUint32(o + 20, true), fl = dv.getUint16(o + 28, true), xl = dv.getUint16(o + 30, true), cl = dv.getUint16(o + 32, true), lo = dv.getUint32(o + 42, true);
+      const name = new TextDecoder().decode(buf.subarray(o + 46, o + 46 + fl));
+      if (/\.kml$/i.test(name)) {
+        const ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = buf.subarray(ds, ds + csz);
+        if (meth === 0) return new TextDecoder().decode(data);
+        const st = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        return await new Response(st).text();
+      }
+      o += 46 + fl + xl + cl;
+    }
+    throw new Error("nokml");
+  }
+  function kmlParse(txt) {
+    const doc = new DOMParser().parseFromString(txt, "application/xml"), pms = [...doc.getElementsByTagName("Placemark")];
+    const R = 6371000, items = [];
+    let lat0 = null;
+    pms.forEach((pm) => {
+      const sd = {}; [...pm.getElementsByTagName("SimpleData")].forEach((x) => (sd[x.getAttribute("name")] = x.textContent.trim()));
+      [...pm.getElementsByTagName("Data")].forEach((x) => { const v = x.getElementsByTagName("value")[0]; if (v) sd[x.getAttribute("name")] = v.textContent.trim(); });
+      const nmEl = [...pm.children].find((c) => c.tagName === "name"), nm = nmEl ? nmEl.textContent.trim() : "";
+      const rings = [...pm.getElementsByTagName("outerBoundaryIs")].map((ob) => { const c = ob.getElementsByTagName("coordinates")[0]; return c ? c.textContent.trim().split(/\s+/).map((q) => q.split(",").map(Number)).filter((q) => isFinite(q[0]) && isFinite(q[1])) : []; }).filter((rg) => rg.length > 2);
+      if (!rings.length) return;
+      if (lat0 === null) lat0 = rings[0][0][1];
+      const xy = rings.map((rg) => rg.map(([lo, la]) => [(lo * Math.PI / 180) * R * Math.cos(lat0 * Math.PI / 180), (la * Math.PI / 180) * R]));
+      let area = 0, per = 0;
+      xy.forEach((rg) => { let a = 0; for (let i = 0; i < rg.length - 1; i++) { a += rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; per += Math.hypot(rg[i + 1][0] - rg[i][0], rg[i + 1][1] - rg[i][1]); } area += Math.abs(a) / 2; });
+      const acAttr = parseFloat(sd.area_acres || sd.Area_acres || sd.area || "");
+      const idv = sd.effuid || sd.EFFUID || sd.uid || sd.UID || sd.farmer_id || "";
+      const fnm = sd["Farmer Name"] || sd.farmer_name || sd.FarmerName || sd.farmer || sd.Farmer || sd.name || sd.Name || (idv && nm && nm !== idv && !/^plot\s*\d*$/i.test(nm) ? nm : "");
+      const fnm2 = fnm.replace(/\s*\([^)]*\d[^)]*\)?\s*$/, "").replace(/\s+/g, " ").trim();
+      const who = idv && fnm2 ? idv + " - " + fnm2 : idv || fnm2;
+      const key = idv ? "id:" + idv.toUpperCase() : "nm:" + fnm2.toLowerCase();
+      const isPatch = !who && (/site|patch|boundary|seema/i.test((pm.getAttribute("id") || "") + " " + nm) || !nm);
+      items.push({ who: who || nm, key: who ? key : "nm:" + nm.toLowerCase(), patch: isPatch, ac: isFinite(acAttr) && acAttr > 0 ? acAttr : area / 4046.86, per, xy });
+    });
+    if (!items.length) throw new Error("empty");
+    let patch = items.filter((x) => x.patch);
+    if (!patch.length && items.length > 1) { const big = items.reduce((a, b) => (b.ac > a.ac ? b : a)); const rest = items.filter((x) => x !== big).reduce((a, b) => a + b.ac, 0); if (big.ac >= rest * 0.8) { big.patch = true; patch = [big]; } }
+    const farmers = {}, fname = {}; items.filter((x) => !x.patch).forEach((x) => { const k = x.key && x.key.length > 3 ? x.key : "plot:" + Object.keys(farmers).length; x.k2 = k; farmers[k] = (farmers[k] || 0) + x.ac; if (!fname[k] || (x.who || "").length > fname[k].length) fname[k] = x.who || "Plot " + Object.keys(farmers).length; });
+    let mnx = 1e18, mny = 1e18, mxx = -1e18, mxy = -1e18; items.forEach((it) => it.xy.forEach((rg) => rg.forEach(([x, y]) => { mnx = Math.min(mnx, x); mny = Math.min(mny, y); mxx = Math.max(mxx, x); mxy = Math.max(mxy, y); })));
+    const names = Object.keys(farmers);
+    const shapes = items.map((it) => ({ p: it.patch ? 1 : 0, i: it.patch ? 0 : names.indexOf(it.k2) + 1, r: it.xy.map((rg) => rg.map(([x, y]) => [Math.round(x - mnx), Math.round(mxy - y)])) }));
+    // GIS ke liye patch ke andar namoone ke bindu (lat, lon, x, y)
+    const zone = (patch.length ? patch : items.filter((x) => !x.patch)).flatMap((it) => it.xy);
+    const inPoly = (px, py, rg) => { let c = false; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const sp = []; const cosl = Math.cos(lat0 * Math.PI / 180);
+    for (let gx = 0; gx < 7; gx++) for (let gy = 0; gy < 7; gy++) { const px = mnx + (mxx - mnx) * (gx + 0.5) / 7, py = mny + (mxy - mny) * (gy + 0.5) / 7; if (zone.some((rg) => inPoly(px, py, rg))) sp.push([Math.round((py / R) * 180 / Math.PI * 1e6) / 1e6, Math.round((px / (R * cosl)) * 180 / Math.PI * 1e6) / 1e6, Math.round(px - mnx), Math.round(mxy - py)]); }
+    let clat = 0, clon = 0, cn = 0; pms.length && [...doc.getElementsByTagName("coordinates")].slice(0, 50).forEach((c) => c.textContent.trim().split(/\s+/).forEach((q) => { const [lo, la] = q.split(",").map(Number); if (isFinite(lo) && isFinite(la)) { clat += la; clon += lo; cn++; } }));
+    return { g: [mnx, mxy, lat0], sp, c: cn ? [Math.round(clat / cn * 1e5) / 1e5, Math.round(clon / cn * 1e5) / 1e5] : null, name: "", fl: names.map((k) => ({ n: fname[k], ac: String(Math.round(farmers[k] * 100) / 100), aam: false, aac: "", gaay: false, des: "" })), per: patch.length ? Math.round(patch.reduce((a, b) => a + b.per, 0)) : 0, pac: patch.length ? Math.round(patch.reduce((a, b) => a + b.ac, 0) * 100) / 100 : 0, w: Math.round(mxx - mnx), hgt: Math.round(mxy - mny), shapes };
+  }
+  // ---- GIS: dhalaan, baarish, paas ka paani, mitti (muft public data, sirf lat/long jaata hai) ----
+  const GIS_R = 500;
+  async function gisRun() {
+    const k = A.kml; if (!k || !k.c) return;
+    const g = (k.gis = { t: Date.now() }); const [lat, lon] = k.c; let elShown = false; const done = () => { save(); if (!elShown && g.el && !g.el.err && g.el.lx !== undefined) { elShown = true; renderPick(); return; } const b = document.getElementById("gisbox"); if (b) b.outerHTML = gisHtml(); };
+    done();
+    const jget = async (u, opt) => { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000); try { const r = await fetch(u, Object.assign({ signal: ctl.signal }, opt || {})); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); } finally { clearTimeout(tm); } };
+    const jobs = [
+      (async () => { try { const pts = (k.sp && k.sp.length ? k.sp : [[lat, lon, 0, 0]]).slice(0, 80); const d = await jget("https://api.open-meteo.com/v1/elevation?latitude=" + pts.map((p) => p[0]).join(",") + "&longitude=" + pts.map((p) => p[1]).join(","));
+        const el = d.elevation || []; let lo = 0, hi = 0; el.forEach((v, i) => { if (v < el[lo]) lo = i; if (v > el[hi]) hi = i; });
+        const dist = Math.hypot(pts[hi][2] - pts[lo][2], pts[hi][3] - pts[lo][3]) || 1;
+        const dx = pts[lo][2] - pts[hi][2], dy = pts[hi][3] - pts[lo][3];
+        g.el = { min: Math.round(Math.min(...el)), max: Math.round(Math.max(...el)), slope: Math.round(((el[hi] - el[lo]) / dist) * 1000) / 10, dir: dirOf(dx, dy), n: el.length, lx: pts[lo][2], ly: pts[lo][3] }; } catch (x) { g.el = { err: 1 }; } done(); })(),
+      (async () => { try { const y = new Date().getFullYear() - 1; const d = await jget("https://archive-api.open-meteo.com/v1/archive?latitude=" + lat + "&longitude=" + lon + "&start_date=" + (y - 9) + "-01-01&end_date=" + y + "-12-31&daily=precipitation_sum&timezone=Asia%2FKolkata");
+        const tm = d.daily.time, pr = d.daily.precipitation_sum, yr = {}, mo = Array(12).fill(0); tm.forEach((s2, i) => { const v = pr[i] || 0; yr[s2.slice(0, 4)] = (yr[s2.slice(0, 4)] || 0) + v; mo[+s2.slice(5, 7) - 1] += v; });
+        const ys = Object.values(yr), nY = ys.length || 1; const mavg = mo.map((v) => v / nY);
+        g.rain = { avg: Math.round(ys.reduce((a, b) => a + b, 0) / nY), min: Math.round(Math.min(...ys)), max: Math.round(Math.max(...ys)), dry: mavg.filter((v) => v < 20).length, mon: Math.round(mavg.slice(5, 9).reduce((a, b) => a + b, 0)), yrs: nY }; } catch (x) { g.rain = { err: 1 }; } done(); })(),
+      (async () => { try { const q = "[out:json][timeout:25];(way(around:" + GIS_R + "," + lat + "," + lon + ")[waterway];way(around:" + GIS_R + "," + lat + "," + lon + ")[natural=water];relation(around:" + GIS_R + "," + lat + "," + lon + ")[natural=water];way(around:" + GIS_R + "," + lat + "," + lon + ")[landuse=reservoir];node(around:" + GIS_R + "," + lat + "," + lon + ")[natural=spring];node(around:" + GIS_R + "," + lat + "," + lon + ")[man_made=water_well];);out center tags;";
+        const d = await jget("https://overpass-api.de/api/interpreter", { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+        const cos = Math.cos(lat * Math.PI / 180), list = (d.elements || []).map((e) => { const la = e.lat || (e.center && e.center.lat), lo2 = e.lon || (e.center && e.center.lon); const tg = e.tags || {}; const kind = tg.waterway === "river" ? "nadi" : tg.waterway ? "nala" : tg.natural === "spring" ? "jharna" : tg.man_made === "water_well" ? "kuan" : "talab"; return { kind, nm: tg.name || "", d: la ? Math.round(Math.hypot((la - lat) * 111320, (lo2 - lon) * 111320 * cos)) : null }; }).filter((x) => x.d !== null).sort((a, b) => a.d - b.d);
+        const cnt = {}; list.forEach((x) => (cnt[x.kind] = (cnt[x.kind] || 0) + 1)); g.wat = { n: list.length, near: list[0] || null, cnt }; } catch (x) { g.wat = { err: 1 }; } done(); })(),
+      (async () => { try { const d = await jget("https://rest.isric.org/soilgrids/v2.0/properties/query?lon=" + lon + "&lat=" + lat + "&property=clay&property=sand&property=silt&property=phh2o&property=soc&depth=0-5cm&depth=15-30cm&value=mean");
+        const v = {}; (d.properties.layers || []).forEach((L2) => { const ds = L2.depths.map((x) => x.values.mean).filter((x) => x !== null); if (ds.length) v[L2.name] = ds.reduce((a, b) => a + b, 0) / ds.length / (L2.unit_measure && L2.unit_measure.d_factor || 1); });
+        if (v.clay === undefined && v.phh2o === undefined) throw new Error("nodata"); g.soil = { clay: Math.round(v.clay), sand: Math.round(v.sand), silt: Math.round(v.silt), ph: Math.round(v.phh2o * 10) / 10, soc: v.soc !== undefined ? Math.round(v.soc * 10) / 10 : null }; } catch (x) { g.soil = { err: 1 }; } done(); })()];
+    await Promise.all(jobs);
+  }
+  function dirOf(dx, dy) { const a = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; const D = [X("uttar", "north", "उत्तर"), X("uttar-poorv", "north-east", "उत्तर-पूर्व"), X("poorv", "east", "पूर्व"), X("dakshin-poorv", "south-east", "दक्षिण-पूर्व"), X("dakshin", "south", "दक्षिण"), X("dakshin-pashchim", "south-west", "दक्षिण-पश्चिम"), X("pashchim", "west", "पश्चिम"), X("uttar-pashchim", "north-west", "उत्तर-पश्चिम")]; return D[Math.round(a / 45) % 8]; }
+  function gisHtml() {
+    const k = A.kml; if (!k || !k.c) return "";
+    const g = k.gis || {};
+    const box = (lab, st, val, sub) => '<div class="ka ' + (st || "") + '"><span>' + t(lab) + "</span><b>" + val + "</b>" + (sub ? "<small>" + t(sub) + "</small>" : "") + "</div>";
+    const wait = (lab) => box(lab, "", "…", X("Data aa raha hai", "Loading data", "डेटा आ रहा है"));
+    const fail = (lab) => box(lab, "warn", "—", X("Data nahi mila (internet ya service band). Baad me 'Dobara jaanchein' dabayein.", "No data (internet or service down). Press 'Check again' later.", "डेटा नहीं मिला (इंटरनेट या सर्विस बंद)। बाद में 'दोबारा जाँचें' दबाएं।"));
+    let h = '<div class="kanal gis" id="gisbox"><div class="kah">' + t(X("Paani aur zameen ki jaanch (GIS, kaam se pehle)", "Water and land check (GIS, before work)", "पानी और ज़मीन की जाँच (GIS, काम से पहले)")) + ' <button type="button" class="lnk" id="gisgo">' + t(X("Dobara jaanchein", "Check again", "दोबारा जाँचें")) + '</button></div><div class="kag">';
+    // dhalaan
+    const L1 = X("Dhalaan aur oonchai", "Slope and elevation", "ढलान और ऊंचाई");
+    if (!g.el) h += wait(L1); else if (g.el.err) h += fail(L1); else { const sl = g.el.slope, st = sl < 3 ? "ok" : sl <= 8 ? "" : "warn";
+      h += box(L1, st, sl + "% · " + g.el.min + "–" + g.el.max + " m", sl < 3 ? X("Zameen lagbhag samtal. Paani " + t(g.el.dir) + " ki taraf behta hai; dabri wahin banayein.", "Nearly flat. Water flows " + t(g.el.dir) + "; dig the dabri there.", "ज़मीन लगभग समतल। पानी " + t(g.el.dir) + " की तरफ बहता है; डबरी वहीं बनाएं।") : sl <= 8 ? X("Halki dhalaan, paani " + t(g.el.dir) + " ki taraf. Contour par gaddhe aur thala banayein, dabri neeche wale hisse me.", "Gentle slope, water flows " + t(g.el.dir) + ". Dig pits and basins along contours; dabri at the low end.", "हल्की ढलान, पानी " + t(g.el.dir) + " की तरफ। कंटूर पर गड्ढे और थाला बनाएं, डबरी नीचे वाले हिस्से में।") : X("Tez dhalaan (" + t(g.el.dir) + " ki taraf). Mitti katav ka khatra: trench, med aur ghaas pehle.", "Steep slope (towards " + t(g.el.dir) + "). Erosion risk: trenches, bunds and grass first.", "तेज़ ढलान (" + t(g.el.dir) + " की तरफ)। मिट्टी कटाव का खतरा: ट्रेंच, मेड़ और घास पहले।")); }
+    // baarish
+    const L2 = X("Baarish (pichhle 10 saal)", "Rainfall (last 10 years)", "बारिश (पिछले 10 साल)");
+    if (!g.rain) h += wait(L2); else if (g.rain.err) h += fail(L2); else { const a = g.rain.avg, st = a >= 1100 ? "ok" : a >= 800 ? "" : "warn";
+      h += box(L2, st, a.toLocaleString("en-IN") + " mm/" + t(X("saal", "yr", "साल")), X("Kam " + g.rain.min + ", zyada " + g.rain.max + " mm. Jun–Sep me " + g.rain.mon + " mm. " + g.rain.dry + " mahine sookhe (20 mm se kam): " + (g.rain.dry >= 6 ? "garmi me sinchai zaroori, dabri/drip pehle." : "aam aur baans ke liye theek."), "Low " + g.rain.min + ", high " + g.rain.max + " mm. Jun–Sep " + g.rain.mon + " mm. " + g.rain.dry + " dry months (under 20 mm): " + (g.rain.dry >= 6 ? "summer irrigation needed, dabri/drip first." : "fine for mango and bamboo."), "कम " + g.rain.min + ", ज़्यादा " + g.rain.max + " mm। जून–सितंबर में " + g.rain.mon + " mm। " + g.rain.dry + " महीने सूखे (20 mm से कम): " + (g.rain.dry >= 6 ? "गर्मी में सिंचाई ज़रूरी, डबरी/ड्रिप पहले।" : "आम और बांस के लिए ठीक।"))); }
+    // paani
+    const L3 = X("Paas ka paani (" + GIS_R + " m ke andar)", "Water nearby (within " + GIS_R + " m)", "पास का पानी (" + GIS_R + " m के अंदर)");
+    if (!g.wat) h += wait(L3); else if (g.wat.err) h += fail(L3); else { const w = g.wat, KN = { nadi: X("nadi", "river", "नदी"), nala: X("nala", "stream", "नाला"), talab: X("talab", "pond", "तालाब"), jharna: X("jharna", "spring", "झरना"), kuan: X("kuan", "well", "कुआं") };
+      h += w.n ? box(L3, w.near.d <= 200 ? "ok" : "", Object.keys(w.cnt).map((x) => w.cnt[x] + " " + t(KN[x])).join(", "), X("Sabse paas: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", patch ke beech se lagbhag " + w.near.d + " m.", "Nearest: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", about " + w.near.d + " m from the patch centre.", "सबसे पास: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", पैच के बीच से लगभग " + w.near.d + " m।")) :
+        box(L3, "warn", t(X("Koi nahi mila", "None found", "कोई नहीं मिला")), X("Naqshe (OpenStreetMap) me " + GIS_R + " m ke andar nadi, nala ya talab darj nahi. Gaon me jaakar pakka karein; naya paani kaam (dabri/tubewell) sochna padega.", "No river, stream or pond within " + GIS_R + " m on the map (OpenStreetMap). Confirm on site; plan new water works (dabri/tubewell).", "नक्शे (OpenStreetMap) में " + GIS_R + " m के अंदर नदी, नाला या तालाब दर्ज नहीं। गाँव में जाकर पक्का करें; नया पानी काम (डबरी/ट्यूबवेल) सोचना पड़ेगा।")); }
+    // mitti
+    const L4 = X("Mitti (andaaza)", "Soil (estimate)", "मिट्टी (अंदाज़ा)");
+    if (!g.soil) h += wait(L4); else if (g.soil.err) h += fail(L4); else { const so = g.soil, tex = so.clay >= 40 ? X("chikni / kaali", "clayey", "चिकनी / काली") : so.sand >= 60 ? X("retili", "sandy", "रेतीली") : so.clay >= 27 ? X("chikni domat", "clay loam", "चिकनी दोमट") : X("domat", "loam", "दोमट");
+      const phs = so.ph < 5.5 ? X("tez amliya", "strongly acidic", "तेज़ अम्लीय") : so.ph <= 7.5 ? X("theek", "good", "ठीक") : so.ph <= 8.3 ? X("halki kshaariya", "slightly alkaline", "हल्की क्षारीय") : X("kshaariya", "alkaline", "क्षारीय");
+      const st = so.ph >= 5.5 && so.ph <= 7.5 && so.sand < 70 ? "ok" : "warn";
+      h += box(L4, st, t(tex) + " · pH " + so.ph, X("Chikni " + so.clay + "%, ret " + so.sand + "%, gaad " + so.silt + "%. pH " + t(phs) + (so.clay >= 40 ? ". Paani rukta hai: aam ke gaddhe me jal-niksaas rakhein." : so.sand >= 60 ? ". Paani nahi rukta: gobar khaad aur mulching zyada." : ". Aam, baans aur desi ke liye theek.") + " (SoilGrids 250 m andaaza, mitti jaanch se pakka karein)", "Clay " + so.clay + "%, sand " + so.sand + "%, silt " + so.silt + "%. pH " + t(phs) + (so.clay >= 40 ? ". Holds water: keep drainage in mango pits." : so.sand >= 60 ? ". Drains fast: more manure and mulch." : ". Fine for mango, bamboo and natives.") + " (SoilGrids 250 m estimate; confirm with a soil test)", "चिकनी " + so.clay + "%, रेत " + so.sand + "%, गाद " + so.silt + "%। pH " + t(phs) + (so.clay >= 40 ? "। पानी रुकता है: आम के गड्ढे में जल-निकास रखें।" : so.sand >= 60 ? "। पानी नहीं रुकता: गोबर खाद और मल्चिंग ज़्यादा।" : "। आम, बांस और देसी के लिए ठीक।") + " (SoilGrids 250 m अंदाज़ा, मिट्टी जाँच से पक्का करें)")); }
+    return h + '</div><div class="hint">' + t(X("Data: Open-Meteo (oonchai, baarish), OpenStreetMap (paani), ISRIC SoilGrids (mitti). Sirf patch ka lat/long bheja jaata hai, kisaan ka naam nahi. Ye mota andaaza hai; jagah par jaakar pakka karein.", "Data: Open-Meteo (elevation, rain), OpenStreetMap (water), ISRIC SoilGrids (soil). Only the patch lat/long is sent, no farmer names. Rough estimate; confirm on site.", "डेटा: Open-Meteo (ऊंचाई, बारिश), OpenStreetMap (पानी), ISRIC SoilGrids (मिट्टी)। सिर्फ़ पैच का lat/long भेजा जाता है, किसान का नाम नहीं। ये मोटा अंदाज़ा है; जगह पर जाकर पक्का करें।")) + "</div></div>";
+  }
+  function kmlAnal() {
+    const k = A.kml, f = A.fl || [], n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
+    const acs = f.map((r) => n2(r.ac)), sum = Math.round(acs.reduce((a, b) => a + b, 0) * 100) / 100, pac = k.pac || sum;
+    const sq = Math.round(4 * Math.sqrt(pac * 4046.86)), per = k.per || sq, extra = sq ? Math.round((per / sq - 1) * 100) : 0;
+    const poles = Math.ceil(per / Math.max(rv("fGap"), 0.5)) + 1, gates = Math.max(1, Math.ceil(pac / Math.max(rv("fGateAc"), 1)));
+    const fc = poles * rv("fPoleP") + per * rv("fMeshM") * rv("fMeshP") + gates * rv("fGateP");
+    const big = f.filter((r) => n2(r.ac) >= 1.25).length, small = f.filter((r) => n2(r.ac) > 0 && n2(r.ac) < 1).length, mid = f.length - big - small;
+    const gap = Math.round((pac - sum) * 100) / 100, mx = acs.length ? Math.max(...acs) : 0, mn = acs.length ? Math.min(...acs.filter((x) => x > 0)) : 0;
+    const need = Math.ceil(f.length / 2), m1ok = big >= need;
+    const box = (lab, val, sub, cls) => '<div class="ka' + (cls ? " " + cls : "") + '"><span>' + t(lab) + "</span><b>" + val + "</b>" + (sub ? "<small>" + t(sub) + "</small>" : "") + "</div>";
+    let h = '<div class="kanal"><div class="kah">' + t(X("KML se zaroori jaankari", "Key facts from the KML", "KML से ज़रूरी जानकारी")) + '</div><div class="kag">';
+    h += box(X("Patch / kisaan plot", "Patch / farmer plots", "पैच / किसान प्लॉट"), pac + " / " + sum + " ac", gap > 0.05 ? X("Beech me " + gap + " acre kisi kisaan ka nahi (rasta, nala ya khali)", gap + " acres in between belong to no farmer (path, stream or empty)", "बीच में " + gap + " एकड़ किसी किसान का नहीं (रास्ता, नाला या खाली)") : gap < -0.05 ? X("Plot aapas me " + (-gap) + " acre chadh rahe hain, KML jaanchein", "Plots overlap by " + (-gap) + " acres, check the KML", "प्लॉट आपस में " + (-gap) + " एकड़ चढ़ रहे हैं, KML जाँचें") : X("Plot aur patch barabar", "Plots match the patch", "प्लॉट और पैच बराबर"), gap < -0.05 ? "warn" : "");
+    h += box(X("Fencing ki lambai", "Fencing length", "फेंसिंग की लंबाई"), per.toLocaleString("en-IN") + " m", extra > 5 ? X("Chaukor zameen se " + extra + "% zyada (aakaar tedha / lamba)", extra + "% more than a square plot (irregular or long shape)", "चौकोर ज़मीन से " + extra + "% ज़्यादा (आकार टेढ़ा / लंबा)") : X("Lagbhag chaukor aakaar", "Close to a square shape", "लगभग चौकोर आकार"), extra > 15 ? "warn" : "");
+    h += box(X("Fencing ka kharcha", "Fencing cost", "फेंसिंग का खर्च"), inr(fc), inr(Math.round(fc / Math.max(pac, 0.01))) + " " + t(X("prati acre", "per acre", "प्रति एकड़")) + " · " + poles + " " + t(X("pole", "poles", "पोल")) + ", " + gates + " " + t(X("gate", "gate(s)", "गेट")));
+    h += box(X("Lambai × chaudai", "Length × width", "लंबाई × चौड़ाई"), k.w + " × " + k.hgt + " m", X("Patch ka phailaav (uttar-dakshin, poorv-pashchim)", "Spread of the patch (north-south, east-west)", "पैच का फैलाव (उत्तर-दक्षिण, पूर्व-पश्चिम)"));
+    h += box(X("Aam + desi ke laayak kisaan", "Farmers fit for mango + natives", "आम + देसी के लायक किसान"), big + " / " + f.length, X("1.25 acre ya zyada zameen. Model 1 ke liye kam se kam " + need + " chahiye", "1.25 acres or more. Model 1 needs at least " + need, "1.25 एकड़ या ज़्यादा ज़मीन। मॉडल 1 के लिए कम से कम " + need + " चाहिए"), m1ok ? "ok" : "warn");
+    h += box(X("Chhote plot", "Small plots", "छोटे प्लॉट"), small + (mid ? " + " + mid : ""), X("1 acre se kam: " + small + (mid ? "; 1 se 1.25 acre: " + mid + " (aam ho sakta hai, desi ki jagah nahi)" : "") + ". Sabse bada " + mx + ", sabse chhota " + mn + " acre", "Under 1 acre: " + small + (mid ? "; 1 to 1.25 acres: " + mid + " (mango fits, no room for natives)" : "") + ". Largest " + mx + ", smallest " + mn + " acres", "1 एकड़ से कम: " + small + (mid ? "; 1 से 1.25 एकड़: " + mid + " (आम हो सकता है, देसी की जगह नहीं)" : "") + "। सबसे बड़ा " + mx + ", सबसे छोटा " + mn + " एकड़"));
+    if (k.c) h += box(X("Jagah (beech ka bindu)", "Location (centre point)", "जगह (बीच का बिंदु)"), k.c[0] + ", " + k.c[1], X("Isse Google Maps me dhoondh sakte hain", "Search this in Google Maps", "इससे Google Maps में ढूंढ सकते हैं"));
+    return h + "</div></div>";
+  }
+  // ---- 3D: satellite par plan (MapLibre, Map ke 3D jaisa) ----
+  function plan3d() {
+    const k = A.kml, [mnx, mxy, lat0] = k.g, Rr = 6371000, cosl = Math.cos(lat0 * Math.PI / 180);
+    const ll = (x, y) => [((x + mnx) / (Rr * cosl)) * 180 / Math.PI, ((mxy - y) / Rr) * 180 / Math.PI];
+    const inP = (px, py, rg) => { let c = false; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    const area = (rg) => { let a = 0; for (let i = 0; i < rg.length - 1; i++) a += rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; return Math.abs(a) / 2; };
+    const cen = (rg) => { let a = 0, cx = 0, cy = 0; for (let i = 0; i < rg.length - 1; i++) { const c = rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; a += c; cx += (rg[i][0] + rg[i + 1][0]) * c; cy += (rg[i][1] + rg[i + 1][1]) * c; } return a ? [cx / (3 * a), cy / (3 * a)] : rg[0]; };
+    const sq = (x, y, w, props) => ({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[ll(x - w, y - w), ll(x + w, y - w), ll(x + w, y + w), ll(x - w, y + w), ll(x - w, y - w)]] } });
+    const oct = (x, y, rr, props) => { const c = []; for (let i = 0; i <= 8; i++) { const a = (i % 8) * Math.PI / 4; c.push(ll(x + rr * Math.cos(a), y + rr * Math.sin(a))); } return { type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [c] } }; };
+    const md = (() => { try { const r0 = pickModel(); return r0 && !r0.stop ? r0.m : null; } catch (x) { return null; } })(), hasM = md === "m1" || md === "m3";
+    const f = A.fl || [], farm = k.shapes.filter((sh) => !sh.p), patch = k.shapes.filter((sh) => sh.p);
+    const trees = [], zones = [], plots = [], fence = [];
+    const byF = {}; farm.forEach((sh) => sh.r.forEach((rg) => { const a = area(rg); if (!byF[sh.i] || a > byF[sh.i].a) byF[sh.i] = { a, rg }; }));
+    const boxes = {}; Object.keys(byF).forEach((fi) => { const r0 = f[fi - 1]; if (!r0) return; const [cx, cy] = cen(byF[fi].rg);
+      const mA = hasM && r0.aam ? aacOf(r0) : 0, dA = (r0.aam && hasM) || parseFloat(r0.des) > 0 ? dacOf(r0) : 0, ms = Math.sqrt(mA * 4046.86), ds = Math.sqrt(dA * 4046.86);
+      boxes[fi] = { m: mA ? [cx - ms / 2, cy - ms / 2, cx + ms / 2, cy + ms / 2] : null, d: dA ? (mA ? [cx + ms / 2, cy + ms / 2 - ds, cx + ms / 2 + ds, cy + ms / 2] : [cx - ds / 2, cy - ds / 2, cx + ds / 2, cy + ds / 2]) : null, rg: byF[fi].rg }; });
+    const inB = (b, x, y) => b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+    const bS = Math.sqrt(4046.86 / Math.max(rv("bDen"), 1)), mS = Math.sqrt(4046.86 / Math.max(rv("mDen"), 1));
+    farm.forEach((sh) => sh.r.forEach((rg) => {
+      plots.push({ type: "Feature", properties: { n: String(sh.i) }, geometry: { type: "Polygon", coordinates: [rg.map((q) => ll(q[0], q[1]))] } });
+      const bx = boxes[sh.i] && boxes[sh.i].rg === rg ? boxes[sh.i] : null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; rg.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+      for (let x = x0 + bS / 2; x < x1; x += bS) for (let y = y0 + bS / 2; y < y1; y += bS) { if (!inP(x, y, rg) || (bx && (inB(bx.m, x, y) || inB(bx.d, x, y)))) continue; trees.push(oct(x, y, 0.7, { c: "#2e7d32", h: 6 })); }
+      if (bx && bx.m) { zones.push(sq((bx.m[0] + bx.m[2]) / 2, (bx.m[1] + bx.m[3]) / 2, (bx.m[2] - bx.m[0]) / 2, { c: "#c9a227" })); for (let x = bx.m[0] + mS / 2; x < bx.m[2]; x += mS) for (let y = bx.m[1] + mS / 2; y < bx.m[3]; y += mS) if (inP(x, y, rg)) trees.push(oct(x, y, 1.1, { c: "#e67e22", h: 2.5 })); }
+      if (bx && bx.d) { zones.push(sq((bx.d[0] + bx.d[2]) / 2, (bx.d[1] + bx.d[3]) / 2, (bx.d[2] - bx.d[0]) / 2, { c: "#8e7cc3" })); const nd = Math.max(parseInt(f[sh.i - 1].des) || 100, 1), dS = Math.sqrt(((bx.d[2] - bx.d[0]) * (bx.d[3] - bx.d[1])) / nd); for (let x = bx.d[0] + dS / 2; x < bx.d[2]; x += dS) for (let y = bx.d[1] + dS / 2; y < bx.d[3]; y += dS) if (inP(x, y, rg)) trees.push(oct(x, y, 0.9, { c: "#7e57c2", h: 3.5 })); }
+    }));
+    const gap = Math.max(rv("fGap"), 0.5);
+    patch.forEach((sh) => sh.r.forEach((rg) => { for (let i = 0; i < rg.length - 1; i++) { const [ax, ay] = rg[i], [bx2, by2] = rg[i + 1], L = Math.hypot(bx2 - ax, by2 - ay); for (let d = 0; d < L; d += gap) { const tt = d / L; fence.push(sq(ax + (bx2 - ax) * tt, ay + (by2 - ay) * tt, 0.12, { c: "#eeeeee", h: 1.8 })); } const nx = -(by2 - ay) / (L || 1) * 0.05, ny = (bx2 - ax) / (L || 1) * 0.05; fence.push({ type: "Feature", properties: { c: "#b0bec5", h: 1.5, o: 1 }, geometry: { type: "Polygon", coordinates: [[ll(ax + nx, ay + ny), ll(bx2 + nx, by2 + ny), ll(bx2 - nx, by2 - ny), ll(ax - nx, ay - ny), ll(ax + nx, ay + ny)]] } }); } }));
+    const el = k.gis && k.gis.el, dab = el && !el.err && el.lx !== undefined ? [sq(el.lx, el.ly, 12, { c: "#2e86c1" })] : [];
+    let b0 = [1e9, 1e9, -1e9, -1e9]; k.shapes.forEach((sh) => sh.r.forEach((rg) => rg.forEach(([x, y]) => { const [lo, la] = ll(x, y); b0 = [Math.min(b0[0], lo), Math.min(b0[1], la), Math.max(b0[2], lo), Math.max(b0[3], la)]; })));
+    const fc = (a) => ({ type: "FeatureCollection", features: a });
+    return { trees: fc(trees), zones: fc(zones), plots: fc(plots), fence: fc(fence), dab: fc(dab), bounds: [[b0[0], b0[1]], [b0[2], b0[3]]], nT: trees.length };
+  }
+  function loadML() {
+    if (window.maplibregl) return Promise.resolve();
+    const add = (tag, attrs) => new Promise((ok, bad) => { const e = document.createElement(tag); Object.assign(e, attrs); e.onload = ok; e.onerror = bad; document.head.appendChild(e); });
+    const tryBase = (b) => add("link", { rel: "stylesheet", href: b + "maplibre-gl.css" }).catch(() => {}).then(() => add("script", { src: b + "maplibre-gl.js" }));
+    return tryBase("/map/maplibre/").catch(() => tryBase("https://unpkg.com/maplibre-gl@4.7.1/dist/"));
+  }
+  async function open3d() {
+    const P = plan3d(); let ov = document.getElementById("v3d"); if (ov) ov.remove();
+    ov = document.createElement("div"); ov.id = "v3d"; ov.innerHTML = '<div class="v3bar"><b>' + esc(A.kml.name || "KML") + " · 3D</b><span>" + t(X("Hara = baans, narangi = aam, baingani = desi, safed khambe = fencing, neela = dabri. Ghumane ke liye right-click ya do ungli.", "Green = bamboo, orange = mango, purple = natives, white posts = fencing, blue = dabri. Right-drag or two fingers to rotate.", "हरा = बांस, नारंगी = आम, बैंगनी = देसी, सफ़ेद खंभे = फेंसिंग, नीला = डबरी। घुमाने के लिए राइट-क्लिक या दो उंगली।")) + '</span><button type="button" class="btn ghost" id="v3x">✕ ' + t(X("Band karein", "Close", "बंद करें")) + '</button></div><div id="v3map"><div class="hint" style="padding:20px">' + t(X("3D khul raha hai…", "Opening 3D…", "3D खुल रहा है…")) + "</div></div>";
+    document.body.appendChild(ov);
+    try { await loadML(); } catch (x) { document.getElementById("v3map").innerHTML = '<div class="hint" style="padding:20px">' + t(X("3D ka map yahan nahi khul paaya (internet ya preview ki rok). Live site par khulega.", "Could not load the 3D map here (internet or preview limits). It opens on the live site.", "3D का मैप यहाँ नहीं खुल पाया (इंटरनेट या प्रीव्यू की रोक)। लाइव साइट पर खुलेगा।")) + "</div>"; return; }
+    document.getElementById("v3map").innerHTML = "";
+    const map = new maplibregl.Map({ container: "v3map", attributionControl: { compact: true }, maxPitch: 80, style: { version: 8, sources: { esri: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 19, attribution: "Imagery © Esri" } }, layers: [{ id: "bg", type: "background", paint: { "background-color": "#1d211c" } }, { id: "esri", type: "raster", source: "esri" }] }, bounds: P.bounds, fitBoundsOptions: { padding: 40 }, pitch: 55, bearing: -20 });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right"); map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+    map.on("load", () => {
+      ["plots", "zones", "trees", "fence", "dab"].forEach((id) => map.addSource(id, { type: "geojson", data: P[id] }));
+      map.addLayer({ id: "plots-l", type: "line", source: "plots", paint: { "line-color": "#ffffff", "line-width": 1.4, "line-opacity": 0.9 } });
+      map.addLayer({ id: "zones-f", type: "fill", source: "zones", paint: { "fill-color": ["get", "c"], "fill-opacity": 0.35 } });
+      map.addLayer({ id: "dab-x", type: "fill-extrusion", source: "dab", paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-height": 0.3, "fill-extrusion-opacity": 0.85 } });
+      map.addLayer({ id: "trees-x", type: "fill-extrusion", source: "trees", paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 0.95 } });
+      map.addLayer({ id: "fence-x", type: "fill-extrusion", source: "fence", paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 0.9 } });
+    });
+  }
+  let kcam = null, kmapObj = null, kfail = false;
+  function kmapSvg() { const d = document.createElement("div"); d.innerHTML = kmlHtml(); const k = d.querySelector("#kmap"); return k ? k.innerHTML : ""; }
+  function mount3d() {
+    const el = document.getElementById("kmap"); if (!el || el.dataset.m || kfail || !A.kml || !A.kml.g) return; el.dataset.m = "1"; el.dataset.n = A.kml.name;
+    loadML().then(() => {
+      if (!window.maplibregl) { kfail = true; return; }
+      if (!document.body.contains(el)) return;
+      const P = plan3d(), svgBak = el.innerHTML; el.innerHTML = "";
+      let map; try {
+        map = new maplibregl.Map({ container: el, preserveDrawingBuffer: true, attributionControl: { compact: true }, maxPitch: 80, style: { version: 8, sources: { esri: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 19, attribution: "Imagery © Esri" } }, layers: [{ id: "bg", type: "background", paint: { "background-color": "#1d211c" } }, { id: "esri", type: "raster", source: "esri" }] },
+          ...(kcam && kcam.n === A.kml.name ? { center: kcam.c, zoom: kcam.z, pitch: kcam.p, bearing: kcam.b } : { bounds: P.bounds, fitBoundsOptions: { padding: 20 }, pitch: 50, bearing: -15 }) });
+      } catch (x) { kfail = true; el.innerHTML = svgBak; return; }
+      if (kmapObj) { try { kmapObj.remove(); } catch (x) {} } kmapObj = map;
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+      map.on("moveend", () => (kcam = { n: A.kml.name, c: map.getCenter().toArray(), z: map.getZoom(), p: map.getPitch(), b: map.getBearing() }));
+      let tileOk = false;
+      map.on("data", (e) => { if (e.sourceId === "esri" && e.tile) tileOk = true; });
+      const back = () => { if (tileOk || kmapObj !== map) return; kfail = true; try { map.remove(); } catch (x) {} kmapObj = null; if (document.body.contains(el)) { el.className = "kmlmap3"; el.innerHTML = kmapSvg(); } };
+      map.on("error", (e) => { if (e && e.sourceId === "esri") setTimeout(back, 4000); });
+      setTimeout(back, 12000);
+      map.on("load", () => {
+        ["plots", "zones", "trees", "fence", "dab"].forEach((id) => map.addSource(id, { type: "geojson", data: P[id] }));
+        map.addLayer({ id: "plots-l", type: "line", source: "plots", paint: { "line-color": "#ffffff", "line-width": 1.3, "line-opacity": 0.9 } });
+        map.addLayer({ id: "zones-f", type: "fill", source: "zones", paint: { "fill-color": ["get", "c"], "fill-opacity": 0.35 } });
+        map.addLayer({ id: "dab-x", type: "fill-extrusion", source: "dab", paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-height": 0.3, "fill-extrusion-opacity": 0.85 } });
+        map.addLayer({ id: "trees-x", type: "fill-extrusion", source: "trees", paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 0.95 } });
+        map.addLayer({ id: "fence-x", type: "fill-extrusion", source: "fence", paint: { "fill-extrusion-color": ["get", "c"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 0.9 } });
+      });
+    }).catch(() => { kfail = true; });
+  }
+  function kmlHtml() {
+    const k = A.kml; if (!k) return "";
+    const pad = 10, W = k.w + pad * 2, H = k.hgt + pad * 2, sw = Math.max(W, H) / 300;
+    const md = (() => { try { const r0 = pickModel(); return r0 && !r0.stop ? r0.m : null; } catch (x) { return null; } })(), hasM = md === "m1" || md === "m3";
+    const f = A.fl || [], area = (rg) => { let a = 0; for (let i = 0; i < rg.length - 1; i++) a += rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; return Math.abs(a) / 2; };
+    const cen = (rg) => { let a = 0, cx = 0, cy = 0; for (let i = 0; i < rg.length - 1; i++) { const c = rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; a += c; cx += (rg[i][0] + rg[i + 1][0]) * c; cy += (rg[i][1] + rg[i + 1][1]) * c; } return a ? [cx / (3 * a), cy / (3 * a)] : [rg[0][0], rg[0][1]]; };
+    const pol = (rg) => rg.map((q) => q.join(",")).join(" ");
+    let defs = "", body = "", labels = "";
+    const farm = k.shapes.filter((sh) => !sh.p), patch = k.shapes.filter((sh) => sh.p);
+    // baans = poora plot hara
+    farm.forEach((sh) => sh.r.forEach((rg) => (body += '<polygon points="' + pol(rg) + '" fill="#cfe5c7" stroke="#2f5d34" stroke-width="' + 1.1 * sw + '"/>')));
+    // aam aur desi: har kisaan ke sabse bade plot me, plot ke andar kaatkar
+    const byF = {}; farm.forEach((sh) => sh.r.forEach((rg) => { const a = area(rg); if (!byF[sh.i] || a > byF[sh.i].a) byF[sh.i] = { a, rg }; }));
+    Object.keys(byF).forEach((fi) => { const r0 = f[fi - 1]; if (!r0) return; const { rg } = byF[fi]; const [cx, cy] = cen(rg); const id = "kc" + fi;
+      const mA = hasM && r0.aam ? aacOf(r0) : 0, dA = (r0.aam && hasM) || parseFloat(r0.des) > 0 ? dacOf(r0) : 0;
+      if (!mA && !dA) return;
+      defs += '<clipPath id="' + id + '"><polygon points="' + pol(rg) + '"/></clipPath>';
+      const ms = Math.sqrt(mA * 4046.86), ds = Math.sqrt(dA * 4046.86);
+      if (mA) body += '<rect clip-path="url(#' + id + ')" x="' + (cx - ms / 2) + '" y="' + (cy - ms / 2) + '" width="' + ms + '" height="' + ms + '" fill="#f5b041" stroke="#b9770e" stroke-width="' + 0.8 * sw + '"/>';
+      if (dA) body += '<rect clip-path="url(#' + id + ')" x="' + (mA ? cx + ms / 2 : cx - ds / 2) + '" y="' + (mA ? cy + ms / 2 - ds : cy - ds / 2) + '" width="' + ds + '" height="' + ds + '" fill="#b39ddb" stroke="#6a4fa0" stroke-width="' + 0.8 * sw + '"/>'; });
+    // fencing + gate
+    patch.forEach((sh) => sh.r.forEach((rg) => (body += '<polygon points="' + pol(rg) + '" fill="none" stroke="#c0392b" stroke-width="' + 2.4 * sw + '" stroke-dasharray="' + 6 * sw + " " + 2.5 * sw + '"/>')));
+    const ring = patch.length ? patch[0].r.reduce((a, b) => (area(b) > area(a) ? b : a)) : null;
+    if (ring) { const gates = Math.max(1, Math.ceil((k.pac || 1) / Math.max(rv("fGateAc"), 1))); for (let gI = 0; gI < gates; gI++) { const q = ring[Math.floor((ring.length - 1) * (gI + 0.5) / gates)]; labels += '<rect x="' + (q[0] - 5 * sw) + '" y="' + (q[1] - 5 * sw) + '" width="' + 10 * sw + '" height="' + 10 * sw + '" fill="#fff" stroke="#c0392b" stroke-width="' + 1.5 * sw + '"/><text x="' + q[0] + '" y="' + q[1] + '" font-size="' + 7 * sw + '" text-anchor="middle" dominant-baseline="central" fill="#c0392b" font-weight="700">G</text>'; } }
+    // dabri: sabse neecha bindu (GIS se)
+    const el = k.gis && k.gis.el; if (el && !el.err && el.lx !== undefined) labels += '<circle cx="' + el.lx + '" cy="' + el.ly + '" r="' + 8 * sw + '" fill="#5dade2" stroke="#1b4f72" stroke-width="' + 1.5 * sw + '"/><text x="' + el.lx + '" y="' + el.ly + '" font-size="' + 8 * sw + '" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="700">D</text>';
+    farm.forEach((sh) => { const b = byF[sh.i]; if (!b || sh.r.indexOf(b.rg) < 0) return; const [cx, cy] = cen(b.rg); labels += '<text x="' + cx + '" y="' + (cy - Math.sqrt((hasM && f[sh.i - 1] && f[sh.i - 1].aam ? aacOf(f[sh.i - 1]) : 0) * 4046.86) / 2 - 4 * sw) + '" font-size="' + 11 * sw + '" text-anchor="middle" fill="#1d3b22" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="' + 3 * sw + '">' + sh.i + "</text>"; });
+    const svg = '<svg class="kmlmap" viewBox="' + -pad + " " + -pad + " " + W + " " + H + '" preserveAspectRatio="xMidYMid meet"><defs>' + defs + "</defs>" + body + labels + "</svg>";
+    const lg = (c, b, txt) => '<span class="lgi"><i style="background:' + c + ";border-color:" + b + '"></i>' + t(txt) + "</span>";
+    const legend = '<div class="kmllg">' + lg("#cfe5c7", "#2f5d34", X("Baans", "Bamboo", "बांस")) + (hasM ? lg("#f5b041", "#b9770e", X("Aam 1 acre", "Mango 1 acre", "आम 1 एकड़")) : "") + lg("#b39ddb", "#6a4fa0", X("Desi 0.25 acre", "Natives 0.25 acre", "देसी 0.25 एकड़")) + '<span class="lgi"><i style="background:none;border:2px dashed #c0392b"></i>' + t(X("Fencing", "Fencing", "फेंसिंग")) + '</span><span class="lgi"><b style="color:#c0392b">G</b> ' + t(X("Gate", "Gate", "गेट")) + '</span><span class="lgi"><b style="color:#1b4f72">D</b> ' + t(X("Dabri (sabse neechi jagah)", "Dabri (lowest point)", "डबरी (सबसे नीची जगह)")) + "</span></div>" +
+      (k.g ? "" : '<div class="hint">' + t(X("Satellite 3D ke liye KML dobara daalein.", "Re-load the KML for the satellite 3D view.", "सैटेलाइट 3D के लिए KML दोबारा डालें।")) + "</div>") +
+      '<div class="hint">' + t(X("Aam/desi ke dabbe sirf andaaze ki jagah hain (plot ke beech me); asli jagah zameen dekhkar tay karein.", "Mango/native boxes are indicative (placed at the plot centre); fix actual spots on site.", "आम/देसी के डिब्बे सिर्फ़ अंदाज़े की जगह हैं (प्लॉट के बीच में); असली जगह ज़मीन देखकर तय करें।")) + "</div>";
+    return '<div class="kmlbox"><div class="kmlleft"><div class="kmlmap3" id="kmap">' + svg + "</div>" + legend + "</div>" + '<div class="kmlinfo"><b>' + t(X("KML se bhara", "Filled from KML", "KML से भरा")) + "</b>" + (k.name ? ": " + esc(k.name) : "") + "<br>" +
+      (k.per ? t(X("Patch seema", "Patch boundary", "पैच सीमा")) + ": " + k.pac + " acre, " + k.per.toLocaleString("en-IN") + " m " + t(X("(fencing isi lambai se)", "(fencing uses this length)", "(फेंसिंग इसी लंबाई से)")) + "<br>" : t(X("Patch ki seema KML me nahi mili, fencing chaukor maankar.", "No patch boundary in the KML; fencing assumes a square.", "पैच की सीमा KML में नहीं मिली, फेंसिंग चौकोर मानकर।")) + "<br>") +
+      t(X("Kisaan plot", "Farmer plots", "किसान प्लॉट")) + ": " + (A.fl || []).length + ". " + t(X("Ab list me naam, aam aur gaay tick karein.", "Now fill names and tick mango and cow in the list.", "अब लिस्ट में नाम, आम और गाय टिक करें।")) +
+      '<br><button type="button" class="lnk" id="kmlx">' + t(X("KML hatayein", "Remove KML", "KML हटाएं")) + "</button>" + gisHtml() + "</div></div>";
+  }
   function flHtml() {
     const f = A.fl || [];
     let h = '<div class="step"><span class="sn">2</span><div class="sb"><div class="st">' + t(X("Kisaanon ki list", "List of farmers", "किसानों की सूची")) + ' <span class="hint">' + t(X("(zaroori nahi; bharne par neeche ke number isi se banenge)", "(optional; once filled, the numbers below come from it)", "(ज़रूरी नहीं; भरने पर नीचे के नंबर इसी से बनेंगे)")) + "</span></div>";
@@ -420,7 +690,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       const n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
       h += '</tbody><tfoot><tr><td></td><td>' + t(X("Kul", "Total", "कुल")) + " " + f.length + "</td><td>" + Math.round(f.reduce((a, r) => a + n2(r.ac), 0) * 100) / 100 + '</td><td class="c">' + f.filter((r) => r.aam).length + "</td><td>" + Math.round(f.reduce((a, r) => a + aacOf(r), 0) * 100) / 100 + '</td><td class="c">' + f.filter((r) => r.aam && r.gaay).length + "</td><td>" + f.reduce((a, r) => a + Math.round(n2(r.des)), 0) + "</td><td></td></tr></tfoot></table></div>";
     }
-    h += '<div class="flbar"><button type="button" class="btn ghost" id="fladd">+ ' + t(X("Kisaan jodein", "Add farmer", "किसान जोड़ें")) + '</button><span id="flchips" class="flbar">' + flChips() + "</span></div></div></div>";
+    h += '<div class="flbar"><button type="button" class="btn ghost" id="fladd">+ ' + t(X("Kisaan jodein", "Add farmer", "किसान जोड़ें")) + '</button><label class="btn ghost kmlbtn">⤒ ' + t(X("KML/KMZ se bharein", "Fill from KML/KMZ", "KML/KMZ से भरें")) + '<input type="file" accept=".kml,.kmz" id="kmlin" hidden></label><span id="flchips" class="flbar">' + flChips() + "</span></div>" + (kmlMsg ? '<div class="hint warnline">' + esc(kmlMsg) + "</div>" : "") + kmlHtml() + "</div></div>";
     return h;
   }
   function flChips() {
@@ -436,9 +706,9 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
   const li = (cls, s) => '<li class="' + cls + '">' + s + "</li>";
   function qHtml() {
     const g = A.group, chosen = g === true || g === false;
-    let h = '<div class="panel"><div class="step"><span class="sn">1</span><div class="sb"><div class="st">' + t(X("Kisaan kaun hai?", "Who is the farmer?", "किसान कौन है?")) + '</div><div class="seg">' +
+    let h = '<div class="panel"><div class="step"><span class="sn">1</span><div class="sb"><div class="st">' + t(X("Kisaan kaun hai?", "Who is the farmer?", "किसान कौन है?")) + '</div><div class="s1row"><div class="seg">' +
       [[false, X("Akela kisaan", "Single farmer", "अकेला किसान")], [true, X("Samooh (kai kisaan)", "Group (several farmers)", "समूह (कई किसान)")]].map(([v, lab]) => '<button type="button" class="' + (g === v ? "on" : "") + '" data-g="' + (v ? 1 : 0) + '">' + t(lab) + "</button>").join("") +
-      '</div></div><button class="reset" id="rst">↻ ' + t(W.reset) + "</button></div>";
+      '</div>' + (() => { const c = T.find((x) => x[0] === "core"); return c ? '<label class="tk s1core' + (on("core") ? " on" : "") + '"><input type="checkbox" data-k="core"' + (on("core") ? " checked" : "") + "><span>" + t(c[1]) + (c[3] ? "<small>" + t(c[3]) + "</small>" : "") + "</span></label>" : ""; })() + '</div></div><div class="topact"><span class="rlab">' + t(X("Report", "Report", "रिपोर्ट")) + ':</span><button type="button" class="rbtn" id="repx">⬇ Excel</button><button type="button" class="rbtn" id="repw">⬇ Word</button><button type="button" class="rbtn" id="repp">⬇ PDF</button><button class="reset" id="rst">↻ ' + t(W.reset) + "</button></div></div>";
     if (g === true) h += flHtml();
     h += '<div class="step"><span class="sn' + (chosen ? "" : " dim") + '">' + (g === true ? 3 : 2) + '</span><div class="sb"><div class="st">' + t(X("Jo sahi hai, us par tick karein", "Tick what is true", "जो सही है, उस पर टिक करें")) + "</div>";
     if (!chosen) h += '<div class="hint">' + t(X("Pehle upar chuniye: akela kisaan ya samooh.", "First choose above: single farmer or group.", "पहले ऊपर चुनें: अकेला किसान या समूह।")) + "</div>";
@@ -446,6 +716,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       const fell = g && !(on("ac15") && on("f4"));
       h += '<div class="ticks">';
       T.forEach(([k, lab, sc, sub, typ]) => {
+        if (k === "core") return;
         if (sc === "g" && !g) return;
         if (sc === "a" && g && !fell) return;
         if (typ === "num") { const nk = k === "f4" ? "kis" : k === "m75" ? "mk" : k === "ac15" ? "gac" : "acre", isK = nk === "kis" || nk === "mk", v = nk === "kis" ? kisN() : nk === "mk" ? mkN() : nk === "gac" ? gacN() : acre();
@@ -533,7 +804,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     ["mDen", X("Aam ke paudhe", "Mango grafts", "आम के पौधे"), 200, U("prati acre", "per acre", "प्रति एकड़")],
     ["mBuy", X("Aam paudha", "Mango graft", "आम पौधा"), 60, U("Rs prati paudha", "Rs per graft", "रु. प्रति पौधा")],
     ["mPlant", X("Aam ropai (transport 11 + gaddha 47 + bharai 8 + gobar khaad 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6)", "Mango planting (transport 11 + pit 47 + filling 8 + FYM 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6)", "आम रोपाई (ट्रांसपोर्ट 11 + गड्ढा 47 + भराई 8 + गोबर खाद 20 + क्लोरपायरीफॉस 7 + ह्यूमिक 1.9 + सल्फर 0.2 + कॉपर सल्फेट 1.2 + COC 0.9 + स्प्रे पंप 6)"), 103.2, U("Rs prati paudha", "Rs per plant", "रु. प्रति पौधा")],
-    ["mCare", X("Aam khaad-dawa saal 2 (gobar 20 + chlorpyriphos 7 + humic, sulphur, copper, COC 4.2)", "Mango supplements Year 2 (FYM 20 + chlorpyriphos 7 + humic, sulphur, copper, COC 4.2)", "आम खाद-दवा साल 2 (गोबर 20 + क्लोरपायरीफॉस 7 + ह्यूमिक, सल्फर, कॉपर, COC 4.2)"), 31.2, U("Rs prati paudha", "Rs per plant", "रु. प्रति पौधा")],
+    ["mCare", X("Aam khaad-dawa, saal 2 aur saal 3 dono (gobar 20 + humic 1.9 + sulphur 0.2 + copper 1.2 + COC 0.9)", "Mango supplements, Year 2 and Year 3 each (FYM 20 + humic 1.9 + sulphur 0.2 + copper 1.2 + COC 0.9)", "आम खाद-दवा, साल 2 और साल 3 दोनों (गोबर 20 + ह्यूमिक 1.9 + सल्फर 0.2 + कॉपर 1.2 + COC 0.9)"), 24.2, U("Rs prati paudha, har saal", "Rs per plant, each year", "रु. प्रति पौधा, हर साल")],
     ["mRpl", X("Aam dobara paudha", "Mango replacement", "आम दोबारा पौधा"), 60, U("Rs prati paudha", "Rs per graft", "रु. प्रति पौधा")],
     ["mSurv", X("Aam bache", "Mango survival", "आम बचे"), 95, U("%", "%", "%")],
     ["mPc", X("Aam keet niyantran", "Mango pest control", "आम कीट नियंत्रण"), 4, U("Rs prati paudha, saal 1–3", "Rs per plant, Years 1–3", "रु. प्रति पौधा, साल 1–3")],
@@ -547,8 +818,13 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     ["pFix", X("Dabri gahrikaran / marammat", "Dabri deepening / repair", "डबरी गहरीकरण / मरम्मत"), 150000, U("Rs prati dabri", "Rs per dabri", "रु. प्रति डबरी")],
     ["pumpFix", X("Pump marammat", "Pump repair", "पंप मरम्मत"), 15000, U("Rs prati pump set", "Rs per pump set", "रु. प्रति पंप सेट")],
     ["pump", X("Pump, pipe, saamaan", "Pump, pipes, materials", "पंप, पाइप, सामान"), 50000, U("Rs prati set", "Rs per set", "रु. प्रति सेट")],
+    ["pLin", X("Talab lining", "Pond lining", "तालाब लाइनिंग"), 192000, U("Rs prati talab", "Rs per pond", "रु. प्रति तालाब")],
+    ["tw", X("Tubewell", "Tubewell", "ट्यूबवेल"), 150000, U("Rs prati tubewell", "Rs per tubewell", "रु. प्रति ट्यूबवेल")],
+    ["solar", X("Solar pump", "Solar pump", "सोलर पंप"), 330000, U("Rs prati set", "Rs per set", "रु. प्रति सेट")],
     ["hSeed", X("Haldi beej (400 kg × Rs 30 + transport Rs 8)", "Haldi seed (400 kg × Rs 30 + transport Rs 8)", "हल्दी बीज (400 किलो × रु. 30 + ट्रांसपोर्ट रु. 8)"), 15200, U("Rs prati acre, ek baar", "Rs per acre, once", "रु. प्रति एकड़, एक बार")],
     ["hIn", X("Haldi kheti (taiyaari 4,000, keet 1,000, jaivik 1,800, gobar 6,000)", "Haldi inputs (prep 4,000, pest 1,000, bio 1,800, compost 6,000)", "हल्दी खेती (तैयारी 4,000, कीट 1,000, जैविक 1,800, गोबर 6,000)"), 12800, U("Rs prati acre, har mausam", "Rs per acre a season", "रु. प्रति एकड़, हर मौसम")],
+    ["oPrep", X("Dusri fasal: zameen taiyaari", "Other intercrop: land preparation", "दूसरी फसल: ज़मीन तैयारी"), 2400, U("Rs prati acre, saal 1", "Rs per acre, Year 1", "रु. प्रति एकड़, साल 1")],
+    ["oSeed", X("Dusri fasal: beej", "Other intercrop: seed", "दूसरी फसल: बीज"), 2100, U("Rs prati acre, saal 1", "Rs per acre, Year 1", "रु. प्रति एकड़, साल 1")],
     ["cow", X("Gaay", "Cow", "गाय"), 35000, U("Rs prati gaay", "Rs per cow", "रु. प्रति गाय")],
     ["shed", X("Pashu shed aur saamaan", "Cattle shed and materials", "पशु शेड और सामान"), 24000, U("Rs prati gaay", "Rs per cow", "रु. प्रति गाय")],
     ["feed", X("Chaara (saal 1)", "Feed (Year 1)", "चारा (साल 1)"), 5000, U("Rs prati gaay", "Rs per cow", "रु. प्रति गाय")],
@@ -561,6 +837,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     ["fMango", X("Kisaan: aam ki dekhbhaal", "Farmer: mango inputs", "किसान: आम की देखभाल"), 5000, U("Rs prati aam acre, saal 3 se", "Rs per mango acre, from Year 3", "रु. प्रति आम एकड़, साल 3 से")],
     ["fDrip", X("Kisaan: drip marammat", "Farmer: drip upkeep", "किसान: ड्रिप मरम्मत"), 1000, U("Rs prati set, saal 3 se", "Rs per set, from Year 3", "रु. प्रति सेट, साल 3 से")],
     ["fHaldi", X("Kisaan: haldi ka nakad kharcha", "Farmer: haldi cash cost", "किसान: हल्दी का नकद खर्च"), 10000, U("Rs prati haldi acre, saal 3 se", "Rs per haldi acre, from Year 3", "रु. प्रति हल्दी एकड़, साल 3 से")],
+    ["fOther", X("Kisaan: dusri fasal ka kharcha", "Farmer: other intercrop cost", "किसान: दूसरी फसल का खर्च"), 6000, U("Rs prati acre, saal 2 se", "Rs per acre, from Year 2", "रु. प्रति एकड़, साल 2 से")],
     ["fFeed", X("Kisaan: gaay ka chaara", "Farmer: cow feed", "किसान: गाय का चारा"), 8000, U("Rs prati gaay, saal 2 se", "Rs per cow, from Year 2", "रु. प्रति गाय, साल 2 से")],
     ["fNap", X("Kisaan: napier ka kharcha", "Farmer: napier cost", "किसान: नेपियर का खर्च"), 3500, U("Rs prati acre, har saal", "Rs per acre a year", "रु. प्रति एकड़, हर साल")],
     ["fVacc", X("Kisaan: teeka (saal 2 se)", "Farmer: vaccination (from Year 2)", "किसान: टीका (साल 2 से)"), 500, U("Rs prati gaay, har saal", "Rs per cow a year", "रु. प्रति गाय, हर साल")],
@@ -581,7 +858,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const hasAam = k === "m1" || k === "m3";
     const akN = !hasAam ? 0 : k === "m3" ? 1 : num(H.ak, mkN() !== null ? mkN() : Math.ceil(num(H.kis, A.group ? (kisN() || 4) : 1) * 0.75));
     return { ac, aam: !hasAam ? 0 : listOn() ? Math.min(num(H.aam, akN), ac) : Math.min(akN, ac), hasAam, kis: num(H.kis, A.group ? (kisN() || 4) : 1), ak: !hasAam ? 0 : k === "m3" ? 1 : num(H.ak, mkN() !== null ? mkN() : Math.ceil(num(H.kis, A.group ? (kisN() || 4) : 1) * 0.75)), have: 0, cows: 0, sbm: !!H.sbm,
-      water: H.water === undefined ? (k === "m3" && !on("wat")) : !!H.water, wfix: !!H.wfix, des: Math.max(Math.round(num(H.des, 0)), 0), desAc: 0 };
+      wpond: H.wpond !== undefined ? !!H.wpond : H.water === undefined ? (k === "m3" && !on("wat")) : !!H.water, wpump: H.wpump !== undefined ? !!H.wpump : H.water === undefined ? (k === "m3" && !on("wat")) : !!H.water, wfixP: H.wfixP !== undefined ? !!H.wfixP : !!H.wfix, wfixU: H.wfixU !== undefined ? !!H.wfixU : !!H.wfix, wlin: !!H.wlin, wtw: !!H.wtw, wsol: !!H.wsol, ic: !!H.ic, des: Math.max(Math.round(num(H.des, 0)), 0), desAc: 0 };
   }
   function hCalc(k) {
     const I = hIn(k);
@@ -593,10 +870,10 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const bPl = Math.round(b * rv("bDen")), mPl = Math.round(I.aam * rv("mDen")), bRep = Math.round(bPl * (1 - rv("bSurv") / 100)), mRep = Math.round(mPl * (1 - rv("mSurv") / 100));
     const sets = Math.ceil(mPl / 200), caps = I.ac / Math.max(rv("capAc"), 1);
     // fencing: chaukor maankar seema = 4 × √(acre × 4,047 m²)
-    const per = Math.round(4 * Math.sqrt(I.ac * 4046.86)), poles = Math.ceil(per / Math.max(rv("fGap"), 0.5)) + 1, gates = Math.max(1, Math.ceil(I.ac / Math.max(rv("fGateAc"), 1)));
+    const per = A.kml && A.kml.per ? A.kml.per : Math.round(4 * Math.sqrt(I.ac * 4046.86)), poles = Math.ceil(per / Math.max(rv("fGap"), 0.5)) + 1, gates = Math.max(1, Math.ceil(I.ac / Math.max(rv("fGateAc"), 1)));
     I.per = per; I.poles = poles; I.gates = gates;
-    add(L, X("Fencing: cement pole", "Fencing: cement poles", "फेंसिंग: सीमेंट पोल"), poles + " × " + inr(rv("fPoleP")), poles * rv("fPoleP"));
-    add(L, X("Fencing: jaali", "Fencing: mesh", "फेंसिंग: जाली"), per + " m × " + rv("fMeshM") + " × " + inr(rv("fMeshP")), per * rv("fMeshM") * rv("fMeshP"));
+    add(L, X("Fencing: cement pole", "Fencing: cement poles", "फेंसिंग: सीमेंट पोल"), poles + (A.kml && A.kml.per ? " (KML " + t(X("seema", "boundary", "सीमा")) + " " + A.kml.per + " m)" : "") + " × " + inr(rv("fPoleP")), poles * rv("fPoleP"));
+    add(L, X("Fencing: jaali", "Fencing: mesh", "फेंसिंग: जाली"), per + " m" + (A.kml && A.kml.per ? " (KML)" : "") + " × " + rv("fMeshM") + " × " + inr(rv("fMeshP")), per * rv("fMeshM") * rv("fMeshP"));
     add(L, X("Fencing: gate", "Fencing: gates", "फेंसिंग: गेट"), gates + " × " + inr(rv("fGateP")), gates * rv("fGateP"));
     add(L, X("Zameen ki taiyaari", "Land preparation", "ज़मीन की तैयारी"), I.ac + AC + " × " + inr(rv("landprep")), I.ac * rv("landprep"));
     add(L, X("Aag se bachaav", "Fire protection", "आग से बचाव"), I.ac + AC + " × " + inr(rv("fire")), I.ac * rv("fire"), I.ac * rv("fire"), I.ac * rv("fire"));
@@ -609,7 +886,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     add(L, X("Baans keet niyantran", "Bamboo pest control", "बांस कीट नियंत्रण"), b + AC + " × " + inr(rv("bPc")), b * rv("bPc"), b * rv("bPc"), b * rv("bPc"));
     add(L, X("Aam ke paudhe", "Mango grafts", "आम के पौधे"), mPl + PL + " × " + inr(rv("mBuy")), mPl * rv("mBuy"));
     add(L, X("Aam ki ropai", "Mango planting", "आम की रोपाई"), mPl + PL + " × " + inr(rv("mPlant")), mPl * rv("mPlant"));
-    add(L, X("Aam khaad-dawa (saal 2)", "Mango supplements (Year 2)", "आम खाद-दवा (साल 2)"), mPl + PL + " × " + inr(rv("mCare")), 0, mPl * rv("mCare"));
+    add(L, X("Aam khaad-dawa (saal 2 aur 3)", "Mango supplements (Years 2 and 3)", "आम खाद-दवा (साल 2 और 3)"), mPl + PL + " × Rs " + rv("mCare").toLocaleString("en-IN") + " " + t(X("har saal", "each year", "हर साल")), 0, mPl * rv("mCare"), mPl * rv("mCare"));
     add(L, X("Aam dobara (saal 2)", "Mango replanting (Year 2)", "आम दोबारा (साल 2)"), mRep + PL + " × " + inr(rv("mRpl")), 0, mRep * rv("mRpl"));
     add(L, X("Aam keet niyantran", "Mango pest control", "आम कीट नियंत्रण"), mPl + PL + " × " + inr(rv("mPc")), mPl * rv("mPc"), mPl * rv("mPc"), mPl * rv("mPc"));
     if (I.des) { const nRep = Math.round(I.des * (1 - rv("nSurv") / 100)), NP = I.des + PL;
@@ -621,8 +898,14 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     add(L, X("Haldi beej (saal 2)", "Haldi seed (Year 2)", "हल्दी बीज (साल 2)"), I.aam + AC + " × " + inr(rv("hSeed")), 0, I.aam * rv("hSeed"));
     add(L, X("Haldi kheti (saal 2)", "Haldi inputs (Year 2)", "हल्दी खेती (साल 2)"), I.aam + AC + " × " + inr(rv("hIn")), 0, I.aam * rv("hIn"));
     add(F, X("Haldi kheti (saal 3 se)", "Haldi inputs (from Year 3)", "हल्दी खेती (साल 3 से)"), I.aam + AC + " × " + inr(rv("fHaldi")), 0, 0, I.aam * rv("fHaldi"));
-    if (I.water) { add(L, X("Talab / dabri khudai", "Pond / dabri digging", "तालाब / डबरी खुदाई"), "1 × " + inr(rv("pond")), rv("pond")); add(L, X("Pump, pipe, saamaan", "Pump, pipes, materials", "पंप, पाइप, सामान"), "1 × " + inr(rv("pump")), rv("pump")); }
-    if (I.wfix) { add(L, X("Dabri gahrikaran / marammat", "Dabri deepening / repair", "डबरी गहरीकरण / मरम्मत"), "1 × " + inr(rv("pFix")), rv("pFix")); add(L, X("Pump marammat", "Pump repair", "पंप मरम्मत"), "1 × " + inr(rv("pumpFix")), rv("pumpFix")); }
+    if (I.wpond) add(L, X("Talab / dabri khudai", "Pond / dabri digging", "तालाब / डबरी खुदाई"), "1 × " + inr(rv("pond")), rv("pond"));
+    if (I.wpump) add(L, X("Pump, pipe, saamaan", "Pump, pipes, materials", "पंप, पाइप, सामान"), "1 × " + inr(rv("pump")), rv("pump"));
+    if (I.ic) { I.icAc = Math.min(Math.max(num(H0.icAc, 0), 0), I.ac); add(L, X("Dusri fasal: taiyaari + beej", "Other intercrop: land prep + seed", "दूसरी फसल: तैयारी + बीज"), I.icAc + AC + " × " + inr(rv("oPrep") + rv("oSeed")), I.icAc * (rv("oPrep") + rv("oSeed"))); add(F, X("Dusri fasal ka kharcha", "Other intercrop cost", "दूसरी फसल का खर्च"), I.icAc + AC + " × " + inr(rv("fOther")), 0, I.icAc * rv("fOther"), I.icAc * rv("fOther")); }
+    if (I.wlin) add(L, X("Talab lining", "Pond lining", "तालाब लाइनिंग"), "1 × " + inr(rv("pLin")), rv("pLin"));
+    if (I.wtw) add(L, X("Tubewell", "Tubewell", "ट्यूबवेल"), "1 × " + inr(rv("tw")), rv("tw"));
+    if (I.wsol) add(L, X("Solar pump", "Solar pump", "सोलर पंप"), "1 × " + inr(rv("solar")), rv("solar"));
+    if (I.wfixP) add(L, X("Dabri gahrikaran / marammat", "Dabri deepening / repair", "डबरी गहरीकरण / मरम्मत"), "1 × " + inr(rv("pFix")), rv("pFix"));
+    if (I.wfixU) add(L, X("Pump marammat", "Pump repair", "पंप मरम्मत"), "1 × " + inr(rv("pumpFix")), rv("pumpFix"));
     if (I.cows) {
       add(L, X("Nayi gaay, shed, chaara, beema", "New cow, shed, feed, insurance", "नई गाय, शेड, चारा, बीमा"), I.cows + " × " + inr(rv("cow") + rv("shed") + rv("feed") + rv("ins")), I.cows * (rv("cow") + rv("shed") + rv("feed") + rv("ins")));
       add(L, X("Teeka (nayi gaay, saal 1)", "Vaccination (new cows, Year 1)", "टीका (नई गाय, साल 1)"), I.cows + " × " + inr(rv("vacc")), I.cows * rv("vacc"));
@@ -662,7 +945,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     "Baans keet niyantran": X("Baans wali zameen par Rs 500 prati acre, saal 1–3 (2027-28 budget).", "Rs 500 per bamboo acre, Years 1–3 (2027-28 budget).", "बांस वाली ज़मीन पर ₹500 प्रति एकड़, साल 1–3 (2027-28 बजट)।"),
     "Aam ke paudhe": X("200 grafted aam prati acre, Rs 60 prati paudha.", "200 grafted mango an acre, Rs 60 a graft.", "200 ग्राफ्टेड आम प्रति एकड़, ₹60 प्रति पौधा।"),
     "Aam ki ropai": X("Prati paudha: transport 11 + gaddha 47 + bharai 8 + gobar khaad 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6 = Rs 103.2.", "Per plant: transport 11 + pit 47 + filling 8 + FYM 20 + chlorpyriphos 7 + humic 1.9 + sulphur 0.2 + copper sulphate 1.2 + COC 0.9 + spray pump 6 = Rs 103.2.", "प्रति पौधा: ट्रांसपोर्ट 11 + गड्ढा 47 + भराई 8 + गोबर खाद 20 + क्लोरपायरीफॉस 7 + ह्यूमिक 1.9 + सल्फर 0.2 + कॉपर सल्फेट 1.2 + COC 0.9 + स्प्रे पंप 6 = ₹103.2।"),
-    "Aam khaad-dawa (saal 2)": X("Tool ke niyam se saal 2 me EFF pehle saal wali khaad-dawa sabhi aam ko phir deta hai (spray pump chhodkar).", "Per the tool's rule, EFF gives Year-1 supplements to all mango again in Year 2 (spray pump left out).", "टूल के नियम से साल 2 में EFF पहले साल वाली खाद-दवा सभी आम को फिर देता है (स्प्रे पंप छोड़कर)।"),
+    "Aam khaad-dawa (saal 2 aur 3)": X("Vibhor ji ke tool (29 Dec 18:35) ke hisaab se EFF saal 2 aur saal 3 me har aam ke paudhe ko gobar khaad, humic, sulphur, copper sulphate aur COC deta hai: Rs 24.2 prati paudha har saal.", "Per Vibhor ji's tool (29 Dec 18:35), EFF gives every mango plant FYM, humic, sulphur, copper sulphate and COC in Year 2 and Year 3: Rs 24.2 per plant each year.", "विभोर जी के टूल (29 दिसंबर 18:35) के हिसाब से EFF साल 2 और साल 3 में हर आम के पौधे को गोबर खाद, ह्यूमिक, सल्फर, कॉपर सल्फेट और COC देता है: ₹24.2 प्रति पौधा हर साल।"),
     "Aam dobara (saal 2)": X("95% bachte hain; mare 5% paudhe saal 2 me Rs 60 me dobara.", "95% survive; the 5% lost are replanted in Year 2 at Rs 60.", "95% बचते हैं; मरे 5% पौधे साल 2 में ₹60 में दोबारा।"),
     "Aam keet niyantran": X("Rs 4 prati paudha har saal, saal 1–3.", "Rs 4 a plant each year, Years 1–3.", "₹4 प्रति पौधा हर साल, साल 1–3।"),
     "Desi paudhe": X("Har kisaan ki 25 decimal (0.25 acre) zameen par (aam wale ke liye fix), jitne paudhe likhe utne. Ye zameen baans se ghat jaati hai. Rs 25 prati paudha, EFF khareedta hai.", "On 25 decimal (0.25 acre) of the farmer's land (fixed for mango farmers), as many as written. This land comes out of the bamboo area. Rs 25 a sapling, bought by EFF.", "किसान की 25 डिसमिल (0.25 एकड़) ज़मीन पर (आम वाले के लिए तय), जितने पौधे लिखे उतने। ये ज़मीन बांस से घट जाती है। ₹25 प्रति पौधा, EFF खरीदता है।"),
@@ -675,6 +958,11 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     "Haldi kheti (saal 3 se)": X("Saal 3 se haldi ka nakad kharcha kisaan deta hai: Rs 10,000 prati acre har fasal (tool me fHaldi).", "From Year 3 the farmer pays the haldi cash cost: Rs 10,000 an acre a crop (fHaldi in the tool).", "साल 3 से हल्दी का नकद खर्च किसान देता है: ₹10,000 प्रति एकड़ हर फसल (टूल में fHaldi)।"),
     "Talab / dabri khudai": X("Khudai ya gahrikaran, Rs 1.5 lakh. Lining isme nahi.", "Digging or deepening, Rs 1.5 lakh. Lining not included.", "खुदाई या गहरीकरण, ₹1.5 लाख। लाइनिंग इसमें नहीं।"),
     "Dabri gahrikaran / marammat": X("Purani dabri ya talab ko gahra karna ya theek karna. Vibhor ji ke tool me 'khudai ya gahrikaran' ka ek hi rate hai (Rs 1.5 lakh), isliye wahi liya; chhoti marammat ho to Rate me kam kar dein.", "Deepening or fixing an existing dabri or pond. Vibhor ji's tool has one rate for 'digging or deepening' (Rs 1.5 lakh), so that is used; lower it under Rates for a small repair.", "पुरानी डबरी या तालाब को गहरा करना या ठीक करना। विभोर जी के टूल में 'खुदाई या गहरीकरण' का एक ही रेट है (₹1.5 लाख), इसलिए वही लिया; छोटी मरम्मत हो तो रेट में कम कर दें।"),
+    "Dusri fasal: taiyaari + beej": X("Vibhor ji ke tool ke rate: zameen taiyaari Rs 2,400 + beej Rs 2,100 prati acre (otherPrep, otherSeed). EFF pehle mausam (saal 1) me deta hai.", "Vibhor ji's tool rates: land prep Rs 2,400 + seed Rs 2,100 per acre (otherPrep, otherSeed). EFF pays in the first season (Year 1).", "विभोर जी के टूल के रेट: ज़मीन तैयारी ₹2,400 + बीज ₹2,100 प्रति एकड़ (otherPrep, otherSeed)। EFF पहले मौसम (साल 1) में देता है।"),
+    "Dusri fasal ka kharcha": X("Saal 2 se kisaan apna nakad kharcha deta hai: Rs 6,000 prati acre har mausam (tool me fOther).", "From Year 2 the farmer pays the cash cost: Rs 6,000 per acre a season (fOther in the tool).", "साल 2 से किसान अपना नकद खर्च देता है: ₹6,000 प्रति एकड़ हर मौसम (टूल में fOther)।"),
+    "Talab lining": X("Talab ki lining, Rs 1,92,000 prati talab (Vibhor ji ke tool me pondLining). Tick karne par hi judta hai.", "Pond lining, Rs 1,92,000 per pond (pondLining in Vibhor ji's tool). Added only when ticked.", "तालाब की लाइनिंग, ₹1,92,000 प्रति तालाब (विभोर जी के टूल में pondLining)। टिक करने पर ही जुड़ता है।"),
+    "Tubewell": X("Naya tubewell, Rs 1,50,000 (Vibhor ji ke tool me tubewell). Tick karne par hi judta hai.", "New tubewell, Rs 1,50,000 (tubewell in Vibhor ji's tool). Added only when ticked.", "नया ट्यूबवेल, ₹1,50,000 (विभोर जी के टूल में tubewell)। टिक करने पर ही जुड़ता है।"),
+    "Solar pump": X("Solar pump set, Rs 3,30,000 (Vibhor ji ke tool me solar). Tick karne par hi judta hai.", "Solar pump set, Rs 3,30,000 (solar in Vibhor ji's tool). Added only when ticked.", "सोलर पंप सेट, ₹3,30,000 (विभोर जी के टूल में solar)। टिक करने पर ही जुड़ता है।"),
     "Pump marammat": X("Purane pump set ki marammat, Rs 15,000 (tool me pump repair ka rate, jo wahan har 7 saal me hota hai).", "Repair of an existing pump set, Rs 15,000 (the tool's pump repair rate, used there every 7 years).", "पुराने पंप सेट की मरम्मत, ₹15,000 (टूल में पंप रिपेयर का रेट, जो वहाँ हर 7 साल में होता है)।"),
     "Pump, pipe, saamaan": X("Pump, pipe aur paani ka baaki saamaan.", "Pump, pipes and other water materials.", "पंप, पाइप और पानी का बाकी सामान।"),
     "Nayi gaay, shed, chaara, beema": X("Prati gaay: gaay Rs 35,000 + shed Rs 24,000 + pehle saal chaara Rs 5,000 + beema Rs 500. Sirf jinke paas gaay nahi.", "Per cow: cow Rs 35,000 + shed Rs 24,000 + first-year feed Rs 5,000 + insurance Rs 500. Only for farmers with no cow.", "प्रति गाय: गाय ₹35,000 + शेड ₹24,000 + पहले साल चारा ₹5,000 + बीमा ₹500। सिर्फ़ जिनके पास गाय नहीं।"),
@@ -689,10 +977,20 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     "Aam ki dekhbhaal (saal 3 se)": X("Khaad, dawai aur dekhbhaal: Rs 5,000 prati aam acre har saal, saal 3 se (saal 2 EFF deta hai).", "Manure, sprays and care: Rs 5,000 per mango acre a year, from Year 3 (EFF covers Year 2).", "खाद, दवाई और देखभाल: ₹5,000 प्रति आम एकड़ हर साल, साल 3 से (साल 2 EFF देता है)।"),
     "Drip marammat": X("Saal 3 se drip ki marammat kisaan karta hai, Rs 1,000 prati set har saal.", "From Year 3 the farmer maintains the drip, Rs 1,000 a set a year.", "साल 3 से ड्रिप की मरम्मत किसान करता है, ₹1,000 प्रति सेट हर साल।")
   };
+  // ---- kharche ki category (har table me isi kram se) ----
+  const CATS = [["s", X("Suraksha (fencing, aag)", "Protection (fencing, fire)", "सुरक्षा (फेंसिंग, आग)")], ["z", X("Zameen aur dekh-rekh", "Land and upkeep", "ज़मीन और देख-रेख")], ["b", X("Baans", "Bamboo", "बांस")], ["m", X("Aam", "Mango", "आम")], ["d", X("Desi paudhe", "Native trees", "देसी पौधे")], ["w", X("Paani aur drip", "Water and drip", "पानी और ड्रिप")], ["h", X("Haldi aur dusri fasal", "Turmeric and other crops", "हल्दी और दूसरी फसल")], ["g", X("Gaay, napier, shed", "Cow, napier, shed", "गाय, नेपियर, शेड")], ["c", X("Patch captain", "Patch captain", "पैच कैप्टन")], ["o", X("Anya", "Other", "अन्य")]];
+  function catOf(hl) {
+    const h = String(hl || "").replace(/^RG lautana: /, "");
+    return /^Fencing|^Aag/.test(h) ? "s" : /^Zameen|^Mitti|^Nigrani/.test(h) ? "z" : /^Drip|^Talab|^Pump|^Tubewell|^Solar|^Dabri/.test(h) ? "w" : /^Baans/.test(h) ? "b" : /^Aam/.test(h) ? "m" : /^Desi/.test(h) ? "d" : /^Haldi|^Dusri fasal/.test(h) ? "h" : /gaay|^Teeka|Napier|shed/i.test(h) ? "g" : /captain/i.test(h) ? "c" : "o";
+  }
+  const catName = (k) => t((CATS.find((c) => c[0] === k) || CATS[CATS.length - 1])[1]);
+  function byCat(rows, hlOf) { const g = {}; rows.forEach((r) => { const k = catOf(hlOf(r)); (g[k] = g[k] || []).push(r); }); return CATS.map((c) => [c[0], g[c[0]] || []]).filter((x) => x[1].length); }
   function hTable(rows, tot) {
     const s = [0, 0, 0]; rows.forEach((r) => { s[0] += r[2]; s[1] += r[3]; s[2] += r[4]; });
     let h = '<div class="tw"><table class="ht"><thead><tr><th>' + t(X("Kharcha", "Cost", "खर्च")) + "</th><th>" + t(X("Kaise", "How", "कैसे")) + '</th><th class="r">' + t(X("Saal 1", "Year 1", "साल 1")) + '</th><th class="r">' + t(X("Saal 2", "Year 2", "साल 2")) + '</th><th class="r">' + t(X("Saal 3", "Year 3", "साल 3")) + '</th><th class="r">' + t(X("Kul", "Total", "कुल")) + "</th></tr></thead><tbody>";
-    rows.forEach((r) => { const dt = DET[r[0].hl]; h += "<tr><td><div class=\"hn\">" + t(r[0]) + "</div>" + (dt ? '<div class="hd">' + t(dt) + "</div>" : "") + '</td><td class="how">' + r[1] + "</td>" + [r[2], r[3], r[4], r[2] + r[3] + r[4]].map((v, i) => '<td class="r' + (i === 3 ? " b" : "") + '">' + (v ? inr(v) : "—") + "</td>").join("") + "</tr>"; });
+    byCat(rows, (r) => r[0].hl).forEach(([ck, rs]) => { const cs = [0, 0, 0]; rs.forEach((r) => { cs[0] += r[2]; cs[1] += r[3]; cs[2] += r[4]; });
+      h += '<tr class="cat"><td colspan="2">' + catName(ck) + "</td>" + [cs[0], cs[1], cs[2], cs[0] + cs[1] + cs[2]].map((v) => '<td class="r">' + (v ? inr(v) : "—") + "</td>").join("") + "</tr>";
+      rs.forEach((r) => { const dt = DET[r[0].hl]; h += "<tr><td><div class=\"hn\">" + t(r[0]) + "</div>" + (dt ? '<div class="hd">' + t(dt) + "</div>" : "") + '</td><td class="how">' + r[1] + "</td>" + [r[2], r[3], r[4], r[2] + r[3] + r[4]].map((v, i) => '<td class="r' + (i === 3 ? " b" : "") + '">' + (v ? inr(v) : "—") + "</td>").join("") + "</tr>"; }); });
     h += '</tbody><tfoot><tr><td colspan="2">' + t(tot) + "</td>" + [s[0], s[1], s[2], s[0] + s[1] + s[2]].map((v) => '<td class="r">' + inr(v) + "</td>").join("") + "</tr></tfoot></table></div>";
     return { h, total: s[0] + s[1] + s[2] };
   }
@@ -735,7 +1033,9 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       const ma = o.r.aam && c.I.aam > 0, tag = ma ? (o.r.gaay ? t(X("gaay hai", "has cow", "गाय है")) : t(X("nayi gaay", "new cow", "नई गाय"))) : t(X("sirf baans", "bamboo only", "सिर्फ़ बांस"));
       h += '<details class="fsd"><summary class="fsr"><span><b>' + nm + '</b> <small class="tg">' + tag + "</small></span><span>" + n2(o.r.ac) + " ac</span><span>" + (ma ? aacOf(o.r) + " ac" : "—") + "</span><span>" + inr(o.e) + pc(o.e, o.e + o.k) + "</span><span>" + inr(o.k) + pc(o.k, o.e + o.k) + "</span><span>" + (o.g ? inr(o.g) : "—") + "</span><span><b>" + inr(o.e + o.k) + "</b></span></summary>" +
         '<table class="ht fsl"><thead><tr><th>' + t(X("Kharcha", "Cost", "खर्च")) + "</th><th>" + t(X("Kaise baanta", "How split", "कैसे बँटा")) + '</th><th class="r">EFF</th><th class="r">' + t(X("Kisaan", "Farmer", "किसान")) + '</th><th class="r">RG</th></tr></thead><tbody>' +
-        o.lines.map((l) => "<tr><td>" + t(l[0]) + '</td><td class="how">' + t(l[1]) + '</td><td class="r">' + (l[2] ? inr(l[2]) : "—") + '</td><td class="r">' + (l[3] ? inr(l[3]) : "—") + '</td><td class="r">' + (l[4] ? inr(l[4]) : "—") + "</td></tr>").join("") +
+        byCat(o.lines, (l) => l[0].hl).map(([ck, ls]) => { const cs = [2, 3, 4].map((j) => ls.reduce((a, l) => a + (l[j] || 0), 0));
+          return '<tr class="cat"><td colspan="2">' + catName(ck) + "</td>" + cs.map((v) => '<td class="r">' + (v ? inr(v) : "—") + "</td>").join("") + "</tr>" +
+            ls.map((l) => "<tr><td>" + t(l[0]) + '</td><td class="how">' + t(l[1]) + '</td><td class="r">' + (l[2] ? inr(l[2]) : "—") + '</td><td class="r">' + (l[3] ? inr(l[3]) : "—") + '</td><td class="r">' + (l[4] ? inr(l[4]) : "—") + "</td></tr>").join(""); }).join("") +
         '</tbody><tfoot><tr><td colspan="2">' + t(X("Kul", "Total", "कुल")) + '</td><td class="r">' + inr(o.e) + '</td><td class="r">' + inr(o.k) + '</td><td class="r">' + (o.g ? inr(o.g) : "—") + "</td></tr></tfoot></table></details>";
     });
     h += '<div class="fsr fsh-t"><span>' + t(X("Kul", "Total", "कुल")) + " " + S.length + "</span><span></span><span></span><span>" + inr(se) + pc(se, se + sk) + "</span><span>" + inr(sk) + pc(sk, se + sk) + "</span><span>" + (sg ? inr(sg) : "—") + "</span><span>" + inr(se + sk) + "</span></div></div>";
@@ -765,7 +1065,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       t(k === "m2b" ? X("SOP me 2B ka RG sirf pole ke liye hai, par raashi abhi tay nahi. Vibhor ji ke tool me bhi fencing RG band hai, isliye abhi 0.", "In the SOP, 2B's RG is only for poles, but the amount is not set yet. Fencing RG is also off in Vibhor ji's tool, so 0 for now.", "SOP में 2B का RG सिर्फ़ पोल के लिए है, पर राशि अभी तय नहीं। विभोर जी के टूल में भी फेंसिंग RG बंद है, इसलिए अभी 0।") : X("SOP ke hisaab se is model me RG nahi.", "Per the SOP, this model has no RG.", "SOP के हिसाब से इस मॉडल में RG नहीं।")) + "</p></details>";
     let h = '<details class="hsec"><summary><span class="hst">' + t(X("RG (kisaan lautayega)", "RG (farmer repays)", "RG (किसान लौटाएगा)")) + '</span><span class="hsv">' + inr(c.rgBack) + "</span></summary>" +
       '<div class="tw"><table class="ht"><thead><tr><th>' + t(X("Kharcha", "Cost", "खर्च")) + "</th><th>" + t(X("Kaise", "How", "कैसे")) + '</th><th class="r">' + t(X("EFF ne diya (saal 1)", "EFF paid (Year 1)", "EFF ने दिया (साल 1)")) + '</th><th class="r">% ' + t(X("wapas", "returned", "वापस")) + '</th><th class="r">' + t(X("Kisaan lautayega (saal 2)", "Farmer repays (Year 2)", "किसान लौटाएगा (साल 2)")) + "</th></tr></thead><tbody>" +
-      c.RG.map((x) => "<tr><td><div class=\"hn\">" + t(x[0]) + '</div><div class="hd">' + t(X("Ganit: ", "Working: ", "गणित: ")) + x[1] + " = " + inr(x[2]) + " → " + inr(x[2]) + " × " + x[3] + "% = " + inr(x[4]) + '</div></td><td class="how">' + x[1] + '</td><td class="r">' + inr(x[2]) + '</td><td class="r">' + x[3] + '%</td><td class="r b">' + inr(x[4]) + "</td></tr>").join("") +
+      byCat(c.RG, (x) => x[0].hl).map(([ck, xs]) => '<tr class="cat"><td colspan="2">' + catName(ck) + '</td><td class="r">' + inr(xs.reduce((a, x) => a + x[2], 0)) + '</td><td></td><td class="r">' + inr(xs.reduce((a, x) => a + x[4], 0)) + "</td></tr>" + xs.map((x) => "<tr><td><div class=\"hn\">" + t(x[0]) + '</div><div class="hd">' + t(X("Ganit: ", "Working: ", "गणित: ")) + x[1] + " = " + inr(x[2]) + " → " + inr(x[2]) + " × " + x[3] + "% = " + inr(x[4]) + '</div></td><td class="how">' + x[1] + '</td><td class="r">' + inr(x[2]) + '</td><td class="r">' + x[3] + '%</td><td class="r b">' + inr(x[4]) + "</td></tr>").join("")).join("") +
       '</tbody><tfoot><tr><td colspan="2">' + t(X("Kul RG wapas", "Total RG returned", "कुल RG वापस")) + '</td><td class="r">' + inr(c.RG.reduce((a, x) => a + x[2], 0)) + '</td><td></td><td class="r">' + inr(c.rgBack) + "</td></tr></tfoot></table></div>" +
       (() => { const gv = c.RG.reduce((a, x) => a + x[2], 0); const row = (lab, a, b2, c3) => "<tr><td>" + t(lab) + "</td>" + [a, b2, c3].map((v) => '<td class="r">' + (v ? inr(v) : "—") + "</td>").join("") + '<td class="r b">' + inr(a + b2 + c3) + "</td></tr>";
         return '<div class="tw"><table class="ht"><thead><tr><th>' + t(X("Saal-wise len-den", "Year by year", "साल-वार लेन-देन")) + '</th><th class="r">' + t(X("Saal 1", "Year 1", "साल 1")) + '</th><th class="r">' + t(X("Saal 2", "Year 2", "साल 2")) + '</th><th class="r">' + t(X("Saal 3", "Year 3", "साल 3")) + '</th><th class="r">' + t(X("Kul", "Total", "कुल")) + "</th></tr></thead><tbody>" +
@@ -800,10 +1100,11 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     let h = '<div class="hbox m-' + k + '"><h2>' + t(m.name) + ": " + t(X("pehle 3 saal ka kharcha", "cost for the first 3 years", "पहले 3 साल का खर्च")) + "</h2>" +
       '<div class="srow">' + fld("acre", X("Kul acre", "Total acres", "कुल एकड़"), I.ac, listOn()) + fld("aam", X("Aam acre", "Mango acres", "आम एकड़"), I.aam, true) +
       (A.group ? fld("kis", X("Kisaan kitne", "Farmers", "किसान कितने"), I.kis, listOn()) : "") + fld("des", X("Desi paudhe", "Native plants", "देसी पौधे"), I.des, listOn()) + (k === "m1" ? fld("ak", X("Aam wale kisaan", "Farmers with mango", "आम वाले किसान"), I.ak, listOn()) + fld("have", X("Jinke paas gaay hai", "Already have a cow", "जिनके पास गाय है"), num((A.h || {}).have, 0), listOn()) : "") + "</div>" +
-      '<div class="srow">' + chk("sbm", X("Baans ke paudhe sarkar (SBM) se", "Bamboo saplings from government (SBM)", "बांस के पौधे सरकार (SBM) से"), I.sbm) + (k === "m3" ? chk("haveC", X("Kisaan ke paas pehle se gaay hai (to nayi gaay nahi, shed sudhar + napier)", "The farmer already has a cow (no new cow; shed repair + napier)", "किसान के पास पहले से गाय है (तो नई गाय नहीं, शेड सुधार + नेपियर)"), !!(A.h || {}).haveC) : "") + chk("water", X("Naya paani kaam (dabri + pump)", "New water works (dabri + pump)", "नया पानी काम (डबरी + पंप)"), I.water) + chk("wfix", X("Purane paani kaam ki marammat (dabri + pump)", "Repair of existing water works (dabri + pump)", "पुराने पानी काम की मरम्मत (डबरी + पंप)"), I.wfix) + "</div>" +
+      '<div class="srow">' + chk("sbm", X("Baans ke paudhe sarkar (SBM) se", "Bamboo saplings from government (SBM)", "बांस के पौधे सरकार (SBM) से"), I.sbm) + (k === "m3" ? chk("haveC", X("Kisaan ke paas pehle se gaay hai (to nayi gaay nahi, shed sudhar + napier)", "The farmer already has a cow (no new cow; shed repair + napier)", "किसान के पास पहले से गाय है (तो नई गाय नहीं, शेड सुधार + नेपियर)"), !!(A.h || {}).haveC) : "") + chk("wpond", X("Nayi dabri / talab khudai", "New dabri / pond digging", "नई डबरी / तालाब खुदाई"), I.wpond) + chk("wpump", X("Naya pump, pipe, saamaan", "New pump, pipes, materials", "नया पंप, पाइप, सामान"), I.wpump) + chk("wfixP", X("Purani dabri ki marammat / gahrikaran", "Repair / deepening of existing dabri", "पुरानी डबरी की मरम्मत / गहरीकरण"), I.wfixP) + chk("wfixU", X("Purane pump ki marammat", "Repair of existing pump", "पुराने पंप की मरम्मत"), I.wfixU) + chk("wlin", X("Talab lining", "Pond lining", "तालाब लाइनिंग"), I.wlin) + chk("wtw", X("Tubewell", "Tubewell", "ट्यूबवेल"), I.wtw) + chk("wsol", X("Solar pump", "Solar pump", "सोलर पंप"), I.wsol) + "</div>" +
+      '<div class="srow">' + chk("ic", X("Dusri fasal (intercrop) lagegi", "Other intercrop will be grown", "दूसरी फसल (इंटरक्रॉप) लगेगी"), I.ic) + fld("icAc", X("Dusri fasal kitne acre", "Intercrop acres", "दूसरी फसल कितने एकड़"), (A.h || {}).icAc || "", false) + "</div>" +
       '<div id="hsout">' + hOut(k) + "</div>" +
-      '<details class="rates"><summary>' + t(X("Rate dekhein / badlein", "See / change rates", "रेट देखें / बदलें")) + '</summary><p class="hint">' + t(X("Rate Vibhor ji ke NBL tool ke Common assumptions (29 Dec 2026, 13:48) se. Badla hua rate peela dikhega aur isi browser me yaad rahega.", "Rates from the Common assumptions of Vibhor ji's NBL tool (29 Dec 2026, 13:48). A changed rate shows yellow and is remembered in this browser.", "रेट विभोर जी के NBL टूल के Common assumptions (29 दिसंबर 2026, 13:48) से। बदला हुआ रेट पीला दिखेगा और इसी ब्राउज़र में याद रहेगा।")) + ' <button type="button" class="lnk" id="rreset">' + t(X("Sab rate wapas", "Reset all rates", "सब रेट वापस")) + '</button></p><div class="rgrid">' +
-      R.map(([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"></label>').join("") + "</div></details></div>";
+      '<details class="rates"><summary>' + t(X("Rate dekhein / badlein", "See / change rates", "रेट देखें / बदलें")) + '</summary><p class="hint">' + t(X("Rate Vibhor ji ke NBL tool ke Common assumptions (29 Dec 2026, 13:48) se. Badla hua rate peela dikhega aur isi browser me yaad rahega.", "Rates from the Common assumptions of Vibhor ji's NBL tool (29 Dec 2026, 13:48). A changed rate shows yellow and is remembered in this browser.", "रेट विभोर जी के NBL टूल के Common assumptions (29 दिसंबर 2026, 13:48) से। बदला हुआ रेट पीला दिखेगा और इसी ब्राउज़र में याद रहेगा।")) + (rDis() ? "" : ' <button type="button" class="lnk" id="rreset">' + t(X("Sab rate wapas", "Reset all rates", "सब रेट वापस")) + "</button>") + "</p>" + rNote() + '<div class="rgrid">' +
+      R.map(([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"' + rDis() + "></label>").join("") + "</div></details></div>";
     return h;
   }
   const hsRefresh = () => { const r = pickModel(), o = document.getElementById("hsout"); if (o && r && !r.stop) o.innerHTML = hOut(r.m); };
@@ -818,17 +1119,18 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     let h = '<div class="savebox"><h2>' + t(X("Model save karein", "Save this model", "मॉडल सेव करें")) + '</h2><div class="srow">' +
       '<label class="fld"><span>' + t(A.group ? X("Samooh ka naam", "Group name", "समूह का नाम") : X("Kisaan ka naam", "Farmer name", "किसान का नाम")) + '</span><input type="text" data-n="nm" value="' + esc(A.nm || "") + '"></label>' +
       '<label class="fld"><span>' + t(X("Gaon / patch", "Village / patch", "गाँव / पैच")) + '</span><input type="text" data-n="gaon" value="' + esc(A.gaon || "") + '"></label>' +
-      '<button type="button" class="btn" id="svbtn"' + (ok ? "" : " disabled") + ">" + (A.sid ? t(X("Badlaav save karein", "Save changes", "बदलाव सेव करें")) : "💾 " + t(X("Save karein", "Save", "सेव करें"))) + "</button>" +
+      '<button type="button" class="btn" id="svbtn"' + (ok ? "" : " disabled") + ">" + (A.sid && !(srvOn && SV.some((x) => x.id === A.sid && !x.can)) ? t(X("Badlaav save karein", "Save changes", "बदलाव सेव करें")) : "💾 " + t(X("Save karein", "Save", "सेव करें"))) + "</button>" +
       (A.sid ? '<button type="button" class="btn ghost" id="svnew">' + t(X("Naya kisaan", "New farmer", "नया किसान")) + "</button>" : "") + "</div>" +
       (!ok ? '<p class="hint">' + t(X("Kisaan chunein aur zameen wali shart tick karein, tab save hoga.", "Choose the farmer and tick the land condition to save.", "किसान चुनें और ज़मीन वाली शर्त टिक करें, तब सेव होगा।")) + "</p>" : "") +
-      (svMsg ? '<p class="okmsg">' + svMsg + "</p>" : "");
+      (svMsg ? '<p class="okmsg">' + svMsg + "</p>" : "") +
+      (srvErr ? '<p class="hint">' + esc(srvErr) + "</p>" : "");
     if (SV.length) {
       h += '<div class="svhead"><h3>' + t(X("Save kiye model", "Saved models", "सेव किए मॉडल")) + " (" + SV.length + ')</h3><button type="button" class="btn ghost" id="svcsv">⬇ ' + t(X("Excel (CSV) download", "Download Excel (CSV)", "Excel (CSV) डाउनलोड")) + '</button></div><div class="tw"><table class="svt"><thead><tr><th>' +
-        [X("Naam", "Name", "नाम"), X("Gaon / patch", "Village / patch", "गाँव / पैच"), X("Kisaan", "Farmer", "किसान"), X("Model", "Model", "मॉडल"), X("Acre", "Acres", "एकड़"), X("Shartein", "Conditions", "शर्तें"), X("EFF kharcha (3 saal)", "EFF cost (3 yrs)", "EFF खर्च (3 साल)"), X("Tareekh", "Date", "तारीख"), ""].map((x) => t(x)).join("</th><th>") + "</th></tr></thead><tbody>";
+        [X("Naam", "Name", "नाम"), X("Gaon / patch", "Village / patch", "गाँव / पैच"), X("Kisaan", "Farmer", "किसान"), X("Model", "Model", "मॉडल"), X("Acre", "Acres", "एकड़"), X("Shartein", "Conditions", "शर्तें"), X("EFF kharcha (3 saal)", "EFF cost (3 yrs)", "EFF खर्च (3 साल)"), X("Tareekh", "Date", "तारीख")].concat(srvOn ? [X("Banaya", "Made by", "बनाया")] : [], [""]).map((x) => t(x)).join("</th><th>") + "</th></tr></thead><tbody>";
       SV.forEach((it, i) => {
-        h += '<tr' + (A.sid === it.id ? ' class="cur"' : "") + "><td>" + esc(it.nm || "—") + "</td><td>" + esc(it.gaon || "—") + "</td><td>" + t(it.a.group ? X("Samooh", "Group", "समूह") : X("Akela", "Single", "अकेला")) + '</td><td><span class="code m-' + it.m + '">' + M[it.m].code + "</span></td><td>" + (it.a.acre || "—") + "</td><td>" + it.done + "/" + it.tot + "</td><td>" + (it.eff ? inr(it.eff) : "—") + "</td><td>" + esc(it.dt) + '</td><td class="act"><button type="button" data-o="' + i + '">' + t(X("Kholein", "Open", "खोलें")) + '</button><button type="button" class="del" data-d="' + i + '" aria-label="delete">✕</button></td></tr>';
+        h += '<tr' + (A.sid === it.id ? ' class="cur"' : "") + "><td>" + esc(it.nm || "—") + "</td><td>" + esc(it.gaon || "—") + "</td><td>" + t(it.a.group ? X("Samooh", "Group", "समूह") : X("Akela", "Single", "अकेला")) + '</td><td><span class="code m-' + it.m + '">' + M[it.m].code + "</span></td><td>" + (it.a.acre || "—") + "</td><td>" + it.done + "/" + it.tot + "</td><td>" + (it.eff ? inr(it.eff) : "—") + "</td><td>" + esc(it.dt) + "</td>" + (srvOn ? "<td>" + esc(it.by || "—") + "</td>" : "") + '<td class="act"><button type="button" data-o="' + i + '">' + t(X("Kholein", "Open", "खोलें")) + "</button>" + (!srvOn || it.can ? '<button type="button" class="del" data-d="' + i + '" aria-label="delete">✕</button>' : "") + "</td></tr>";
       });
-      h += "</tbody></table></div><p class=\"hint\">" + t(X("Ye list abhi sirf isi computer/phone ke browser me save hoti hai.", "This list is saved only in this computer/phone's browser for now.", "यह सूची अभी सिर्फ़ इसी कंप्यूटर/फ़ोन के ब्राउज़र में सेव होती है।")) + "</p>";
+      h += "</tbody></table></div><p class=\"hint\">" + (srvOn ? t(X("Ye list server par hai: login wale sab dekh sakte hain; badal ya hata sirf banane wala ya core team sakti hai. Kisi aur ka model kholkar save karne par aapki nayi copy banegi.", "This list is on the server: everyone who logs in can see it; only the maker or the core team can change or remove a model. Saving someone else's model makes your own copy.", "यह सूची सर्वर पर है: लॉगिन वाले सब देख सकते हैं; बदल या हटा सिर्फ़ बनाने वाला या कोर टीम सकती है। किसी और का मॉडल खोलकर सेव करने पर आपकी नई कॉपी बनेगी।")) : t(X("Ye list abhi sirf isi computer/phone ke browser me save hoti hai.", "This list is saved only in this computer/phone's browser for now.", "यह सूची अभी सिर्फ़ इसी कंप्यूटर/फ़ोन के ब्राउज़र में सेव होती है।"))) + "</p>";
     }
     return h + "</div>";
   }
@@ -838,6 +1140,15 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const it = { id: A.sid || String(Date.now()), nm: (A.nm || "").trim(), gaon: (A.gaon || "").trim(), m: r.m, done: cs.filter((c) => c[1] === true).length, tot: cs.filter((c) => c[1] !== null).length,
       eff: hTable(hCalc(r.m).L, "").total, dt: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }), a: {} };
     Object.keys(A).forEach((k) => { if (!["nm", "gaon", "sid"].includes(k)) it.a[k] = A[k]; });
+    if (srvOn) {
+      const cur = SV.find((x) => x.id === it.id); if (A.sid && cur && !cur.can) delete it.id;      // dusre ka model: apni nayi copy
+      if (A.sid && !cur) delete it.id;
+      if (srvBusy) return; srvBusy = true; const b = document.getElementById("svbtn"); if (b) { b.disabled = true; b.textContent = "…"; }
+      srvCall({ path: "nbl/save", it }).then((d) => { if (!d || d.error || !d.saved) throw 0; srvApply(d); A.sid = d.saved; save(); svMsg = "✓ " + t(X("Server par save ho gaya", "Saved on the server", "सर्वर पर सेव हो गया")) + ": " + esc(it.nm || M[it.m].code); })
+        .catch(() => { svMsg = "⚠ " + t(X("Save nahi hua. Internet dekhkar dobara dabayein.", "Not saved. Check the internet and press again.", "सेव नहीं हुआ। इंटरनेट देखकर दोबारा दबाएँ।")); })
+        .finally(() => { srvBusy = false; const s = document.getElementById("sv"); if (s) s.innerHTML = svHtml(); });
+      return;
+    }
     const i = SV.findIndex((x) => x.id === it.id);
     if (i >= 0) SV[i] = it; else SV.unshift(it);
     A.sid = it.id; save(); saveSV();
@@ -850,17 +1161,349 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const b = new Blob(["\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "nbl-model-list.csv"; document.body.appendChild(a); a.click(); a.remove();
   }
+  // ---- server par save (login wali site par): sab dekhein, banane wala / "sab kuch" wala badle; rate sirf "sab kuch" wale ----
+  const SRV = !!(window.AUTH && typeof window.AUTH.call === "function");
+  let srvOn = false, canRates = true, srvRates = null, srvBusy = false, srvErr = "";
+  const srvCall = (b) => window.AUTH.call(b);
+  function srvApply(d) {
+    srvOn = true; SV = Array.isArray(d.plans) ? d.plans : []; canRates = !!d.canRates;
+    if (d.rates !== undefined) { srvRates = d.rates; if (d.rates && d.rates.r) { RO = Object.assign({}, d.rates.r); try { localStorage.setItem(RK, JSON.stringify(RO)); } catch (x) {} } else if (!canRates) RO = {}; }
+  }
+  function srvRefresh() {
+    if (tab === "rates") { render(); return; }
+    if (tab !== "pick") return;
+    const s = document.getElementById("sv"); if (s) s.innerHTML = svHtml();
+    const h = document.getElementById("hs"); if (h) h.innerHTML = hsHtml();
+  }
+  function srvLoad() {
+    if (!SRV) return;
+    srvCall({ path: "nbl/list" }).then((d) => { if (!d || d.error) throw new Error(d && d.error); srvErr = ""; srvApply(d); srvRefresh(); })
+      .catch(() => { srvErr = t(X("Server se saved list nahi aayi; abhi ye browser wali list dikh rahi hai.", "Could not load the saved list from the server; showing this browser's list.", "सर्वर से सेव सूची नहीं आई; अभी इस ब्राउज़र की सूची दिख रही है।")); const s = document.getElementById("sv"); if (s && tab === "pick") s.innerHTML = svHtml(); });
+  }
+  const rDis = () => (srvOn && !canRates ? " disabled" : "");
+  const rNote = () => srvOn ? '<p class="hint">' + (canRates ? t(X("Ye rate server par sabke liye save hote hain (sirf core team badal sakti hai).", "These rates are saved on the server for everyone (only the core team can change them).", "ये रेट सर्वर पर सबके लिए सेव होते हैं (सिर्फ़ कोर टीम बदल सकती है)।")) : t(X("Rate sirf core team ('sab kuch' wale) badal sakti hai; aap dekh sakte hain.", "Only the core team can change rates; you can view them.", "रेट सिर्फ़ कोर टीम बदल सकती है; आप देख सकते हैं।"))) + (srvRates && srvRates.by ? " " + t(X("Aakhri badlav", "Last change", "आखिरी बदलाव")) + ": " + esc(srvRates.by) + (srvRates.at ? ", " + esc(new Date(srvRates.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })) : "") : "") + "</p>" : "";
+  let rTimer = 0;
+  function srvRatesSave() {
+    if (!srvOn || !canRates) return;
+    clearTimeout(rTimer);
+    rTimer = setTimeout(() => { srvCall({ path: "nbl/rates", rates: RO }).then((d) => { if (d && d.rates) srvRates = d.rates; }).catch(() => alert(t(X("Rate server par save nahi hua. Internet dekhein.", "Rates were not saved on the server. Check the internet.", "रेट सर्वर पर सेव नहीं हुआ। इंटरनेट देखें।")))); }, 1200);
+  }
+
+  // ---- report download: Excel, Word, PDF (naqsha + poori jaankari) ----
+  const rtx = (el) => { if (!el) return ""; const c = el.cloneNode(true); c.querySelectorAll("small.pc").forEach((q) => (q.textContent = " (" + q.textContent + ")")); c.querySelectorAll("small.tg").forEach((q) => (q.textContent = " · " + q.textContent)); c.querySelectorAll(".hsv").forEach((q) => { if (q.textContent.trim()) q.textContent = ": " + q.textContent; }); return c.textContent.replace(/\s+/g, " ").trim(); };
+  function rCell(c) { const hn = c.querySelector(".hn"), hd = c.querySelector(".hd"); return hn ? rtx(hn) + (hd ? "\n" + rtx(hd) : "") : rtx(c); }
+  function rTable(tb) {
+    const g = (sel) => Array.from(tb.querySelectorAll(sel)).map((tr) => { const o = []; Array.from(tr.children).forEach((c) => { o.push(rCell(c)); for (let i = 1; i < (+c.colSpan || 1); i++) o.push(""); }); return o; });
+    const cat = []; Array.from(tb.querySelectorAll(":scope>tbody>tr")).forEach((tr, i) => { if (tr.classList.contains("cat")) cat.push(i); });
+    return { head: g(":scope>thead>tr")[0] || [], rows: g(":scope>tbody>tr"), foot: g(":scope>tfoot>tr"), cat };
+  }
+  function rLoadImg(src) { return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+  async function rMaps() {
+    const out = [];
+    const box = document.createElement("div"); box.innerHTML = kmlHtml();
+    const svg = box.querySelector("#kmap svg");
+    if (svg) {
+      const vb = (svg.getAttribute("viewBox") || "0 0 480 380").split(/\s+/).map(Number), w = 1600, h = Math.round(w * vb[3] / vb[2]);
+      svg.setAttribute("xmlns", "http://www.w3.org/2000/svg"); svg.setAttribute("width", w); svg.setAttribute("height", h); svg.removeAttribute("class");
+      svg.querySelectorAll("text").forEach((e) => e.setAttribute("font-family", "Arial, sans-serif"));
+      const im = await rLoadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg)));
+      if (im) { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#f1f4ec"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h); out.push({ src: c.toDataURL("image/png"), w, h, cap: t(X("Plan ka naqsha (KML se)", "Plan map (from the KML)", "प्लान का नक्शा (KML से)")) }); }
+    }
+    if (kmapObj) {
+      try {
+        await new Promise((ok) => { let done = false; const f = () => { if (!done) { done = true; ok(); } }; kmapObj.once("render", f); kmapObj.triggerRepaint(); setTimeout(f, 1500); });
+        const c = kmapObj.getCanvas(), src = c.toDataURL("image/jpeg", 0.9);
+        if (src.length > 5000) out.push({ src, w: c.width, h: c.height, cap: t(X("Satellite par 3D plan", "3D plan on satellite", "सैटेलाइट पर 3D प्लान")) });
+      } catch (e) {}
+    }
+    for (const o of out) o.el = await rLoadImg(o.src);
+    return out.filter((o) => o.el);
+  }
+  async function repDoc() {
+    const r = pickModel(); if (!r || r.stop) return null;
+    const k = r.m, m = M[k], hs = document.getElementById("hs"), d = new Date(), B = [];
+    const yes = t(X("Haan", "Yes", "हाँ")), no = t(X("Nahi", "No", "नहीं"));
+    const dt = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    B.push({ t: "title", text: t(X("NBL Planning report", "NBL Planning report", "NBL प्लानिंग रिपोर्ट")) + (A.nm ? ": " + A.nm : "") });
+    B.push({ t: "kv", sheet: "Saaraansh", rows: [[t(A.group ? X("Samooh ka naam", "Group name", "समूह का नाम") : X("Kisaan ka naam", "Farmer name", "किसान का नाम")), A.nm || "—"], [t(X("Gaon / patch", "Village / patch", "गाँव / पैच")), A.gaon || "—"], [t(X("Tareekh", "Date", "तारीख")), dt], [t(X("Kisaan", "Farmer", "किसान")), t(A.group ? X("Samooh", "Group", "समूह") : X("Akela", "Single", "अकेला"))], [t(X("Core / Buffer kshetra", "Core / buffer area", "कोर / बफर क्षेत्र")), on("core") ? yes : no], [t(X("Chuna model", "Chosen model", "चुना मॉडल")), m.code + " · " + t(m.name)]] });
+    const kp = Array.from(hs.querySelectorAll(".kpi")).map((e) => [rtx(e.querySelector(".kl")), rtx(e.querySelector(".kv")) + (e.querySelector(".ks") ? " (" + rtx(e.querySelector(".ks")) + ")" : "")]);
+    if (kp.length) { B.push({ t: "h", text: t(X("Mukhya ginti", "Key numbers", "मुख्य गिनती")) }); B.push({ t: "kv", sheet: "Saaraansh", rows: kp }); }
+    B.push({ t: "h", text: t(X("Shartein", "Conditions", "शर्तें")) });
+    B.push({ t: "table", sheet: t(X("Shartein", "Conditions", "शर्तें")), head: [t(X("Shart", "Condition", "शर्त")), t(X("Haalat", "Status", "हालत"))], rows: conds(k).map((c) => [c[0], c[1] === true ? "✓ " + yes : c[1] === false ? "✗ " + no : "? " + t(X("Khet par jaanchein", "Check on site", "खेत पर जाँचें"))]), foot: [] });
+    if (A.kml) {
+      B.push({ t: "h", text: t(X("Naqsha", "Map", "नक्शा")) });
+      const kk = A.kml, plots = (kk.shapes || []).length;
+      B.push({ t: "kv", sheet: "Saaraansh", rows: [[t(X("KML file", "KML file", "KML फ़ाइल")), kk.name || "—"], [t(X("Patch seema", "Patch boundary", "पैच सीमा")), (kk.pac || "—") + " acre · " + (kk.per ? Math.round(kk.per).toLocaleString("en-IN") + " m" : "—")], [t(X("Kisaan plot", "Farmer plots", "किसान प्लॉट")), String(plots)]] });
+      (await rMaps()).forEach((im) => B.push({ t: "img", src: im.src, w: im.w, h: im.h, el: im.el, cap: im.cap }));
+      B.push({ t: "p", text: t(X("Rang: hara = baans, narangi = aam (1 acre), baingani = desi (0.25 acre), laal dashed = fencing, G = gate, D = dabri (sabse neechi jagah). Aam/desi ke dabbe andaaze ki jagah hain; asli jagah khet par tay karein.", "Colours: green = bamboo, orange = mango (1 acre), purple = natives (0.25 acre), red dashed = fencing, G = gate, D = dabri (lowest point). Mango/native boxes are indicative; fix the real spot on site.", "रंग: हरा = बांस, नारंगी = आम (1 एकड़), बैंगनी = देसी (0.25 एकड़), लाल डैश = फेंसिंग, G = गेट, D = डबरी (सबसे नीची जगह)। आम/देसी के डिब्बे अंदाज़े की जगह हैं; असली जगह खेत पर तय करें।")) });
+    }
+    if (listOn()) {
+      B.push({ t: "h", text: t(X("Kisaan list", "Farmer list", "किसान सूची")) });
+      const n2 = (v) => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+      B.push({ t: "table", sheet: t(X("Kisaan", "Farmers", "किसान")), head: ["#", t(X("Kisaan", "Farmer", "किसान")), t(X("Acre", "Acres", "एकड़")), t(X("Aam lagayega", "Plants mango", "आम लगाएगा")), t(X("Aam acre", "Mango acres", "आम एकड़")), t(X("Desi paudhe", "Native plants", "देसी पौधे")), t(X("Gaay pehle se", "Has a cow", "गाय पहले से"))],
+        rows: A.fl.map((f, i) => [String(i + 1), f.n || "—", n2(f.ac), f.aam ? yes : no, f.aam ? aacOf(f) : 0, n2(f.des), f.gaay ? yes : no]), foot: [] });
+    }
+    const gb = Array.from(document.querySelectorAll("#gisbox .ka"));
+    if (gb.length) {
+      B.push({ t: "h", text: t(X("Paani aur zameen ki jaanch (GIS)", "Water and land check (GIS)", "पानी और ज़मीन की जाँच (GIS)")) });
+      B.push({ t: "table", sheet: "GIS", head: [t(X("Jaanch", "Check", "जाँच")), t(X("Nateeja", "Result", "नतीजा")), t(X("Matlab", "What it means", "मतलब"))], rows: gb.map((e) => [rtx(e.querySelector("span")), rtx(e.querySelector("b")), rtx(e.querySelector("small"))]), foot: [] });
+      B.push({ t: "p", text: t(X("Data: Open-Meteo (oonchai, baarish), OpenStreetMap (paani), ISRIC SoilGrids (mitti). Ye mota andaaza hai; jagah par jaakar pakka karein.", "Data: Open-Meteo (elevation, rain), OpenStreetMap (water), ISRIC SoilGrids (soil). A rough estimate; confirm on site.", "डेटा: Open-Meteo (ऊंचाई, बारिश), OpenStreetMap (पानी), ISRIC SoilGrids (मिट्टी)। यह मोटा अंदाज़ा है; जगह पर जाकर पक्का करें।")) });
+    }
+    hs.querySelectorAll("details.hsec").forEach((sec) => {
+      const title = rtx(sec.querySelector(":scope>summary"));
+      B.push({ t: "h", text: title });
+      sec.querySelectorAll("table").forEach((tb, i) => { if (tb.closest("details") !== sec) return; const tt = rTable(tb); B.push(Object.assign({ t: "table", sheet: title.replace(/Rs[\s\d,]+$/, "").trim() + (i ? " " + (i + 1) : "") }, tt)); });
+      sec.querySelectorAll(".rgsum").forEach((p) => { const kv = Array.from(p.children).map((d) => [rtx(d.querySelector("span")), rtx(d.querySelector("b"))]); if (kv.length) B.push({ t: "kv", sheet: "Saaraansh", rows: kv }); });
+      sec.querySelectorAll(":scope>p.hint").forEach((p) => { const s = rtx(p); if (s) B.push({ t: "p", text: s }); });
+    });
+    const fh = hs.querySelector(".fsh");
+    if (fh) {
+      const cells = (row) => Array.from(row.children).map((c) => rtx(c));
+      const head = fh.querySelector(".fsh-h"), tot = fh.querySelector(".fsh-t");
+      B.push({ t: "h", text: t(X("Har kisaan ka hissa (3 saal)", "Each farmer's share (3 years)", "हर किसान का हिस्सा (3 साल)")) });
+      B.push({ t: "table", sheet: t(X("Har kisaan", "Each farmer", "हर किसान")), head: head ? cells(head) : [], rows: Array.from(fh.querySelectorAll("summary.fsr")).map(cells), foot: tot ? [cells(tot)] : [] });
+      fh.querySelectorAll("details.fsd").forEach((dd) => { const tb = dd.querySelector("table"); if (!tb) return; const nm = rtx(dd.querySelector("summary").firstElementChild || dd.querySelector("summary")); B.push(Object.assign({ t: "table", sub: nm, sheet: null }, rTable(tb))); });
+    }
+    const det = document.querySelector("#res .detail");
+    if (det) {
+      B.push({ t: "h", text: rtx(det.querySelector("h2")) });
+      const fx = Array.from(det.querySelectorAll(".fact")).map((f) => [rtx(f.querySelector(".fl")), rtx(f.querySelector(".fv"))]);
+      if (fx.length) B.push({ t: "kv", sheet: "Saaraansh", rows: fx });
+      const rr = []; det.querySelectorAll(".ru .rg").forEach((g) => { const hd = rtx(g.querySelector(".rh")).replace(/^\d+/, "").trim(); g.querySelectorAll("li").forEach((li, i) => rr.push([i ? "" : hd, rtx(li)])); });
+      if (rr.length) B.push({ t: "table", sheet: t(X("Model ke niyam", "Model rules", "मॉडल के नियम")), head: [t(X("Vishay", "Topic", "विषय")), t(X("Niyam", "Rule", "नियम"))], rows: rr, foot: [] });
+    }
+    B.push({ t: "h", text: t(X("Istemal hue rate", "Rates used", "इस्तेमाल हुए रेट")) });
+    B.push({ t: "table", sheet: t(X("Rate", "Rates", "रेट")), head: [t(X("Rate", "Rate", "रेट")), t(X("Maan", "Value", "मान")), t(X("Ikai", "Unit", "इकाई"))], rows: R.map(([key, lab, , u]) => [t(lab), rv(key), t(u)]), foot: [] });
+    B.push({ t: "p", text: t(X("Rate Vibhor ji ke NBL Planning tool (29 Dec 2026) se; badle hue rate is report me shaamil hain.", "Rates from Vibhor ji's NBL Planning tool (29 Dec 2026); any changed rates are included in this report.", "रेट विभोर जी के NBL प्लानिंग टूल (29 Dec 2026) से; बदले हुए रेट इस रिपोर्ट में शामिल हैं।")) });
+    return { B, dt, file: ("NBL-plan-" + (A.nm || m.code) + "-" + d.toISOString().slice(0, 10)).replace(/[^A-Za-z0-9\u0900-\u097F._-]+/g, "-") };
+  }
+  function rDown(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  const rNum = (v) => { if (typeof v === "number") return v; const s = String(v).trim(); if (/^(Rs\s?)?-?[\d,]+(\.\d+)?$/.test(s)) return parseFloat(s.replace(/Rs\s?|,/g, "")); return s; };
+  // --- Excel (apna chhota xlsx, naqsha photo ke saath) ---
+  function zipMake(f, type) {
+    const CRC = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
+    const crc = (b) => { let x = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) x = CRC[(x ^ b[i]) & 255] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; };
+    const E = new TextEncoder(), parts = [], dir = []; let at = 0;
+    f.forEach((x) => {
+      const n = E.encode(x[0]), b = typeof x[1] === "string" ? E.encode(x[1]) : x[1], h = new DataView(new ArrayBuffer(30)), d = new DataView(new ArrayBuffer(46)), c = crc(b);
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x21, true); h.setUint32(14, c, true); h.setUint32(18, b.length, true); h.setUint32(22, b.length, true); h.setUint16(26, n.length, true);
+      d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint16(8, 0x800, true); d.setUint16(14, 0x21, true); d.setUint32(16, c, true); d.setUint32(20, b.length, true); d.setUint32(24, b.length, true); d.setUint16(28, n.length, true); d.setUint32(42, at, true);
+      parts.push(h.buffer, n, b); dir.push(d.buffer, n); at += 30 + n.length + b.length;
+    });
+    const size = dir.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, f.length, true); e.setUint16(10, f.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+        return new Blob(parts.concat(dir, [e.buffer]), { type });
+  }
+  function xlsxMake(sheets) {
+    const CRC = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
+    const crc = (b) => { let x = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) x = CRC[(x ^ b[i]) & 255] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; };
+    const ex = (s) => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const col = (i) => { let s = ""; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+    const XH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', RL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", PK = "http://schemas.openxmlformats.org/package/2006/", S = "application/vnd.openxmlformats-officedocument.", MS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const imgs = [];
+    const sheetXml = (x, si) => {
+      const nc = Math.max(1, ...x.rows.map((r) => r.length));
+      let dr = "";
+      if (x.img) { imgs.push({ si, img: x.img }); dr = '<drawing r:id="rIdD"/>'; }
+      return XH + '<worksheet xmlns="' + MS + '" xmlns:r="' + RL + '"><cols>' + Array.from({ length: nc }, (_, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + ((x.w && x.w[i]) || 16) + '" customWidth="1"/>').join("") + "</cols><sheetData>" +
+        x.rows.map((r, i) => '<row r="' + (i + 1) + '">' + r.map((v, j) => { if (v === "" || v === null || v === undefined) return ""; const st = (x.bold && x.bold[i]) ? 1 : 2, a = ' r="' + col(j) + (i + 1) + '" s="' + st + '"'; return typeof v === "number" ? "<c" + a + "><v>" + v + "</v></c>" : "<c" + a + ' t="inlineStr"><is><t xml:space="preserve">' + ex(v) + "</t></is></c>"; }).join("") + "</row>").join("") + "</sheetData>" + dr + "</worksheet>";
+    };
+    const sx = sheets.map(sheetXml);
+    const f = [];
+    imgs.forEach((o, n) => {
+      const b = atob(o.img.src.split(",")[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      const ext = /jpeg/.test(o.img.src) ? "jpeg" : "png", cx = Math.round(Math.min(900, o.img.w) * 9525), cy = Math.round(cx * o.img.h / o.img.w);
+      f.push(["xl/media/image" + (n + 1) + "." + ext, u]);
+      f.push(["xl/drawings/drawing" + (n + 1) + ".xml", XH + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + RL + '"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>' + (o.img.row || 2) + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="' + cx + '" cy="' + cy + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (n + 2) + '" name="Naqsha ' + (n + 1) + '"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rIdI"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>']);
+      f.push(["xl/drawings/_rels/drawing" + (n + 1) + ".xml.rels", XH + '<Relationships xmlns="' + PK + 'relationships"><Relationship Id="rIdI" Type="' + RL + '/image" Target="../media/image' + (n + 1) + "." + ext + '"/></Relationships>']);
+      f.push(["xl/worksheets/_rels/sheet" + (o.si + 1) + ".xml.rels", XH + '<Relationships xmlns="' + PK + 'relationships"><Relationship Id="rIdD" Type="' + RL + '/drawing" Target="../drawings/drawing' + (n + 1) + '.xml"/></Relationships>']);
+    });
+    f.unshift(["[Content_Types].xml", XH + '<Types xmlns="' + PK + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/workbook.xml" ContentType="' + S + 'spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + S + 'spreadsheetml.styles+xml"/>' + sheets.map((_, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + S + 'spreadsheetml.worksheet+xml"/>').join("") + imgs.map((_, n) => '<Override PartName="/xl/drawings/drawing' + (n + 1) + '.xml" ContentType="' + S + 'drawing+xml"/>').join("") + "</Types>"],
+      ["_rels/.rels", XH + '<Relationships xmlns="' + PK + 'relationships"><Relationship Id="rId1" Type="' + RL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ["xl/workbook.xml", XH + '<workbook xmlns="' + MS + '" xmlns:r="' + RL + '"><sheets>' + sheets.map((s, i) => '<sheet name="' + ex(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join("") + "</sheets></workbook>"],
+      ["xl/_rels/workbook.xml.rels", XH + '<Relationships xmlns="' + PK + 'relationships">' + sheets.map((_, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + RL + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join("") + '<Relationship Id="rIdS" Type="' + RL + '/styles" Target="styles.xml"/></Relationships>'],
+      ["xl/styles.xml", XH + '<styleSheet xmlns="' + MS + '"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7F4DB"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs></styleSheet>']);
+    sx.forEach((x, i) => f.push(["xl/worksheets/sheet" + (i + 1) + ".xml", x]));
+    return zipMake(f, S + "spreadsheetml.sheet");
+  }
+  function repXlsx(D) {
+    const sheets = [], used = {};
+    const nm = (s) => { let b = String(s || "Sheet").replace(/[\[\]:*?\/\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || "Sheet", n = b, i = 2; while (used[n.toLowerCase()]) n = b.slice(0, 26) + " " + i++; used[n.toLowerCase()] = 1; return n; };
+    const sum = { name: nm(t(X("Saaraansh", "Summary", "सारांश"))), rows: [], bold: {}, w: [34, 60] };
+    sheets.push(sum);
+    let imgN = 0, sub = null;
+    D.B.forEach((b) => {
+      if (b.t === "title") { sum.bold[sum.rows.length] = 1; sum.rows.push([b.text]); }
+      else if (b.t === "kv") { b.rows.forEach((r) => sum.rows.push([r[0], rNum(r[1])])); }
+      else if (b.t === "h") { sum.rows.push([]); sum.bold[sum.rows.length] = 1; sum.rows.push([b.text]); }
+      else if (b.t === "p") { sum.rows.push([b.text]); }
+      else if (b.t === "img") { imgN++; sheets.push({ name: nm(t(X("Naqsha", "Map", "नक्शा")) + (imgN > 1 ? " " + imgN : "")), rows: [[b.cap]], bold: { 0: 1 }, w: [40], img: { src: b.src, w: b.w, h: b.h, row: 1 } }); }
+      else if (b.t === "table") {
+        if (b.sub) {      // har kisaan ki line-wise: ek hi sheet me sab kisaan
+          if (!sub) { sub = { name: nm(t(X("Kisaan-wise vivran", "Farmer-wise detail", "किसान-वार विवरण"))), rows: [], bold: {}, w: [44, 40, 16, 16, 16] }; sheets.push(sub); }
+          sub.bold[sub.rows.length] = 1; sub.rows.push([b.sub]); sub.bold[sub.rows.length] = 1; sub.rows.push(b.head);
+          b.rows.concat(b.foot).forEach((r, i) => { if ((b.cat || []).indexOf(i) >= 0 || i >= b.rows.length) sub.bold[sub.rows.length] = 1; sub.rows.push(r.map(rNum)); }); sub.rows.push([]); return;
+        }
+        const rows = [b.head].concat(b.rows, b.foot).map((r, i) => (i ? r.map(rNum) : r)), bold = { 0: 1 };
+        for (let i = 0; i < b.foot.length; i++) bold[rows.length - 1 - i] = 1;
+        (b.cat || []).forEach((i) => (bold[i + 1] = 1));
+        const w = b.head.map((_, j) => Math.min(60, Math.max(10, ...rows.map((r) => String(r[j] == null ? "" : r[j]).split("\n")[0].length + 2))));
+        sheets.push({ name: nm(b.sheet), rows, bold, w });
+      }
+    });
+    rDown(xlsxMake(sheets), D.file + ".xlsx");
+  }
+  // --- Word (.doc, naqshe ki photo ke saath; Word me seedha khulta hai) ---
+  const hx = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/\n/g, "<br>");
+  function repHtml(D, imgUrl) {
+    const isN = (v) => typeof v === "number" || /^(Rs\s?)?-?[\d,]+(\.\d+)?%?$|^—$/.test(String(v).trim());
+    const td = (v, th) => "<" + (th ? "th" : "td") + ' style="border:1px solid #c9d6c3;padding:4px 6px;vertical-align:top;font-size:9.5pt;' + (th ? "background:#e7f4db;text-align:left;" : "") + (!th && isN(v) ? "text-align:right;white-space:nowrap;" : "") + '">' + hx(typeof v === "number" ? v.toLocaleString("en-IN") : v) + "</" + (th ? "th" : "td") + ">";
+    let h = "", ii = 0;
+    D.B.forEach((b) => {
+      if (b.t === "title") h += '<h1 style="color:#1f4d2b;font-size:18pt;margin:0 0 6pt">' + hx(b.text) + "</h1>";
+      else if (b.t === "h") h += '<h2 style="color:#2f5d34;font-size:13pt;margin:14pt 0 4pt">' + hx(b.text) + "</h2>";
+      else if (b.t === "p") h += '<p style="font-size:9pt;color:#555;margin:3pt 0">' + hx(b.text) + "</p>";
+      else if (b.t === "kv") h += '<table style="border-collapse:collapse;width:100%">' + b.rows.map((r) => "<tr>" + td(r[0], true) + td(r[1]) + "</tr>").join("") + "</table>";
+      else if (b.t === "img") { const w = 600, hh = Math.round(w * b.h / b.w); h += '<p style="margin:6pt 0 2pt"><img src="' + imgUrl(ii++, b) + '" width="' + w + '" height="' + hh + '"></p><p style="font-size:9pt;color:#555;margin:0 0 6pt">' + hx(b.cap) + "</p>"; }
+      else if (b.t === "table") h += (b.sub ? '<h3 style="font-size:10.5pt;margin:8pt 0 2pt">' + hx(b.sub) + "</h3>" : "") + '<table style="border-collapse:collapse;width:100%">' + (b.head.length ? "<tr>" + b.head.map((v) => td(v, true)).join("") + "</tr>" : "") + b.rows.map((r, i) => (b.cat && b.cat.indexOf(i) >= 0 ? '<tr style="font-weight:bold;background:#eef4e8">' : "<tr>") + r.map((v) => td(v)).join("") + "</tr>").join("") + b.foot.map((r) => '<tr style="font-weight:bold">' + r.map((v) => td(v)).join("") + "</tr>").join("") + "</table>";
+    });
+    return h;
+  }
+  function b64u(s) { const u = new TextEncoder().encode(s); let b = ""; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b).replace(/.{76}/g, "$&\r\n"); }
+  function repWord(D) {
+    const ex = (v) => String(v == null ? "" : v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const isN = (v) => typeof v === "number" || /^(Rs\s?)?-?[\d,]+(\.\d+)?%?$|^—$/.test(String(v).trim());
+    const run = (txt, o) => { o = o || {}; const rp = '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Nirmala UI"/>' + (o.b ? "<w:b/><w:bCs/>" : "") + (o.c ? '<w:color w:val="' + o.c + '"/>' : "") + '<w:sz w:val="' + (o.sz || 20) + '"/><w:szCs w:val="' + (o.sz || 20) + '"/></w:rPr>';
+      return String(txt == null ? "" : typeof txt === "number" ? txt.toLocaleString("en-IN") : txt).split("\n").map((l, i) => "<w:r>" + rp + (i ? "<w:br/>" : "") + '<w:t xml:space="preserve">' + ex(l) + "</w:t></w:r>").join(""); };
+    const para = (txt, o) => { o = o || {}; return "<w:p><w:pPr>" + '<w:spacing w:before="' + (o.bf || 0) + '" w:after="' + (o.af == null ? 80 : o.af) + '"/>' + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : "") + (o.keep ? "<w:keepNext/>" : "") + "</w:pPr>" + run(txt, o) + "</w:p>"; };
+    const cell = (v, o) => '<w:tc><w:tcPr>' + (o.w ? '<w:tcW w:w="' + o.w + '" w:type="dxa"/>' : "") + (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : "") + "</w:tcPr>" + para(v, { sz: 17, b: o.b, jc: o.num ? "right" : "", af: 0 }) + "</w:tc>";
+    const bd = '<w:tblBorders>' + ["top", "left", "bottom", "right", "insideH", "insideV"].map((k) => "<w:" + k + ' w:val="single" w:sz="4" w:space="0" w:color="C9D6C3"/>').join("") + "</w:tblBorders>";
+    const table = (head, rows, foot, cat, widths) => {
+      const nc = Math.max(1, ...[head].concat(rows, foot).map((r) => (r || []).length)), TW = 9900, wd = widths || Array.from({ length: nc }, (_, j) => j === 0 ? Math.round(TW * (nc > 2 ? 0.34 : 0.4)) : Math.round(TW * (nc > 2 ? 0.66 : 0.6) / (nc - 1)));
+      const tr = (r, o) => "<w:tr>" + (o.h ? "<w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>" : "<w:trPr><w:cantSplit/></w:trPr>") + Array.from({ length: nc }, (_, j) => cell(r[j], { w: wd[j], fill: o.fill, b: o.b, num: !o.h && j > 0 && isN(r[j] == null ? "" : r[j]) })).join("") + "</w:tr>";
+      return '<w:tbl><w:tblPr><w:tblW w:w="' + TW + '" w:type="dxa"/>' + bd + '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + wd.map((w) => '<w:gridCol w:w="' + w + '"/>').join("") + "</w:tblGrid>" +
+        (head && head.length ? tr(head, { h: 1, fill: "E7F4DB", b: 1 }) : "") + rows.map((r, i) => tr(r, (cat || []).indexOf(i) >= 0 ? { fill: "EEF4E8", b: 1 } : {})).join("") + (foot || []).map((r) => tr(r, { fill: "F3F6F1", b: 1 })).join("") + "</w:tbl>" + para("", { af: 60 });
+    };
+    const media = []; let body = "";
+    D.B.forEach((b) => {
+      if (b.t === "title") body += para(b.text, { b: 1, sz: 34, c: "1F4D2B", af: 160 });
+      else if (b.t === "h") body += para(b.text, { b: 1, sz: 26, c: "2F5D34", bf: 240, af: 80, keep: 1 });
+      else if (b.t === "p") body += para(b.text, { sz: 17, c: "555555" });
+      else if (b.t === "kv") body += table([], b.rows, [], [], [3560, 6340]);
+      else if (b.t === "table") body += (b.sub ? para(b.sub, { b: 1, sz: 20, bf: 120, keep: 1 }) : "") + table(b.head, b.rows, b.foot, b.cat);
+      else if (b.t === "img") {
+        const n = media.length + 1, jpg = /jpeg/.test(b.src), cx = 6000000, cy = Math.round(cx * b.h / b.w), id = "rIdM" + n;
+        media.push({ n, jpg, data: b.src.split(",")[1], id });
+        body += '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + n + '" name="Naqsha ' + n + '"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="' + n + '" name="naqsha' + n + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>' + para(b.cap, { sz: 17, c: "555555", jc: "center", af: 160 });
+      }
+    });
+    const XH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', RL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", PK = "http://schemas.openxmlformats.org/package/2006/";
+    const doc = XH + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="' + RL + '" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body + '<w:sectPr><w:footerReference w:type="default" r:id="rIdF"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    const foot = XH + '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="left"/></w:pPr>' + run("Earth Focus · NBL Planning · " + D.dt + " · ", { sz: 16, c: "8A948A" }) + '<w:fldSimple w:instr="PAGE"><w:r><w:rPr><w:color w:val="8A948A"/><w:sz w:val="16"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>';
+    const bin = (b64) => { const s2 = atob(b64), u = new Uint8Array(s2.length); for (let i = 0; i < s2.length; i++) u[i] = s2.charCodeAt(i); return u; };
+    const f = [["[Content_Types].xml", XH + '<Types xmlns="' + PK + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
+      ["_rels/.rels", XH + '<Relationships xmlns="' + PK + 'relationships"><Relationship Id="rId1" Type="' + RL + '/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ["word/_rels/document.xml.rels", XH + '<Relationships xmlns="' + PK + 'relationships"><Relationship Id="rIdF" Type="' + RL + '/footer" Target="footer1.xml"/>' + media.map((m) => '<Relationship Id="' + m.id + '" Type="' + RL + '/image" Target="media/image' + m.n + "." + (m.jpg ? "jpeg" : "png") + '"/>').join("") + "</Relationships>"],
+      ["word/document.xml", doc], ["word/footer1.xml", foot]].concat(media.map((m) => ["word/media/image" + m.n + "." + (m.jpg ? "jpeg" : "png"), bin(m.data)]));
+    rDown(zipMake(f, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), D.file + ".docx");
+  }
+  // --- PDF (har page ek photo; seedha file download, hindi bhi sahi) ---
+  function repPdf(D) {
+    const W = 1240, H = 1754, MG = 72, CW = W - 2 * MG, F = "Poppins, 'Nirmala UI', 'Noto Sans Devanagari', Mangal, Arial, sans-serif", pages = [];
+    let c, x, y;
+    const np = () => { c = document.createElement("canvas"); c.width = W; c.height = H; x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.textBaseline = "top"; y = MG; pages.push(c); x.font = "15px " + F; x.fillStyle = "#8a948a"; x.fillText("Earth Focus · NBL Planning · " + D.dt + " · " + pages.length, MG, H - 48); };
+    const need = (h) => { if (y + h > H - MG) { np(); return true; } return false; };
+    const wrap = (s, w, font) => { x.font = font; const out = []; String(s == null ? "" : s).split("\n").forEach((para) => { let cur = ""; para.split(" ").forEach((wd) => { const tst = cur ? cur + " " + wd : wd; if (x.measureText(tst).width <= w || !cur) { cur = tst; while (x.measureText(cur).width > w && cur.length > 1) { let k = cur.length - 1; while (k > 1 && x.measureText(cur.slice(0, k)).width > w) k--; out.push(cur.slice(0, k)); cur = cur.slice(k); } } else { out.push(cur); cur = wd; } }); out.push(cur); }); return out; };
+    const text = (s, font, color, lh) => wrap(s, CW, font).forEach((l) => { need(lh); x.font = font; x.fillStyle = color; x.fillText(l, MG, y); y += lh; });
+    const isN = (v) => typeof v === "number" || /^(Rs\s?)?-?[\d,]+(\.\d+)?%?$|^—$/.test(String(v).trim());
+    const table = (head, rows, foot, widths, cat) => {
+      const all = [head].concat(rows, foot).filter((r) => r && r.length), nc = Math.max(...all.map((r) => r.length)), fs = 16, lh = 21, pad = 7, fN = fs + "px " + F, fB = "600 " + fs + "px " + F;
+      let wd = widths;
+      if (!wd) { x.font = fN; const nat = []; const sv = (v) => v == null ? "" : typeof v === "number" ? v.toLocaleString("en-IN") : String(v);
+        for (let j = 0; j < nc; j++) { let mx = 0; all.forEach((r) => sv(r[j]).split("\n").forEach((q, qi) => { mx = Math.max(mx, Math.min(qi ? 380 : 1e9, x.measureText(q).width)); })); nat.push(Math.min(520, Math.max(60, mx + 2 * pad))); }
+        const s = nat.reduce((a, b) => a + b, 0); wd = nat.map((v) => v * CW / s); }
+      const row = (r, kind) => {
+        const cells = Array.from({ length: nc }, (_, j) => { const v = r[j] == null ? "" : typeof r[j] === "number" ? r[j].toLocaleString("en-IN") : String(r[j]); return { v, ls: wrap(v, wd[j] - 2 * pad, kind ? fB : fN), num: !kind && j > 0 && isN(v) }; });
+        const rh = Math.max(...cells.map((q) => q.ls.length)) * lh + 2 * pad;
+        if (need(rh) && kind !== "h" && head && head.length) row(head, "h");
+        let cx = MG; x.fillStyle = kind === "h" ? "#e7f4db" : kind === "f" ? "#f3f6f1" : kind === "c" ? "#eef4e8" : "#fff"; x.fillRect(MG, y, CW, rh);
+        cells.forEach((q, j) => { x.strokeStyle = "#c9d6c3"; x.lineWidth = 1; x.strokeRect(cx, y, wd[j], rh); x.font = kind ? fB : fN; x.fillStyle = "#222"; q.ls.forEach((l, i) => { const tw = x.measureText(l).width; x.fillText(l, q.num ? cx + wd[j] - pad - tw : cx + pad, y + pad + i * lh); }); cx += wd[j]; });
+        y += rh;
+      };
+      if (head && head.length) row(head, "h");
+      rows.forEach((r, i) => row(r, cat && cat.indexOf(i) >= 0 ? "c" : ""));
+      (foot || []).forEach((r) => row(r, "f"));
+      y += 10;
+    };
+    np();
+    D.B.forEach((b) => {
+      if (b.t === "title") { text(b.text, "700 36px " + F, "#1f4d2b", 46); x.fillStyle = "#2f5d34"; x.fillRect(MG, y + 4, CW, 3); y += 20; }
+      else if (b.t === "h") { y += 14; need(80); text(b.text, "600 25px " + F, "#2f5d34", 33); y += 6; }
+      else if (b.t === "p") { text(b.text, "15px " + F, "#555", 21); y += 8; }
+      else if (b.t === "kv") table([], b.rows, [], [CW * 0.36, CW * 0.64]);
+      else if (b.t === "table") { if (b.sub) { need(60); text(b.sub, "600 18px " + F, "#333", 26); } table(b.head, b.rows, b.foot, null, b.cat); }
+      else if (b.t === "img") { let w = CW, h = w * b.h / b.w; if (h > 1000) { h = 1000; w = h * b.w / b.h; } need(h + 40); x.drawImage(b.el, MG + (CW - w) / 2, y, w, h); x.strokeStyle = "#c9d6c3"; x.strokeRect(MG + (CW - w) / 2, y, w, h); y += h + 8; text(b.cap, "15px " + F, "#555", 21); y += 10; }
+    });
+    const pg = pages.map((cv) => { const s = atob(cv.toDataURL("image/jpeg", 0.88).split(",")[1]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return { data: u, w: cv.width, h: cv.height }; });
+    const E = new TextEncoder(), parts = [], off = []; let len = 0;
+    const push = (v) => { const b = typeof v === "string" ? E.encode(v) : v; parts.push(b); len += b.length; };
+    const obj = (i, f) => { off[i] = len; push(i + " 0 obj\n"); f(); push("\nendobj\n"); };
+    push("%PDF-1.4\n");
+    obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
+    obj(2, () => push("<< /Type /Pages /Kids [" + pg.map((_, i) => 3 + i * 3 + " 0 R").join(" ") + "] /Count " + pg.length + " >>"));
+    pg.forEach((p, i) => {
+      const a = 3 + i * 3, cs = "q 595.28 0 0 841.89 0 0 cm /Im" + i + " Do Q";
+      obj(a, () => push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im" + i + " " + (a + 2) + " 0 R >> >> /Contents " + (a + 1) + " 0 R >>"));
+      obj(a + 1, () => push("<< /Length " + cs.length + " >>\nstream\n" + cs + "\nendstream"));
+      obj(a + 2, () => { push("<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.data.length + " >>\nstream\n"); push(p.data); push("\nendstream"); });
+    });
+    const n = 3 + pg.length * 3, xr = len;
+    let xs = "xref\n0 " + n + "\n0000000000 65535 f \n"; for (let i = 1; i < n; i++) xs += String(off[i]).padStart(10, "0") + " 00000 n \n";
+    push(xs + "trailer\n<< /Size " + n + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF\n");
+    rDown(new Blob(parts, { type: "application/pdf" }), D.file + ".pdf");
+  }
+  let repBusy = false;
+  async function repRun(kind) {
+    if (repBusy) return; repBusy = true;
+    const b = document.getElementById("rep" + kind), old = b ? b.textContent : "";
+    if (b) b.textContent = "…";
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; const D = await repDoc(); if (!D) { alert(t(X("Pehle model chunein (kisaan aur shartein), phir report banegi.", "Choose the model first (farmer and conditions), then the report can be made.", "पहले मॉडल चुनें (किसान और शर्तें), फिर रिपोर्ट बनेगी।"))); return; } if (kind === "x") repXlsx(D); else if (kind === "w") repWord(D); else repPdf(D); }
+    catch (e) { console.error(e); alert(t(X("Report nahi ban payi. Dobara koshish karein.", "Could not make the report. Please try again.", "रिपोर्ट नहीं बन पाई। दोबारा कोशिश करें।"))); }
+    finally { repBusy = false; if (b) b.textContent = old; }
+  }
   function renderPick() {
     applyList();
+    const oldMap = document.getElementById("kmap"), keep = oldMap && oldMap.dataset.m && kmapObj && A.kml && oldMap.dataset.n === A.kml.name && A.kml.g ? oldMap : null;
+    if (keep) keep.remove();
     document.getElementById("qs").innerHTML = qHtml();
+    if (keep) { const nw = document.getElementById("kmap"); if (nw) { nw.replaceWith(keep); kmapObj.resize(); } }
+    else if (kmapObj) { try { kmapObj.remove(); } catch (x) {} kmapObj = null; }
     document.getElementById("res").innerHTML = modelsHtml();
     document.getElementById("hs").innerHTML = hsHtml();
     document.getElementById("sv").innerHTML = svHtml();
+    setTimeout(mount3d, 0);
   }
-  // Vibhor ji ke "Planning Tool: NBL" ke Common assumptions (settings/rates, 29 Dec 2026 13:48 IST): sirf dekhne ke liye
-  const VR = [["admin", "Admin cost (office, accounts)", 25000, "Rs per acre a year"], ["calfFirst", "First calf born in year", 1, "year (Year 1, 2, …)"], ["calves", "Calves per cow", 1, "calves per cow a year"], ["capAcres", "Acres one patch captain covers", 30, "acres per captain"], ["captain", "Patch captain salary (starting value for new patches)", 8500, "Rs per month"], ["chlor_b", "Chlorpyriphos (bamboo)", 3, "Rs per sapling"], ["chlor_m", "Chlorpyriphos (mango)", 7, "Rs per sapling"], ["chlor_n", "Chlorpyriphos (native)", 7, "Rs per sapling"], ["cow", "Cow", 35000, "Rs per cow"], ["cowIns", "Cow insurance", 500, "Rs per cow, Year 1"], ["cowInsYears", "Cow insurance: years EFF pays", 1, "years"], ["drip", "Drip set", 15000, "Rs per drip set"], ["fDrip", "Drip upkeep", 1000, "Rs per drip set a year, from Year 3"], ["fGap", "Fencing: pole gap", 3, "metre"], ["fGateAc", "Fencing: one gate per", 20, "acres"], ["fGateP", "Fencing: gate", 5500, "Rs per gate"], ["fHaldi", "Haldi cash costs", 10000, "Rs per haldi acre per crop"], ["fMeshM", "Fencing: mesh factor", 1.8, "× boundary (m)"], ["fMeshP", "Fencing: mesh", 80, "Rs per unit"], ["fOther", "Other intercrop: farmer's own cash cost", 6000, "Rs per acre a season"], ["fPoleP", "Fencing: cement pole", 190, "Rs per pole"], ["fVet", "Vet care and insurance", 1000, "Rs per cow a year, from Year 4"], ["feed", "Cattle feed (Year 1)", 5000, "Rs per cow, Year 1"], ["fence", "Fencing (chain-link, poles, gates)", 20000, "Rs per acre fenced"], ["fieldYears", "Years EFF pays the field team", 0, "years from Year 1"], ["fym_m", "FYM / gobar compost (mango)", 20, "Rs per sapling"], ["fym_n", "FYM / gobar compost (native)", 20, "Rs per sapling"], ["haldiSeedRate", "Haldi seed price", 30, "Rs per kg of seed"], ["haldiSeedTr", "Haldi seed transport", 8, "Rs per kg of seed"], ["hoYears", "Years EFF pays the HO share", 0, "years from Year 1"], ["husk_m", "Husk (mango)", 0, "Rs per sapling"], ["landprep", "Land preparation (lantana removal, ploughing, levelling)", 600, "Rs per acre"], ["mCare2", "Mango Year-2 supplements given by EFF", 1, "1 = yes"], ["mSold", "Mango fruit sold", 100, "% of mango fruit sold"], ["mSurv", "Mango survival", 95, "% of mango grafts planted"], ["mangoBuy", "Grafted mango, EFF procures", 60, "Rs per graft"], ["monitor", "Survival monitoring", 0, "Rs per patch a year, Years 2–3"], ["nSurv", "Natives survival", 65, "% of native saplings planted"], ["napHH", "Napier: household's own cash cost", 3500, "Rs per acre a year"], ["napLife", "Napier replanted every", 1, "years"], ["napPrice", "Napier fodder price", 4, "Rs per kg (0 = not set)"], ["napSlip", "Napier slip price", 1, "Rs per slip"], ["napSlips", "Napier slips", 3600, "slips per acre, at each planting"], ["napYield", "Napier green fodder", 1000, "kg per acre a year (0 = not set)"], ["napier", "Napier seed", 1800, "Rs per farmer"], ["native", "Native / border saplings", 25, "Rs per sapling"], ["neem_b", "Neem oil (bamboo)", 0, "Rs per sapling"], ["neem_m", "Neem oil (mango)", 0, "Rs per sapling"], ["npk_b", "NPK (bamboo)", 3, "Rs per sapling"], ["otherKg", "Other intercrop seed", 0, "kg per acre"], ["otherPrep", "Other intercrop land preparation", 2400, "Rs per acre a season"], ["otherSeed", "Other intercrop seed", 2100, "Rs per acre a season"], ["pc_b", "Pest control (bamboo)", 0, "Rs per acre a year (natives: per sapling)"], ["pc_m", "Pest control (mango)", 4, "Rs per acre a year (natives: per sapling)"], ["pc_n", "Pest control (native)", 4, "Rs per acre a year (natives: per sapling)"], ["pd_b", "Pit digging (bamboo)", 2, "Rs per pit"], ["pd_m", "Pit digging (mango)", 47, "Rs per pit"], ["pd_n", "Pit digging (native)", 47, "Rs per pit"], ["pf_b", "Pit filling (bamboo)", 1, "Rs per pit"], ["pf_m", "Pit filling (mango)", 8, "Rs per pit"], ["pf_n", "Pit filling (native)", 8, "Rs per pit"], ["pondDig", "Farm pond: digging and deepening", 150000, "Rs per pond dug or deepened"], ["pondLining", "Pond lining: procurement and installation", 192000, "Rs per pond lined"], ["pumpset", "Pump, pipes and water materials", 50000, "Rs per pump set (pump, pipes, materials)"], ["py_m", "Pest control: years paid by EFF (mango)", 3, "years from Year 1"], ["py_n", "Pest control: years paid by EFF (native)", 3, "years from Year 1"], ["rpl_m", "Cost per replaced sapling (mango)", 60, "Rs per sapling"], ["rpl_n", "Cost per replaced sapling (native)", 25, "Rs per sapling"], ["seedBack", "Haldi seed returned", 0, "kg"], ["shed", "Cattle shed and materials", 24000, "Rs per cow"], ["soilTest", "Soil testing (one sampling)", 200, "Rs per patch a year"], ["solar", "Solar pump", 330000, "Rs per solar pump"], ["tr_b", "Sapling transport (bamboo)", 5, "Rs per sapling"], ["tr_n", "Sapling transport (native)", 5, "Rs per sapling"], ["travel", "Travel and conveyance", 3000, "Rs per acre a year"], ["tricho_b", "Trichoderma (bamboo)", 0, "Rs per sapling"], ["tricho_m", "Trichoderma (mango)", 0, "Rs per sapling"], ["tubewell", "Tubewell / borewell", 150000, "Rs per tubewell"], ["vaccEff", "Years EFF pays vaccination", 1, "years from Year 1"], ["vermi_b", "Vermibed, drums and worms (bamboo)", 4, "Rs per farmer"], ["xa_m", "Humic (mango)", 1.9, "Rs per plant"], ["xb_m", "Sulphur (mango)", 0.2, "Rs per plant"], ["xd_m", "Copper Sulphate (mango)", 1.2, "Rs per plant"], ["xe_m", "COC (mango)", 0.9, "Rs per plant"], ["xf_m", "Spray pump (mango)", 6, "Rs per plant"]];
+  // Vibhor ji ke "Planning Tool: NBL" ke Common assumptions (settings/rates version 383, 29 Dec 2026 18:35 IST): sirf dekhne ke liye
+  const VR = [["admin", "Admin cost (office, accounts)", 25000, "Rs per acre a year"], ["calfFirst", "First calf born in year", 1, "year (Year 1, 2, …)"], ["calves", "Calves per cow", 1, "calves per cow a year"], ["capAcres", "Acres one patch captain covers", 30, "acres per captain"], ["captain", "Patch captain salary (starting value for new patches)", 8500, "Rs per month"], ["chlor_b", "Chlorpyriphos (bamboo)", 3, "Rs per sapling"], ["chlor_m", "Chlorpyriphos (mango)", 7, "Rs per sapling"], ["chlor_n", "Chlorpyriphos (native)", 7, "Rs per sapling"], ["cow", "Cow", 35000, "Rs per cow"], ["cowIns", "Cow insurance", 500, "Rs per cow, Year 1"], ["cowInsYears", "Cow insurance: years EFF pays", 1, "years"], ["cy2_fym", "Mango care Year 2: Gobar khaad / FYM", 20, "Rs per plant"], ["cy2_xa", "Mango care Year 2: Humic", 1.9, "Rs per plant"], ["cy2_xb", "Mango care Year 2: Sulphur", 0.2, "Rs per plant"], ["cy2_xd", "Mango care Year 2: Copper Sulphate", 1.2, "Rs per plant"], ["cy2_xe", "Mango care Year 2: COC", 0.9, "Rs per plant"], ["cy3_fym", "Mango care Year 3: Gobar khaad / FYM", 20, "Rs per plant"], ["cy3_xa", "Mango care Year 3: Humic", 1.9, "Rs per plant"], ["cy3_xb", "Mango care Year 3: Sulphur", 0.2, "Rs per plant"], ["cy3_xd", "Mango care Year 3: Copper Sulphate", 1.2, "Rs per plant"], ["cy3_xe", "Mango care Year 3: COC", 0.9, "Rs per plant"], ["drip", "Drip set", 15000, "Rs per drip set"], ["fDrip", "Drip upkeep", 1000, "Rs per drip set a year, from Year 3"], ["fGap", "Fencing: pole gap", 3, "metre"], ["fGateAc", "Fencing: one gate per", 20, "acres"], ["fGateP", "Fencing: gate", 5500, "Rs per gate"], ["fHaldi", "Haldi cash costs", 10000, "Rs per haldi acre per crop"], ["fMeshM", "Fencing: mesh factor", 1.8, "× boundary (m)"], ["fMeshP", "Fencing: mesh", 80, "Rs per unit"], ["fOther", "Other intercrop: farmer's own cash cost", 6000, "Rs per acre a season"], ["fPoleP", "Fencing: cement pole", 190, "Rs per pole"], ["fVet", "Vet care and insurance", 1000, "Rs per cow a year, from Year 4"], ["feed", "Cattle feed (Year 1)", 5000, "Rs per cow, Year 1"], ["fence", "Fencing (chain-link, poles, gates)", 20000, "Rs per acre fenced"], ["fieldYears", "Years EFF pays the field team", 0, "years from Year 1"], ["fym_m", "FYM / gobar compost (mango)", 20, "Rs per sapling"], ["fym_n", "FYM / gobar compost (native)", 20, "Rs per sapling"], ["haldiSeedRate", "Haldi seed price", 30, "Rs per kg of seed"], ["haldiSeedTr", "Haldi seed transport", 8, "Rs per kg of seed"], ["hoYears", "Years EFF pays the HO share", 0, "years from Year 1"], ["husk_m", "Husk (mango)", 0, "Rs per sapling"], ["landprep", "Land preparation (lantana removal, ploughing, levelling)", 600, "Rs per acre"], ["mSold", "Mango fruit sold", 100, "% of mango fruit sold"], ["mSurv", "Mango survival", 95, "% of mango grafts planted"], ["mangoBuy", "Grafted mango, EFF procures", 60, "Rs per graft"], ["monitor", "Survival monitoring", 0, "Rs per patch a year, Years 2–3"], ["nSurv", "Natives survival", 65, "% of native saplings planted"], ["napHH", "Napier: household's own cash cost", 3500, "Rs per acre a year"], ["napLife", "Napier replanted every", 1, "years"], ["napPrice", "Napier fodder price", 4, "Rs per kg (0 = not set)"], ["napSlip", "Napier slip price", 1, "Rs per slip"], ["napSlips", "Napier slips", 3600, "slips per acre, at each planting"], ["napYield", "Napier green fodder", 1000, "kg per acre a year (0 = not set)"], ["napier", "Napier seed", 1800, "Rs per farmer"], ["native", "Native / border saplings", 25, "Rs per sapling"], ["neem_b", "Neem oil (bamboo)", 0, "Rs per sapling"], ["neem_m", "Neem oil (mango)", 0, "Rs per sapling"], ["npk_b", "NPK (bamboo)", 3, "Rs per sapling"], ["otherKg", "Other intercrop seed", 0, "kg per acre"], ["otherPrep", "Other intercrop land preparation", 2400, "Rs per acre a season"], ["otherSeed", "Other intercrop seed", 2100, "Rs per acre a season"], ["pc_b", "Pest control (bamboo)", 0, "Rs per acre a year (natives: per sapling)"], ["pc_m", "Pest control (mango)", 4, "Rs per acre a year (natives: per sapling)"], ["pc_n", "Pest control (native)", 4, "Rs per acre a year (natives: per sapling)"], ["pd_b", "Pit digging (bamboo)", 2, "Rs per pit"], ["pd_m", "Pit digging (mango)", 47, "Rs per pit"], ["pd_n", "Pit digging (native)", 47, "Rs per pit"], ["pf_b", "Pit filling (bamboo)", 1, "Rs per pit"], ["pf_m", "Pit filling (mango)", 8, "Rs per pit"], ["pf_n", "Pit filling (native)", 8, "Rs per pit"], ["pondDig", "Farm pond: digging and deepening", 150000, "Rs per pond dug or deepened"], ["pondLining", "Pond lining: procurement and installation", 192000, "Rs per pond lined"], ["pumpset", "Pump, pipes and water materials", 50000, "Rs per pump set (pump, pipes, materials)"], ["py_m", "Pest control: years paid by EFF (mango)", 3, "years from Year 1"], ["py_n", "Pest control: years paid by EFF (native)", 3, "years from Year 1"], ["rpl_m", "Cost per replaced sapling (mango)", 60, "Rs per sapling"], ["rpl_n", "Cost per replaced sapling (native)", 25, "Rs per sapling"], ["seedBack", "Haldi seed returned", 0, "kg"], ["shed", "Cattle shed and materials", 24000, "Rs per cow"], ["soilKind", "Soil test lab", "Government / KVK lab", ""], ["soilTest", "Soil testing (one sampling)", 200, "Rs per patch a year"], ["solar", "Solar pump", 330000, "Rs per solar pump"], ["tr_b", "Sapling transport (bamboo)", 5, "Rs per sapling"], ["tr_n", "Sapling transport (native)", 5, "Rs per sapling"], ["travel", "Travel and conveyance", 3000, "Rs per acre a year"], ["tricho_b", "Trichoderma (bamboo)", 0, "Rs per sapling"], ["tricho_m", "Trichoderma (mango)", 0, "Rs per sapling"], ["tubewell", "Tubewell / borewell", 150000, "Rs per tubewell"], ["vaccEff", "Years EFF pays vaccination", 1, "years from Year 1"], ["vermi_b", "Vermibed, drums and worms (bamboo)", 4, "Rs per farmer"], ["xa_m", "Humic (mango)", 1.9, "Rs per plant"], ["xb_m", "Sulphur (mango)", 0.2, "Rs per plant"], ["xd_m", "Copper Sulphate (mango)", 1.2, "Rs per plant"], ["xe_m", "COC (mango)", 0.9, "Rs per plant"], ["xf_m", "Spray pump (mango)", 6, "Rs per plant"]];
+  // Rate ki category: [naam, is page ki keys, Vibhor tool ki keys]
+  const RCAT = [
+    [X("Suraksha / protection (fencing aur aag)", "Protection (fencing and fire)", "सुरक्षा / प्रोटेक्शन (फेंसिंग और आग)"), ["fPoleP", "fGap", "fMeshP", "fMeshM", "fGateP", "fGateAc", "fire"], ["fPoleP", "fGap", "fMeshP", "fMeshM", "fGateP", "fGateAc", "fence"]],
+    [X("Zameen aur dekh-rekh", "Land and upkeep", "ज़मीन और देख-रेख"), ["landprep", "soil", "monitor"], ["landprep", "soilTest", "soilKind", "monitor"]],
+    [X("Baans", "Bamboo", "बांस"), ["bDen", "bBuy", "bPlant", "bRpl", "sbmN", "bSurv", "bPc"], ["tr_b", "pd_b", "pf_b", "vermi_b", "chlor_b", "npk_b", "neem_b", "tricho_b", "pc_b"]],
+    [X("Aam", "Mango", "आम"), ["mDen", "mBuy", "mPlant", "mCare", "mRpl", "mSurv", "mPc"], ["mangoBuy", "pd_m", "pf_m", "fym_m", "chlor_m", "xa_m", "xb_m", "xd_m", "xe_m", "xf_m", "husk_m", "neem_m", "tricho_m", "rpl_m", "mSurv", "pc_m", "py_m", "cy2_fym", "cy2_xa", "cy2_xb", "cy2_xd", "cy2_xe", "cy3_fym", "cy3_xa", "cy3_xb", "cy3_xd", "cy3_xe", "mSold"]],
+    [X("Desi paudhe", "Native trees", "देसी पौधे"), ["nBuy", "nPlant", "nSurv", "nRpl", "nPc"], ["native", "tr_n", "pd_n", "pf_n", "fym_n", "chlor_n", "nSurv", "rpl_n", "pc_n", "py_n"]],
+    [X("Paani aur drip", "Water and drip", "पानी और ड्रिप"), ["drip", "pond", "pump", "pLin", "tw", "solar", "pFix", "pumpFix"], ["drip", "pondDig", "pondLining", "pumpset", "tubewell", "solar"]],
+    [X("Haldi aur dusri fasal", "Turmeric and other crops", "हल्दी और दूसरी फसल"), ["hSeed", "hIn", "oPrep", "oSeed"], ["haldiSeedRate", "haldiSeedTr", "seedBack", "otherKg", "otherPrep", "otherSeed"]],
+    [X("Gaay aur napier", "Cows and napier", "गाय और नेपियर"), ["cow", "shed", "feed", "ins", "vacc", "napier", "shedFix"], ["cow", "shed", "feed", "cowIns", "cowInsYears", "vaccEff", "calves", "calfFirst", "napier", "napHH", "napSlips", "napSlip", "napLife", "napYield", "napPrice"]],
+    [X("Captain, office aur safar", "Captain, office and travel", "कैप्टन, ऑफ़िस और सफ़र"), ["captain", "capAc"], ["captain", "capAcres", "admin", "travel", "fieldYears", "hoYears"]],
+    [X("Kisaan ka kharcha", "Farmer's own cost", "किसान का खर्च"), ["fMango", "fDrip", "fHaldi", "fOther", "fFeed", "fNap", "fVacc"], ["fDrip", "fHaldi", "fVet", "fOther"]],
+    [X("RG (wapas milne wala)", "RG (repaid)", "RG (वापस मिलने वाला)"), ["rgTrB", "rgPitB", "rgPitM"], []]];
   function ratesTabHtml() {
-    const rtGrid = '<div class="rgrid">' + R.filter((x) => !/Surv$/.test(x[0])).map(([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"></label>').join("") + "</div>";
+    const RBy = {}; R.forEach((x) => (RBy[x[0]] = x));
+    const rtCell = ([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"' + rDis() + "></label>";
+    const usedR = {}; RCAT.forEach((c) => c[1].forEach((k) => (usedR[k] = 1)));
+    const leftR = R.filter((x) => !usedR[x[0]] && !/Surv$/.test(x[0]));
+    const rtGrid = RCAT.concat(leftR.length ? [[X("Anya", "Other", "अन्य"), leftR.map((x) => x[0])]] : []).map((c) => { const ks = c[1].filter((k) => RBy[k] && !/Surv$/.test(k)); return ks.length ? '<h3 class="rcat">' + t(c[0]) + '</h3><div class="rgrid">' + ks.map((k) => rtCell(RBy[k])).join("") + "</div>" : ""; }).join("");
     const RGH = [
       [X("Baans paudhon ka transport", "Bamboo sapling transport", "बांस पौधों का ट्रांसपोर्ट"), "Rs 5 / paudha", X("Haan", "Yes", "हाँ"), "81%", "rgTrB"],
       [X("Baans gaddha + bharai", "Bamboo pits + filling", "बांस गड्ढा + भराई"), "Rs 2 + Rs 1 / paudha", X("Haan", "Yes", "हाँ"), "68%", "rgPitB"],
@@ -870,14 +1513,14 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       [X("Drip", "Drip", "ड्रिप"), "—", X("Band", "Off", "बंद"), "—", ""],
       [X("Desi gaddha + bharai", "Native pits + filling", "देसी गड्ढा + भराई"), "Rs 47 + Rs 8 / paudha", X("Band", "Off", "बंद"), "—", ""],
       [X("Baaki sab kharche (fencing saamaan, paudhe, gaay, paani, captain...)", "All other costs (fence material, saplings, cows, water, captain...)", "बाकी सब खर्च (फेंसिंग सामान, पौधे, गाय, पानी, कैप्टन...)"), "—", X("RG nahi", "Not RG", "RG नहीं"), "—", ""]];
-    let h = '<div class="card"><h2>' + t(X("Is page ke rate (badal sakte hain)", "Rates used on this page (editable)", "इस पेज के रेट (बदल सकते हैं)")) + '</h2><p class="hint">' + t(X("Sab rate Vibhor ji ke NBL tool (29 Dec 2026, 13:48) se. Badla hua rate peela dikhega, isi browser me yaad rahega aur Model chuno ke hisaab me turant lagega.", "All rates from Vibhor ji's NBL tool (29 Dec 2026, 13:48). A changed rate shows yellow, is remembered in this browser and applies to the costs at once.", "सब रेट विभोर जी के NBL टूल (29 दिसंबर 2026, 13:48) से। बदला हुआ रेट पीला दिखेगा, इसी ब्राउज़र में याद रहेगा और हिसाब में तुरंत लगेगा।")) + ' <button type="button" class="lnk" id="rreset">' + t(X("Sab rate wapas", "Reset all rates", "सब रेट वापस")) + "</button></p>" + rtGrid + "</div>";
+    let h = '<div class="card"><h2>' + t(X("Is page ke rate (badal sakte hain)", "Rates used on this page (editable)", "इस पेज के रेट (बदल सकते हैं)")) + '</h2><p class="hint">' + t(X("Sab rate Vibhor ji ke NBL tool (29 Dec 2026, 13:48) se. Badla hua rate peela dikhega, isi browser me yaad rahega aur Model chuno ke hisaab me turant lagega.", "All rates from Vibhor ji's NBL tool (29 Dec 2026, 13:48). A changed rate shows yellow, is remembered in this browser and applies to the costs at once.", "सब रेट विभोर जी के NBL टूल (29 दिसंबर 2026, 13:48) से। बदला हुआ रेट पीला दिखेगा, इसी ब्राउज़र में याद रहेगा और हिसाब में तुरंत लगेगा।")) + (rDis() ? "" : ' <button type="button" class="lnk" id="rreset">' + t(X("Sab rate wapas", "Reset all rates", "सब रेट वापस")) + "</button>") + "</p>" + rNote() + rtGrid + "</div>";
     h += '<div class="card"><h2>' + t(X("RG ke assumption", "RG assumptions", "RG के assumption")) + '</h2><p class="hint">' + t(X("Vibhor ji ke tool ke RG mad (sab 9 save patch me yahi). Paisa kharche ke 1 saal baad wapas. Niyam: kisaan poora (100%) lautata hai.", "RG heads in Vibhor ji's tool (the same in all 9 saved patches). Repaid 1 year after the cost. Rule: the farmer repays in full (100%).", "विभोर जी के टूल के RG मद (सभी 9 सेव पैच में यही)। पैसा खर्च के 1 साल बाद वापस। नियम: किसान पूरा (100%) लौटाता है।")) +
       '</p><div class="tw"><table class="ht"><thead><tr><th>' + t(X("Mad", "Head", "मद")) + "</th><th>" + t(X("Rate", "Rate", "रेट")) + "</th><th class=\"r\">" + t(X("Is page par", "On this page", "इस पेज पर")) + "</th></tr></thead><tbody>" +
       RGH.map((x) => "<tr><td>" + t(x[0]) + '</td><td class="how">' + x[1] + '</td><td class="r b">' + (x[4] ? rv(x[4]) + "%" : t(X("RG nahi", "No RG", "RG नहीं"))) + "</td></tr>").join("") + "</tbody></table></div>" +
       '<p class="hint">' + t(X("RG sheet 2026-27 me ye mad bhi hain jo abhi is page me nahi: aam gaddha har aam wale kisaan ko Rs 6,500 fix, registration Rs 500, thala mulching, TC connection, fencing pole. Model 2A me RG nahi; 2B me sirf pole ka (raashi tay nahi).", "The 2026-27 RG sheet also has heads not yet on this page: mango pits a fixed Rs 6,500 per mango farmer, registration Rs 500, thala mulching, TC connection, fencing poles. No RG in Model 2A; 2B only for poles (amount not set).", "RG शीट 2026-27 में ये मद भी हैं जो अभी इस पेज में नहीं: आम गड्ढा हर आम वाले किसान को ₹6,500 तय, रजिस्ट्रेशन ₹500, थाला मल्चिंग, TC कनेक्शन, फेंसिंग पोल। मॉडल 2A में RG नहीं; 2B में सिर्फ़ पोल का (राशि तय नहीं)।")) + "</p></div>";
-    h += '<div class="card"><h2>' + t(X("Vibhor ji ke tool ke sabhi rate (sirf dekhne ke liye)", "All rates in Vibhor ji's tool (view only)", "विभोर जी के टूल के सभी रेट (सिर्फ़ देखने के लिए)")) + '</h2><p class="hint">' + t(X("Tool ke Common assumptions me badle gaye sabhi rate, 29 Dec 2026 13:48 ki copy, tool ke apne naam aur ikai ke saath. Inme se kuch (admin, safar, tubewell, solar, lining, dudh, napier upaj) is page ke hisaab me nahi hain.", "Every rate changed in the tool's Common assumptions, copied on 29 Dec 2026 at 13:48, with the tool's own names and units. Some of them (admin, travel, tubewell, solar, lining, milk, napier yield) are not in this page's costs.", "टूल के Common assumptions में बदले गए सभी रेट, 29 दिसंबर 2026 13:48 की कॉपी, टूल के अपने नाम और इकाई के साथ। इनमें से कुछ (एडमिन, सफ़र, ट्यूबवेल, सोलर, लाइनिंग, दूध, नेपियर उपज) इस पेज के हिसाब में नहीं हैं।")) +
+    h += '<div class="card"><h2>' + t(X("Vibhor ji ke tool ke sabhi rate (sirf dekhne ke liye)", "All rates in Vibhor ji's tool (view only)", "विभोर जी के टूल के सभी रेट (सिर्फ़ देखने के लिए)")) + '</h2><p class="hint">' + t(X("Tool ke Common assumptions me badle gaye sabhi rate, 29 Dec 2026 18:35 ki copy, tool ke apne naam aur ikai ke saath. Inme se kuch (admin, safar, tubewell, solar, lining, dudh, napier upaj) is page ke hisaab me nahi hain.", "Every rate changed in the tool's Common assumptions, copied on 29 Dec 2026 at 18:35, with the tool's own names and units. Some of them (admin, travel, tubewell, solar, lining, milk, napier yield) are not in this page's costs.", "टूल के Common assumptions में बदले गए सभी रेट, 29 दिसंबर 2026 18:35 की कॉपी, टूल के अपने नाम और इकाई के साथ। इनमें से कुछ (एडमिन, सफ़र, ट्यूबवेल, सोलर, लाइनिंग, दूध, नेपियर उपज) इस पेज के हिसाब में नहीं हैं।")) +
       '</p><div class="tw"><table class="ht"><thead><tr><th>' + t(X("Tool me naam", "Name in tool", "टूल में नाम")) + '</th><th class="r">' + t(X("Rate", "Rate", "रेट")) + "</th><th>" + t(X("Ikai", "Unit", "इकाई")) + "</th></tr></thead><tbody>" +
-      VR.filter((x) => !/Surv$/.test(x[0])).sort((a, b) => a[1].localeCompare(b[1])).map((x) => "<tr><td>" + esc(x[1]) + '</td><td class="r">' + (typeof x[2] === "number" ? x[2].toLocaleString("en-IN") : esc(String(x[2]))) + '</td><td class="how">' + esc(x[3]) + "</td></tr>").join("") + "</tbody></table></div></div>";
+      (() => { const VBy = {}; VR.forEach((x) => (VBy[x[0]] = x)); const used = {}; const row = (x) => "<tr><td>" + esc(x[1]) + '</td><td class="r">' + (typeof x[2] === "number" ? x[2].toLocaleString("en-IN") : esc(String(x[2]))) + '</td><td class="how">' + esc(x[3]) + "</td></tr>"; const grp = (lab, ks) => { const rows = ks.filter((k) => VBy[k] && !used[k] && !/Surv$/.test(k)); rows.forEach((k) => (used[k] = 1)); return rows.length ? '<tr class="cat"><td colspan="3">' + t(lab) + "</td></tr>" + rows.map((k) => row(VBy[k])).join("") : ""; }; let o = RCAT.map((c) => grp(c[0], c[2])).join(""); o += grp(X("Anya", "Other", "अन्य"), VR.map((x) => x[0])); return o; })() + "</tbody></table></div></div>";
     return h;
   }
   function render() {
@@ -895,16 +1538,22 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (tab === "old" && !document.querySelector("#v-old iframe")) document.getElementById("v-old").innerHTML = oldHtml();
   }
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("#fladd,[data-fd],#rreset,[data-l],[data-t],[data-g],#rst,#svbtn,#svnew,#svcsv,[data-o],[data-d]"); if (!el) return;
+    const el = e.target.closest("#fladd,#kmlx,#gisgo,#kml3d,#v3x,[data-fd],#rreset,[data-l],[data-t],[data-g],#rst,#svbtn,#svnew,#svcsv,#repx,#repw,#repp,[data-o],[data-d]"); if (!el) return;
     if (el.dataset.l) { L = el.dataset.l; try { localStorage.setItem("nbl-lang", L); } catch (x) {} render(); return; }
+    if (el.id === "gisgo") { gisRun(); return; }
+    if (el.id === "kml3d") { open3d(); return; }
+    if (el.id === "v3x") { const o = document.getElementById("v3d"); if (o) o.remove(); return; }
+    if (el.id === "kmlx") { delete A.kml; kmlMsg = ""; save(); renderPick(); return; }
     if (el.id === "fladd") { A.fl = A.fl || []; A.fl.push({ n: "", ac: "", aam: false, aac: "", gaay: false, des: "" }); applyList(); save(); renderPick(); const ins = document.querySelectorAll('[data-f="n"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
     if (el.dataset.fd !== undefined) { A.fl.splice(+el.dataset.fd, 1); if (!A.fl.length) delete A.fl; applyList(); save(); renderPick(); return; }
-    if (el.id === "rreset") { RO = {}; try { localStorage.removeItem(RK); } catch (x) {} if (tab === "rates") { render(); return; } document.getElementById("hs").innerHTML = hsHtml(); const d = document.querySelector("details.rates"); if (d) d.open = true; return; }
+    if (el.id === "rreset") { if (rDis()) return; RO = {}; try { localStorage.removeItem(RK); } catch (x) {} srvRatesSave(); if (tab === "rates") { render(); return; } document.getElementById("hs").innerHTML = hsHtml(); const d = document.querySelector("details.rates"); if (d) d.open = true; return; }
     if (el.id === "svbtn") { doSave(); return; }
+    if (el.id === "repx" || el.id === "repw" || el.id === "repp") { repRun(el.id.slice(3)); return; }
     if (el.id === "svcsv") { csv(); return; }
     if (el.id === "svnew") { A = {}; svMsg = ""; save(); renderPick(); return; }
     if (el.dataset.o) { const it = SV[+el.dataset.o]; A = Object.assign({}, it.a, { nm: it.nm, gaon: it.gaon, sid: it.id }); svMsg = ""; save(); renderPick(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    if (el.dataset.d) { const it = SV[+el.dataset.d]; if (!confirm(t(X("Ise list se hatayein?", "Remove this from the list?", "इसे सूची से हटाएँ?")) + " " + (it.nm || ""))) return; SV.splice(+el.dataset.d, 1); if (A.sid === it.id) delete A.sid; saveSV(); save(); svMsg = ""; document.getElementById("sv").innerHTML = svHtml(); return; }
+    if (el.dataset.d) { const it = SV[+el.dataset.d]; if (!confirm(t(X("Ise list se hatayein?", "Remove this from the list?", "इसे सूची से हटाएँ?")) + " " + (it.nm || ""))) return;
+      if (srvOn) { if (!it.can) return; srvCall({ path: "nbl/del", id: it.id }).then((d) => { if (!d || d.error) throw 0; srvApply(d); if (A.sid === it.id) { delete A.sid; save(); } svMsg = ""; document.getElementById("sv").innerHTML = svHtml(); }).catch(() => alert(t(X("Hata nahi paaye. Internet dekhein.", "Could not remove. Check the internet.", "हटा नहीं पाए। इंटरनेट देखें।")))); return; } SV.splice(+el.dataset.d, 1); if (A.sid === it.id) delete A.sid; saveSV(); save(); svMsg = ""; document.getElementById("sv").innerHTML = svHtml(); return; }
     if (el.dataset.g) { A.group = el.dataset.g === "1"; save(); renderPick(); return; }
     if (el.dataset.t) { tab = el.dataset.t; try { sessionStorage.setItem("nbl-tab", tab); } catch (x) {} render(); return; }
     if (el.id === "rst") { A = {}; svMsg = ""; save(); renderPick(); }
@@ -913,12 +1562,19 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (el.dataset && el.dataset.fl !== undefined && el.type !== "checkbox") { const r = A.fl[+el.dataset.fl]; r[el.dataset.f] = el.value; applyList(); save(); document.getElementById("res").innerHTML = modelsHtml(); document.getElementById("hs").innerHTML = hsHtml(); const fc = document.getElementById("flchips"); if (fc) fc.innerHTML = flChips(); return; }
     if (el.dataset && el.dataset.n === "gac") { A.h = A.h || {}; A.h.acre = el.value; save(); el.closest(".tk").classList.toggle("on", gacN() !== null); document.getElementById("res").innerHTML = modelsHtml(); document.getElementById("hs").innerHTML = hsHtml(); return; }
     if (el.dataset && el.dataset.h) { A.h = A.h || {}; A.h[el.dataset.h] = el.value; if (el.dataset.h === "acre" && !A.group) A.acre = el.value; save(); if (A.group && el.dataset.h === "acre") { document.getElementById("qs").innerHTML = qHtml(); document.getElementById("res").innerHTML = modelsHtml(); } hsRefresh(); const I = hIn(pickModel().m); document.querySelectorAll("[data-h]").forEach((x) => { if (x !== el && A.h[x.dataset.h] === undefined && I[x.dataset.h] !== undefined && x.dataset.h !== "have") x.value = I[x.dataset.h]; }); return; }
-    if (el.dataset && el.dataset.r) { RO[el.dataset.r] = el.value; try { localStorage.setItem(RK, JSON.stringify(RO)); } catch (x) {} el.closest(".rt").classList.toggle("chg", parseFloat(el.value) !== R.find((q) => q[0] === el.dataset.r)[2]); hsRefresh(); return; } if (!el.dataset || !el.dataset.n) return; A[el.dataset.n] = el.value; save(); if (!["acre", "kis", "mk"].includes(el.dataset.n)) return; el.closest(".tk").classList.toggle("on", (el.dataset.n === "kis" ? kisN() : el.dataset.n === "mk" ? mkN() : acre()) !== null); const pe = document.getElementById("mkpct"); if (pe) { const p = mPct(); pe.textContent = p === null ? "" : p + "%"; pe.className = "pct" + (p === null ? "" : p >= 50 ? " ok" : " no"); } document.getElementById("res").innerHTML = modelsHtml(); if (A.h) { delete A.h[el.dataset.n]; if (el.dataset.n === "mk") delete A.h.ak; } document.getElementById("hs").innerHTML = hsHtml(); const b = document.getElementById("svbtn"); if (b) b.disabled = !((A.group === true || A.group === false) && !pickModel().stop); });
+    if (el.dataset && el.dataset.r) { if (rDis()) return; RO[el.dataset.r] = el.value; try { localStorage.setItem(RK, JSON.stringify(RO)); } catch (x) {} srvRatesSave(); el.closest(".rt").classList.toggle("chg", parseFloat(el.value) !== R.find((q) => q[0] === el.dataset.r)[2]); hsRefresh(); return; } if (!el.dataset || !el.dataset.n) return; A[el.dataset.n] = el.value; save(); if (!["acre", "kis", "mk"].includes(el.dataset.n)) return; el.closest(".tk").classList.toggle("on", (el.dataset.n === "kis" ? kisN() : el.dataset.n === "mk" ? mkN() : acre()) !== null); const pe = document.getElementById("mkpct"); if (pe) { const p = mPct(); pe.textContent = p === null ? "" : p + "%"; pe.className = "pct" + (p === null ? "" : p >= 50 ? " ok" : " no"); } document.getElementById("res").innerHTML = modelsHtml(); if (A.h) { delete A.h[el.dataset.n]; if (el.dataset.n === "mk") delete A.h.ak; } document.getElementById("hs").innerHTML = hsHtml(); const b = document.getElementById("svbtn"); if (b) b.disabled = !((A.group === true || A.group === false) && !pickModel().stop); });
+  document.addEventListener("change", async (e) => {
+    if (!e.target || e.target.id !== "kmlin" || !e.target.files || !e.target.files[0]) return;
+    const f = e.target.files[0];
+    try { const k = kmlParse(await kmlText(f)); k.name = f.name; A.kml = { name: k.name, per: k.per, pac: k.pac, w: k.w, hgt: k.hgt, c: k.c, sp: k.sp, g: k.g, shapes: k.shapes }; setTimeout(gisRun, 50); A.fl = k.fl; if (A.group !== true) A.group = true; kmlMsg = ""; applyList(); save(); render(); }
+    catch (x) { kmlMsg = t(X("Ye file padh nahi paaye. KML ya KMZ file chunein jisme plot ki seema (polygon) ho.", "Could not read this file. Choose a KML or KMZ with plot boundaries (polygons).", "ये फ़ाइल पढ़ नहीं पाए। KML या KMZ फ़ाइल चुनें जिसमें प्लॉट की सीमा (पॉलीगॉन) हो।")); renderPick(); }
+  });
   document.addEventListener("change", (e) => {
     if (e.target.dataset && e.target.dataset.fl !== undefined) { const r = A.fl[+e.target.dataset.fl]; if (e.target.type === "checkbox") { r[e.target.dataset.f] = e.target.checked; if (e.target.dataset.f === "aam" && !r.aam) r.gaay = false; } applyList(); save(); renderPick(); return; }
     if (e.target.dataset && e.target.dataset.h === "acre" && A.group) { document.getElementById("hs").innerHTML = hsHtml(); return; }
     if (e.target.dataset && e.target.dataset.hc) { A.h = A.h || {}; A.h[e.target.dataset.hc] = e.target.checked; save(); hsRefresh(); return; } const el = e.target; if (!el.dataset || !el.dataset.k) return; A[el.dataset.k] = el.checked; svMsg = ""; save(); renderPick(); });
   render();
+  srvLoad();
 })();
 </script>
 </body>
