@@ -19,7 +19,9 @@ var LeaveCore = (function () {
   ];
   var DEFAULTS = {
     startMonth: 4, total: 14, extra: {}, types: TYPES, half: true, sundayOff: true, noticeShort: 1, noticeLong: 7, backDays: 7, remind1: 4, remind2: 24,
-    route: { cap: 'inch', inch: 'pc', support: 'pc', office: 'om', pc: 'om', om: 'coo', pm: 'coo', coo: 'auto' },
+    /* 29 Dec (Rajesh): approval 2 level ka. route = level 1, route2 = level 2 (final); '' = level 2 nahi */
+    route: { cap: 'inch', inch: 'pc', support: 'pc', sah: 'jpc', office: 'pc', pc: 'pm', om: 'pm', pm: 'om', coo: 'auto' },
+    route2: { cap: 'om', inch: 'om', support: 'om', sah: 'om', office: 'om', pc: 'om', om: '', pm: '', coo: '' },
     holidays: [
       { d: '2027-01-26', n: ['Gantantra Diwas', 'Republic Day', 'गणतंत्र दिवस'] },
       { d: '2027-08-15', n: ['Swatantrata Diwas', 'Independence Day', 'स्वतंत्रता दिवस'] },
@@ -71,26 +73,21 @@ var LeaveCore = (function () {
     if (typeOf(S, type).pool) a = a === null ? b.pool.left : Math.min(a, b.pool.left);
     return a;
   }
-  /* COO team me na ho to uske naam wala raasta: PM ki chutti OM ko; OM ka approver khaali ('') rahta hai jab tak Rajesh Niyam me na chunein */
-  function noCoo(people, set) {
-    if (people.some(function (p) { return p.tier === 'coo'; })) return set;
-    var r = Object.assign({}, set.route);
-    TIERS.forEach(function (t) { if (r[t] === 'coo') r[t] = t === 'om' ? '' : 'om'; });
-    return Object.assign({}, set, { route: r });
-  }
   function approvers(S, p) {
-    var r = S.settings.route[p.tier];
+    var r = S.settings.route[grp(p)];
     if (r === 'auto') return [];
-    var a = S.people.filter(function (q) { return q.id !== p.id && q.tier === r && (r !== 'inch' || q.cluster === p.cluster); });
+    var a = S.people.filter(function (q) { return q.id !== p.id && (r === 'jpc' ? q.tier === 'office' && /^jpc\b/i.test(q.role || '') && area(q) === area(p) : q.tier === r && (r !== 'inch' || q.cluster === p.cluster)); });
     if (!a.length) a = S.people.filter(function (q) { return q.id !== p.id && q.tier === 'om'; });
     if (!a.length) a = S.people.filter(function (q) { return q.id !== p.id && q.tier === 'coo'; });
     return a;
   }
-  /* Jise manzoori deni hai wo, ya uske upar Operations Manager / COO (agar wo khud chutti par ho). 26 Dec: PM ki jagah Operations Manager */
+  /* Jiski baari hai wo. Operations Manager backup hai, par jahan wo khud level 2 par hai wahan level 1 nahi de sakta */
   function canDecide(S, u, l) {
     var p = find(S.people, l.who);
     if (!p || u.id === p.id) return false;
-    if (approvers(S, p).some(function (a) { return a.id === u.id; })) return true;
+    if (u.id === l.by1) return false;
+    if (turn(S, p, l).some(function (a) { return a.id === u.id; })) return true;
+    if (!l.by1 && finals(S, p).some(function (a) { return a.id === u.id; })) return false;
     if (u.tier === 'coo') return true;
     return u.tier === 'om' && ['cap', 'inch', 'support', 'office', 'pc'].indexOf(p.tier) >= 0;
   }
@@ -134,9 +131,9 @@ var LeaveCore = (function () {
   }
   function apply(S, u, f, today, now) {
     var l = check(S, u, f, today);
-    var auto = S.settings.route[u.tier] === 'auto';
+    var auto = S.settings.route[grp(u)] === 'auto';
     var rec = { id: 'L' + (S.seq = (S.seq || 0) + 1), who: u.id, type: l.type, from: l.from, to: l.to, half: l.half, late: l.late,
-      reason: String(f.reason || '').trim().slice(0, 300), at: now, status: auto ? 'ok' : 'wait', by: auto ? u.id : null, byAt: auto ? now : null, note: '' };
+      reason: String(f.reason || '').trim().slice(0, 300), at: now, status: auto ? 'ok' : 'wait', by1: null, at1: null, by: auto ? u.id : null, byAt: auto ? now : null, note: '' };
     S.leaves.push(rec);
     return rec;
   }
@@ -146,9 +143,10 @@ var LeaveCore = (function () {
     if (!o || o.who !== u.id || !canCancel(o, today)) err('deny');
     var l = check(S, u, f, today), reason = String(f.reason || '').trim().slice(0, 300);
     if (o.type === l.type && o.from === l.from && o.to === l.to && !!o.half === l.half) { o.reason = reason; return o; }
-    var auto = S.settings.route[u.tier] === 'auto';
+    var auto = S.settings.route[grp(u)] === 'auto';
     o.was = { from: o.from, to: o.to, half: o.half, type: o.type, status: o.status };
     o.type = l.type; o.from = l.from; o.to = l.to; o.half = l.half; o.late = l.late; o.reason = reason; o.editedAt = now; o.note = '';
+    o.by1 = o.at1 = null; /* badlav ke baad dono level phir se */
     o.status = auto ? 'ok' : 'wait'; o.by = auto ? u.id : null; o.byAt = auto ? now : null;
     return o;
   }
@@ -158,11 +156,13 @@ var LeaveCore = (function () {
     if (!canDecide(S, u, l)) err('deny');
     note = String(note || '').trim().slice(0, 300);
     if (!yes && !note) err('note');
+    if (yes && !l.by1 && finals(S, find(S.people, l.who), u.id).length) { l.by1 = u.id; l.at1 = now; return l; } /* level 1 hua, final baaki */
     l.status = yes ? 'ok' : 'no'; l.by = u.id; l.byAt = now; l.note = note;
     return l;
   }
   function undo(S, u, id) {
     var l = find(S.leaves, id);
+    if (l && l.status === 'wait' && l.by1 === u.id) { l.by1 = l.at1 = null; return; } /* final hone se pehle level 1 wapas */
     if (!l || l.by !== u.id || l.who === u.id || (l.status !== 'ok' && l.status !== 'no')) err('deny');
     var clash = S.leaves.some(function (o) { return o.id !== id && o.who === l.who && (o.status === 'ok' || o.status === 'wait') && o.from <= l.to && o.to >= l.from; });
     if (clash) err('gone');
@@ -178,7 +178,7 @@ var LeaveCore = (function () {
     if (!isAdmin(u)) err('deny');
     function num(v, lo, hi) { v = Number(v); if (!(v >= lo && v <= hi)) err('num'); return v; }
     var s = S.settings, r = {};
-    TIERS.forEach(function (t) { r[t] = ['inch', 'pc', 'om', 'pm', 'coo', 'auto'].indexOf(n.route[t]) >= 0 ? n.route[t] : s.route[t]; });
+    GROUPS.forEach(function (t) { r[t] = ['inch', 'pc', 'om', 'pm', 'coo', 'auto'].concat(t === 'sah' ? ['jpc'] : []).indexOf(n.route[t]) >= 0 ? n.route[t] : s.route[t]; });
     var hol = n.holidays.filter(function (h) { return valid(h.d); }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
     var seen = {}, types = n.types.map(function (t) {
       var name = Array.isArray(t.n) ? t.n : String(t.n || '').trim().slice(0, 40);
@@ -190,33 +190,41 @@ var LeaveCore = (function () {
     s.types.forEach(function (t) { if (!seen[t.id]) types.push(t); });
     var ex = {};
     Object.keys(n.extra).forEach(function (k) { if (find(S.people, k)) ex[k] = num(n.extra[k] === '' ? NaN : n.extra[k], 0, 366); });
+    var r2 = {}, n2 = n.route2 || s.route2 || {};
+    GROUPS.forEach(function (t) { r2[t] = ['pc', 'om', 'pm', 'coo'].indexOf(n2[t]) >= 0 && n2[t] !== t ? n2[t] : ''; });
     S.settings = { total: num(n.total === '' ? NaN : n.total, 0, 366), extra: ex, startMonth: +n.startMonth === 1 ? 1 : 4, types: types, half: !!n.half, sundayOff: !!n.sundayOff,
       noticeShort: num(n.noticeShort, 0, 60), noticeLong: num(n.noticeLong, 0, 60), backDays: num(n.backDays, 0, 60),
-      remind1: num(n.remind1, 0, 240), remind2: num(n.remind2, 0, 240), route: r, holidays: hol };
+      remind1: num(n.remind1, 0, 240), remind2: num(n.remind2, 0, 240), route: r, route2: r2, holidays: hol };
   }
   /* Har vyakti ko sirf utna data jitna use dikhna chahiye */
   function view(S, u, today) {
     var y = yearOf(S, today);
     function pub(l) {
       var p = find(S.people, l.who), d = detail(u, p), o = { id: l.id, who: l.who, from: l.from, to: l.to, half: l.half, status: l.status, days: count(S, l) };
-      if (d) { o.type = l.type; o.reason = l.reason; o.note = l.note; o.by = l.by; o.byAt = l.byAt; o.at = l.at; o.late = l.late; }
+      if (d) { o.type = l.type; o.reason = l.reason; o.note = l.note; o.by = l.by; o.byAt = l.byAt; o.by1 = l.by1; o.at1 = l.at1; o.at = l.at; o.late = l.late; }
       return o;
     }
     var mine = S.leaves.filter(function (l) { return l.who === u.id; }).sort(function (a, b) { return a.from < b.from ? 1 : -1; }).map(function (l) {
-      var o = pub(l); o.canCancel = canCancel(l, today); return o;
+      var o = pub(l); o.canCancel = canCancel(l, today); if (l.status === 'wait') { o.next = ids(turn(S, u, l)); o.lv = l.by1 ? 2 : 1; o.two = !!l.by1 || finals(S, u).length > 0; } return o;
     });
     var asks = S.leaves.filter(function (l) { return l.status === 'wait' && canDecide(S, u, l); }).sort(function (a, b) { return a.from < b.from ? -1 : 1; }).map(function (l) {
       var p = find(S.people, l.who);
       return { id: l.id, who: l.who, type: l.type, from: l.from, to: l.to, half: l.half, reason: l.reason, at: l.at, late: l.late, was: l.was, days: count(S, l),
         left: leftOf(S, l.who, l.type, yearOf(S, l.from)),
-        first: approvers(S, p).some(function (a) { return a.id === u.id; }),
+        lv: l.by1 ? 2 : 1, two: !!l.by1 || finals(S, p).length > 0, by1: l.by1, at1: l.at1, next: ids(turn(S, p, l)),
+        first: turn(S, p, l).some(function (a) { return a.id === u.id; }),
         clash: S.leaves.filter(function (o) { var q = find(S.people, o.who); return o.who !== l.who && o.status === 'ok' && o.from <= l.to && o.to >= l.from && q.cluster === p.cluster && (p.cluster || q.tier === p.tier); }).map(function (o) { return o.who; }) };
     });
-    var done = S.leaves.filter(function (l) { return l.by === u.id && l.who !== u.id; }).sort(function (a, b) { return a.byAt < b.byAt ? 1 : -1; }).slice(0, 8).map(pub);
+    var done = S.leaves.filter(function (l) { return (l.by === u.id || l.by1 === u.id) && l.who !== u.id; }).sort(function (a, b) { return mineAt(a) < mineAt(b) ? 1 : -1; }).slice(0, 8).map(pub);
     var team = S.leaves.filter(function (l) { return l.status === 'ok' && inScope(u, find(S.people, l.who)); }).map(pub);
     var reg = S.people.filter(function (p) { return p.id !== u.id && detail(u, p); });
-    return { me: u, year: y, bal: balance(S, u.id, y), mine: mine, asks: asks, done: done, team: team,
-      approves: S.people.some(function (p) { return canDecide(S, u, { who: p.id }); }),
+    /* level 1 par ruke aavedan, jinka final is vyakti ko dena hai: sirf jaankari */
+    var soon = S.leaves.filter(function (l) { var p = find(S.people, l.who); return l.status === 'wait' && !l.by1 && p.id !== u.id && finals(S, p).some(function (a) { return a.id === u.id; }); }).sort(function (a, b) { return a.from < b.from ? -1 : 1; }).map(function (l) { var o = pub(l); o.next = ids(approvers(S, find(S.people, l.who))); return o; });
+    function mineAt(l) { return l.by === u.id ? l.byAt : l.at1; }
+    function ids(a) { return a.map(function (q) { return q.id; }); }
+    return { me: u, year: y, bal: balance(S, u.id, y), mine: mine, asks: asks, soon: soon, done: done, team: team,
+      approves: S.people.some(function (p) { return canDecide(S, u, { who: p.id }) || finals(S, p).some(function (a) { return a.id === u.id; }); }),
+      finals: ids(finals(S, u)),
       approvers: approvers(S, u).map(function (p) { return p.id; }),
       scope: full(u) ? 'all' : u.cluster ? 'cluster' : 'me',
       register: reg.map(function (p) { return { id: p.id, bal: balance(S, p.id, y) }; }), admin: isAdmin(u) };
@@ -224,7 +232,27 @@ var LeaveCore = (function () {
   /* Us mahine me is prakaar ke kitne din, ym = 'YYYY-MM' */
   function countMon(S, l, ym) { var n = workDays(S, l).filter(function (d) { return d.slice(0, 7) === ym; }).length; return l.half && n === 1 ? 0.5 : n; }
   function may(ty, p) { return ty.on && (!ty.fem || !!p.fem); }
-  return { TIERS: TIERS, DEFAULTS: DEFAULTS, add: add, diff: diff, dow: dow, find: find, typeOf: typeOf, may: may, isOff: isOff, yearOf: yearOf, count: count, balance: balance, leftOf: leftOf, totalOf: totalOf, approvers: approvers,
+  /* Approval ke samooh: JPC ke sahyogi alag, unka level 1 apne vibhag ke JPC dete hain */
+  var GROUPS = ['cap', 'inch', 'support', 'sah', 'office', 'pc', 'om', 'pm', 'coo'];
+  function grp(p) { return p.tier === 'office' && /sahyogi/i.test(p.role || '') ? 'sah' : p.tier; }
+  function area(p) { return String(p.role || '').toLowerCase().replace(/jpc|sahyogi|[^a-z]/g, ''); }
+  /* COO team me na ho to uske naam wala raasta: PM ki chutti OM ko, OM ki PM ko (29 Dec, Rajesh) */
+  function noCoo(people, set) {
+    if (people.some(function (p) { return p.tier === 'coo'; })) return set;
+    var r = Object.assign({}, set.route);
+    GROUPS.forEach(function (t) { if (r[t] === 'coo') r[t] = t === 'om' ? 'pm' : 'om'; });
+    return Object.assign({}, set, { route: r });
+  }
+  /* Level 2 (final) ke approver. Level 1 dene wala khud level 2 nahi de sakta. Khaali = ek hi level kaafi hai */
+  function finals(S, p, by1) {
+    var r = (S.settings.route2 || {})[grp(p)];
+    if (!r || S.settings.route[grp(p)] === 'auto') return [];
+    var a = S.people.filter(function (q) { return q.id !== p.id && q.tier === r; }), one = by1 ? [by1] : approvers(S, p).map(function (q) { return q.id; });
+    return a.filter(function (q) { return by1 ? q.id !== by1 : one.length !== 1 || one[0] !== q.id; });
+  }
+  /* Abhi kiske nirnay ka intezaar hai */
+  function turn(S, p, l) { return l.by1 ? finals(S, p, l.by1) : approvers(S, p); }
+  return { TIERS: TIERS, GROUPS: GROUPS, grp: grp, DEFAULTS: DEFAULTS, add: add, diff: diff, dow: dow, find: find, typeOf: typeOf, may: may, isOff: isOff, yearOf: yearOf, count: count, balance: balance, leftOf: leftOf, totalOf: totalOf, approvers: approvers, finals: finals, turn: turn,
     canDecide: canDecide, check: check, apply: apply, edit: edit, without: without, decide: decide, undo: undo, cancel: cancel, saveSettings: saveSettings, view: view, full: full, noCoo: noCoo };
 })();
 if (typeof module !== 'undefined') module.exports = LeaveCore;
