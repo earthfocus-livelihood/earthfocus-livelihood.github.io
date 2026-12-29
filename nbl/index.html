@@ -168,12 +168,16 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
 .ht tr.cat td{background:#eef4e8;font-weight:600;color:#2f5d34;font-size:12.5px;border-top:2px solid #cfdcc6}.fcat{margin-top:12px}.fcat th:first-child{min-width:200px}
 .repbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-size:13px}.repbar span{font-weight:600;color:#2f5d34}
 .topact{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.topact .rlab{font-size:12.5px;font-weight:600;color:#2f5d34;margin-right:2px}.topact .rbtn{border:1px solid #cfdcc6;background:#f3f7ef;color:#2f5d34;border-radius:8px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.topact .rbtn:hover{background:#e7f1df}
+.facts1{display:flex;flex-wrap:wrap;gap:6px}.facts1 .fact{display:inline;background:var(--tint2);border-radius:8px;padding:4px 9px;font-size:12.5px;line-height:1.45}.facts1 .fl{font-size:12px;font-weight:600;color:var(--c)}.facts1 .fv{font-size:12.5px}.rdet{margin-top:8px}.rdet>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--c);list-style:none}.rdet>summary::-webkit-details-marker{display:none}.rdet>summary::before{content:"\25B6";display:inline-block;font-size:10px;margin-right:6px;transition:transform .15s}.rdet[open]>summary::before{transform:rotate(90deg)}.rdet h3{font-size:13px;margin:10px 0 6px}
+.mgrid.has{grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;align-items:start}.mgrid.has .mc.sel{transform:none}.mgrid.has .mc.sel ul.ck{columns:2;column-gap:18px}.mminis{display:flex;flex-direction:column;gap:6px}.mmh{font-size:12px;font-weight:600;color:var(--grey)}.mc.mini{display:flex;align-items:center;gap:8px;padding:6px 10px!important;border-top-width:3px!important;opacity:.75}.mc.mini .mname{font-size:13px;margin:0;flex:1}.mc.mini .mcount{font-size:11.5px;color:var(--grey)}@media(max-width:760px){.mgrid.has{grid-template-columns:1fr!important}.mgrid.has .mc.sel ul.ck{columns:1}}.wdet{margin:6px 0}.wdet>summary,.inote>summary{cursor:pointer;list-style:none}.wdet>summary::-webkit-details-marker,.inote>summary::-webkit-details-marker{display:none}.wdet>summary{font-size:13px;font-weight:600;color:var(--dg);padding:6px 0}.wdet>summary::before{content:"\25B6";display:inline-block;font-size:10px;margin-right:6px;transition:transform .15s}.wdet[open]>summary::before{transform:rotate(90deg)}.wsel{font-weight:400;color:var(--grey);font-size:12.5px;margin-left:6px}.inote>summary h3{display:inline-flex;align-items:center;gap:6px}.ib{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--grey);color:var(--grey);font:italic 600 11px/1 Georgia,serif}
+#lang[hidden]{display:none!important}
+.wmb{margin-top:5px;font-size:12px}.wmb .lnk{font-size:12px}#wadd{font-weight:600}.kmlmap3.wpick,.kmlmap3.wpick svg{cursor:crosshair}.mk3.w{width:22px;height:22px;background:#1565c0;color:#fff}
 .ic{width:14px;height:14px;vertical-align:-2px;display:inline-block}.kmllg{gap:3px 10px!important;font-size:11.5px!important;flex-wrap:nowrap!important;white-space:nowrap}.mk3{font:700 11px/1 Poppins,Arial,sans-serif;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}.mk3.d{width:22px;height:22px;background:#2e86c1;color:#fff}.mk3.g{width:18px;height:18px;border-radius:4px;background:#fff;color:#c0392b;border-color:#c0392b}.mk3.n{width:auto;height:auto;padding:2px 6px;border-radius:9px;background:rgba(29,59,34,.85);color:#fff;border-width:1px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="hrow"><h1 id="ttl"></h1><div class="lang" id="lang" role="group" aria-label="Language"></div></div>
+  <div class="hrow"><h1 id="ttl"></h1><div class="lang" id="lang" hidden></div></div>
   <div class="sub" id="subl"></div>
   <nav class="tabs" id="tabs"></nav>
   <section class="view" id="v-pick"><div id="qs"></div><div id="res"></div><div id="hs"></div><div id="sv"></div></section>
@@ -189,7 +193,8 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
    Kisaan -> Akela (Ropa poora / sirf baans) ya Samooh -> Core/Buffer ya Samanya -> Model, aur shartein.
    Purana Vibhor ji wala planning tool purana.html me hai (tab "Purana tool"). */
 (function () {
-  let L = (() => { try { const ls = localStorage.getItem("nbl-lang"); if (ls) return ls; } catch (e) {} try { const q = new URLSearchParams(location.search).get("lang"); if (q) return q; } catch (e) {}
+  const pLang = () => { try { if (window.parent !== window) { const b = window.parent.document.querySelector('[data-lang][aria-selected="true"]'); if (b && /^(hl|en|hi)$/.test(b.dataset.lang)) return b.dataset.lang; } } catch (e) {} return null; };
+  let L = pLang() || (() => { try { const ls = localStorage.getItem("nbl-lang"); if (ls) return ls; } catch (e) {} try { const q = new URLSearchParams(location.search).get("lang"); if (q) return q; } catch (e) {}
     try { const m = (JSON.parse(localStorage.getItem("lpr-f") || "{}") || {}).mlang; return !m || m === "mix" ? "hl" : m; } catch (e) { return "hl"; } })();
   const t = (o) => (o == null ? "" : typeof o === "string" ? o : o[L] || o.hl);
   const X = (hl, en, hi) => ({ hl, en, hi });
@@ -508,6 +513,17 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     await Promise.all(jobs);
   }
   function dirOf(dx, dy) { const a = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; const D = [X("uttar", "north", "उत्तर"), X("uttar-poorv", "north-east", "उत्तर-पूर्व"), X("poorv", "east", "पूर्व"), X("dakshin-poorv", "south-east", "दक्षिण-पूर्व"), X("dakshin", "south", "दक्षिण"), X("dakshin-pashchim", "south-west", "दक्षिण-पश्चिम"), X("pashchim", "west", "पश्चिम"), X("uttar-pashchim", "north-west", "उत्तर-पश्चिम")]; return D[Math.round(a / 45) % 8]; }
+  let wmode = false;
+  function wGeo() { const k = A.kml, [mnx, mxy, lat0] = k.g, R = 6371000, cosl = Math.cos(lat0 * Math.PI / 180); return { loc: (ll) => [ll[0] * Math.PI / 180 * R * cosl - mnx, mxy - ll[1] * Math.PI / 180 * R], ll: (x, y) => [((x + mnx) / (R * cosl)) * 180 / Math.PI, ((mxy - y) / R) * 180 / Math.PI] }; }
+  function wDist(ll) {
+    const k = A.kml, [px, py] = wGeo().loc(ll); let best = 1e9, inside = false;
+    const pr = k.shapes.filter((sh) => sh.p).reduce((a, sh) => a.concat(sh.r), []), use = pr.length ? pr : k.shapes.reduce((a, sh) => a.concat(sh.r), []);
+    use.forEach((rg) => { let ins = false; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j]; if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) ins = !ins; } if (ins) inside = true;
+      for (let i = 0; i < rg.length - 1; i++) { const [ax, ay] = rg[i], [bx, by] = rg[i + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1; const tt = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)); best = Math.min(best, Math.hypot(px - ax - tt * dx, py - ay - tt * dy)); } });
+    return inside ? 0 : Math.round(best);
+  }
+  function wSet(on) { wmode = on; const b = document.getElementById("gisbox"); if (b) b.outerHTML = gisHtml(); const m = document.getElementById("kmap"); if (m) m.classList.toggle("wpick", on); if (kmapObj) kmapObj.getCanvas().style.cursor = on ? "crosshair" : ""; }
+  function wAdd(ll) { if (!A.kml) return; A.kml.wm = (A.kml.wm || []).concat([[Math.round(ll[0] * 1e6) / 1e6, Math.round(ll[1] * 1e6) / 1e6]]); wmode = false; if (kmapObj) kmapObj.getCanvas().style.cursor = ""; save(); renderPick(); }
   function gisHtml() {
     const k = A.kml; if (!k || !k.c) return "";
     const g = k.gis || {};
@@ -526,8 +542,13 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     // paani
     const L3 = X("Paas ka paani (" + GIS_R + " m ke andar)", "Water nearby (within " + GIS_R + " m)", "पास का पानी (" + GIS_R + " m के अंदर)");
     if (!g.wat) h += wait(L3); else if (g.wat.err) h += fail(L3); else { const w = g.wat, KN = { nadi: X("nadi", "river", "नदी"), nala: X("nala", "stream", "नाला"), talab: X("talab", "pond", "तालाब"), jharna: X("jharna", "spring", "झरना"), kuan: X("kuan", "well", "कुआं") };
-      h += w.n ? box(L3, w.near.d <= 200 ? "ok" : "", Object.keys(w.cnt).map((x) => w.cnt[x] + " " + t(KN[x])).join(", "), X("Sabse paas: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", patch ke beech se lagbhag " + w.near.d + " m.", "Nearest: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", about " + w.near.d + " m from the patch centre.", "सबसे पास: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", पैच के बीच से लगभग " + w.near.d + " m।")) :
-        box(L3, "warn", t(X("Koi nahi mila", "None found", "कोई नहीं मिला")), X("Naqshe (OpenStreetMap) me " + GIS_R + " m ke andar nadi, nala ya talab darj nahi. Gaon me jaakar pakka karein; naya paani kaam (dabri/tubewell) sochna padega.", "No river, stream or pond within " + GIS_R + " m on the map (OpenStreetMap). Confirm on site; plan new water works (dabri/tubewell).", "नक्शे (OpenStreetMap) में " + GIS_R + " m के अंदर नदी, नाला या तालाब दर्ज नहीं। गाँव में जाकर पक्का करें; नया पानी काम (डबरी/ट्यूबवेल) सोचना पड़ेगा।")); }
+      let wb = w.n ? box(L3, w.near.d <= 200 ? "ok" : "", Object.keys(w.cnt).map((x) => w.cnt[x] + " " + t(KN[x])).join(", "), X("Sabse paas: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", patch ke beech se lagbhag " + w.near.d + " m.", "Nearest: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", about " + w.near.d + " m from the patch centre.", "सबसे पास: " + t(KN[w.near.kind]) + (w.near.nm ? " (" + w.near.nm + ")" : "") + ", पैच के बीच से लगभग " + w.near.d + " m।")) :
+        box(L3, "warn", t(X("Koi nahi mila", "None found", "कोई नहीं मिला")), X("Naqshe (OpenStreetMap) me " + GIS_R + " m ke andar nadi, nala ya talab darj nahi. Gaon me jaakar pakka karein; naya paani kaam (dabri/tubewell) sochna padega.", "No river, stream or pond within " + GIS_R + " m on the map (OpenStreetMap). Confirm on site; plan new water works (dabri/tubewell).", "नक्शे (OpenStreetMap) में " + GIS_R + " m के अंदर नदी, नाला या तालाब दर्ज नहीं। गाँव में जाकर पक्का करें; नया पानी काम (डबरी/ट्यूबवेल) सोचना पड़ेगा।"));
+      const wm = k.wm || [];
+      if (wm.length) { const ds = wm.map(wDist), dn = Math.min(...ds);
+        wb = box(L3, "ok", wm.length + " " + t(X("talab / baandh (aapne lagaya)", "pond / dam (marked by you)", "तालाब / बांध (आपने लगाया)")), X((dn === 0 ? "Patch ke andar." : "Sabse paas: patch seema se lagbhag " + dn + " m.") + " Naqshe par T nishaan. OSM me: " + (w.n ? w.n : "kuch nahi") + ".", (dn === 0 ? "Inside the patch." : "Nearest: about " + dn + " m from the patch boundary.") + " Shown as T on the map. OpenStreetMap: " + (w.n ? w.n : "none") + ".", (dn === 0 ? "पैच के अंदर।" : "सबसे पास: पैच सीमा से लगभग " + dn + " m।") + " नक्शे पर T निशान। OSM में: " + (w.n ? w.n : "कुछ नहीं") + "।")); }
+      if (k.g) wb = wb.slice(0, -6) + '<div class="wmb"><button type="button" class="lnk" id="wadd">' + (wmode ? t(X("Ab naqshe par talab/baandh par click karein (radd karein)", "Now click the pond/dam on the map (cancel)", "अब नक्शे पर तालाब/बांध पर क्लिक करें (रद्द करें)")) : "+ " + t(X("Naqshe par paani ka nishaan lagayein", "Mark water on the map", "नक्शे पर पानी का निशान लगाएं"))) + "</button>" + (wm.length && !wmode ? ' · <button type="button" class="lnk" id="wclr">' + t(X("Nishaan hatayein", "Remove marks", "निशान हटाएं")) + "</button>" : "") + "</div></div>";
+      h += wb; }
     // mitti
     const L4 = X("Mitti (andaaza)", "Soil (estimate)", "मिट्टी (अंदाज़ा)");
     if (!g.soil) h += wait(L4); else if (g.soil.err) h += fail(L4); else { const so = g.soil, tex = so.clay >= 40 ? X("chikni / kaali", "clayey", "चिकनी / काली") : so.sand >= 60 ? X("retili", "sandy", "रेतीली") : so.clay >= 27 ? X("chikni domat", "clay loam", "चिकनी दोमट") : X("domat", "loam", "दोमट");
@@ -584,11 +605,12 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const gap = Math.max(rv("fGap"), 0.5);
     patch.forEach((sh) => sh.r.forEach((rg) => { for (let i = 0; i < rg.length - 1; i++) { const [ax, ay] = rg[i], [bx2, by2] = rg[i + 1], L = Math.hypot(bx2 - ax, by2 - ay); for (let d = 0; d < L; d += gap) { const tt = d / L; fence.push(sq(ax + (bx2 - ax) * tt, ay + (by2 - ay) * tt, 0.12, { c: "#eeeeee", h: 1.8 })); } const nx = -(by2 - ay) / (L || 1) * 0.05, ny = (bx2 - ax) / (L || 1) * 0.05; fence.push({ type: "Feature", properties: { c: "#b0bec5", h: 1.5, o: 1 }, geometry: { type: "Polygon", coordinates: [[ll(ax + nx, ay + ny), ll(bx2 + nx, by2 + ny), ll(bx2 - nx, by2 - ny), ll(ax - nx, ay - ny), ll(ax + nx, ay + ny)]] } }); } }));
     const el = k.gis && k.gis.el, dab = el && !el.err && el.lx !== undefined ? [sq(el.lx, el.ly, 12, { c: "#2e86c1" })] : [];
-    const marks = []; if (dab.length) marks.push({ k: "d", t: "D", ll: ll(el.lx, el.ly) });
+    const marks = []; if (dab.length) marks.push({ k: "d", t: "D", ll: ll(el.lx, el.ly) }); (k.wm || []).forEach((q) => marks.push({ k: "w", t: "T", ll: q }));
     const ring = patch.length ? patch[0].r.reduce((a, b) => (area(b) > area(a) ? b : a)) : null;
     if (ring) { const gates = Math.max(1, Math.ceil((k.pac || 1) / Math.max(rv("fGateAc"), 1))); for (let gI = 0; gI < gates; gI++) { const q = ring[Math.floor((ring.length - 1) * (gI + 0.5) / gates)]; marks.push({ k: "g", t: "G", ll: ll(q[0], q[1]) }); } }
     Object.keys(byF).forEach((fi) => { const [cx, cy] = cen(byF[fi].rg); marks.push({ k: "n", t: String(fi), ll: ll(cx, cy) }); });
     let b0 = [1e9, 1e9, -1e9, -1e9]; k.shapes.forEach((sh) => sh.r.forEach((rg) => rg.forEach(([x, y]) => { const [lo, la] = ll(x, y); b0 = [Math.min(b0[0], lo), Math.min(b0[1], la), Math.max(b0[2], lo), Math.max(b0[3], la)]; })));
+    (k.wm || []).forEach(([lo, la]) => { b0 = [Math.min(b0[0], lo), Math.min(b0[1], la), Math.max(b0[2], lo), Math.max(b0[3], la)]; });
     const fc = (a) => ({ type: "FeatureCollection", features: a });
     return { trees: fc(trees), zones: fc(zones), plots: fc(plots), fence: fc(fence), dab: fc(dab), marks, bounds: [[b0[0], b0[1]], [b0[2], b0[3]]], nT: trees.length };
   }
@@ -632,6 +654,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       } catch (x) { kfail = true; el.innerHTML = svgBak; return; }
       if (kmapObj) { try { kmapObj.remove(); } catch (x) {} } kmapObj = map;
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+      map.on("click", (e) => { if (wmode) wAdd([e.lngLat.lng, e.lngLat.lat]); });
       map.on("moveend", () => (kcam = { n: A.kml.name, c: map.getCenter().toArray(), z: map.getZoom(), p: map.getPitch(), b: map.getBearing() }));
       let tileOk = false;
       map.on("data", (e) => { if (e.sourceId === "esri" && e.tile) tileOk = true; });
@@ -675,10 +698,11 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (ring) { const gates = Math.max(1, Math.ceil((k.pac || 1) / Math.max(rv("fGateAc"), 1))); for (let gI = 0; gI < gates; gI++) { const q = ring[Math.floor((ring.length - 1) * (gI + 0.5) / gates)]; labels += '<rect x="' + (q[0] - 5 * sw) + '" y="' + (q[1] - 5 * sw) + '" width="' + 10 * sw + '" height="' + 10 * sw + '" fill="#fff" stroke="#c0392b" stroke-width="' + 1.5 * sw + '"/><text x="' + q[0] + '" y="' + q[1] + '" font-size="' + 7 * sw + '" text-anchor="middle" dominant-baseline="central" fill="#c0392b" font-weight="700">G</text>'; } }
     // dabri: sabse neecha bindu (GIS se)
     const el = k.gis && k.gis.el; if (el && !el.err && el.lx !== undefined) labels += '<circle cx="' + el.lx + '" cy="' + el.ly + '" r="' + 8 * sw + '" fill="#5dade2" stroke="#1b4f72" stroke-width="' + 1.5 * sw + '"/><text x="' + el.lx + '" y="' + el.ly + '" font-size="' + 8 * sw + '" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="700">D</text>';
+    if (k.g) (k.wm || []).forEach((q) => { const [wx, wy] = wGeo().loc(q); labels += '<circle cx="' + wx + '" cy="' + wy + '" r="' + 8 * sw + '" fill="#1565c0" stroke="#fff" stroke-width="' + 1.5 * sw + '"/><text x="' + wx + '" y="' + wy + '" font-size="' + 8 * sw + '" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="700">T</text>'; });
     farm.forEach((sh) => { const b = byF[sh.i]; if (!b || sh.r.indexOf(b.rg) < 0) return; const [cx, cy] = cen(b.rg); labels += '<text x="' + cx + '" y="' + (cy - Math.sqrt((hasM && f[sh.i - 1] && f[sh.i - 1].aam ? aacOf(f[sh.i - 1]) : 0) * 4046.86) / 2 - 4 * sw) + '" font-size="' + 11 * sw + '" text-anchor="middle" fill="#1d3b22" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="' + 3 * sw + '">' + sh.i + "</text>"; });
     const svg = '<svg class="kmlmap" viewBox="' + -pad + " " + -pad + " " + W + " " + H + '" preserveAspectRatio="xMidYMid meet"><defs>' + defs + "</defs>" + body + labels + "</svg>";
     const lg = (c, b, txt) => '<span class="lgi"><i style="background:' + c + ";border-color:" + b + '"></i>' + t(txt) + "</span>";
-    const legend = '<div class="kmllg">' + lg("#cfe5c7", "#2f5d34", X("Baans", "Bamboo", "बांस")) + (hasM ? lg("#f5b041", "#b9770e", X("Aam 1 acre", "Mango 1 acre", "आम 1 एकड़")) : "") + lg("#b39ddb", "#6a4fa0", X("Desi 0.25 acre", "Natives 0.25 acre", "देसी 0.25 एकड़")) + '<span class="lgi"><i style="background:none;border:2px dashed #c0392b"></i>' + t(X("Fencing", "Fencing", "फेंसिंग")) + '</span><span class="lgi"><b style="color:#c0392b">G</b> ' + t(X("Gate", "Gate", "गेट")) + '</span><span class="lgi"><b style="color:#1b4f72">D</b> ' + t(X("Dabri", "Dabri", "डबरी")) + "</span></div>" +
+    const legend = '<div class="kmllg">' + lg("#cfe5c7", "#2f5d34", X("Baans", "Bamboo", "बांस")) + (hasM ? lg("#f5b041", "#b9770e", X("Aam 1 acre", "Mango 1 acre", "आम 1 एकड़")) : "") + lg("#b39ddb", "#6a4fa0", X("Desi 0.25 acre", "Natives 0.25 acre", "देसी 0.25 एकड़")) + '<span class="lgi"><i style="background:none;border:2px dashed #c0392b"></i>' + t(X("Fencing", "Fencing", "फेंसिंग")) + '</span><span class="lgi"><b style="color:#c0392b">G</b> ' + t(X("Gate", "Gate", "गेट")) + '</span><span class="lgi"><b style="color:#1b4f72">D</b> ' + t(X("Dabri", "Dabri", "डबरी")) + "</span>" + ((k.wm || []).length ? '<span class="lgi"><b style="color:#1565c0">T</b> ' + t(X("Talab", "Pond", "तालाब")) + "</span>" : "") + "</div>" +
       (k.g ? "" : '<div class="hint">' + t(X("Satellite 3D ke liye KML dobara daalein.", "Re-load the KML for the satellite 3D view.", "सैटेलाइट 3D के लिए KML दोबारा डालें।")) + "</div>") +
       '<div class="hint">' + t(X("Aam/desi ke dabbe sirf andaaze ki jagah hain (plot ke beech me); asli jagah zameen dekhkar tay karein.", "Mango/native boxes are indicative (placed at the plot centre); fix actual spots on site.", "आम/देसी के डिब्बे सिर्फ़ अंदाज़े की जगह हैं (प्लॉट के बीच में); असली जगह ज़मीन देखकर तय करें।")) + "</div>";
     return '<div class="kmlbox"><div class="kmlleft"><div class="kmlmap3" id="kmap">' + svg + "</div>" + legend + "</div>" + '<div class="kmlinfo"><b>' + t(X("KML se bhara", "Filled from KML", "KML से भरा")) + "</b>" + (k.name ? ": " + esc(k.name) : "") + "<br>" +
@@ -728,12 +752,14 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
         if (k === "core") return;
         if (sc === "g" && !g) return;
         if (sc === "a" && g && !fell) return;
+        if (typ === "num" && g && listOn() && k !== "acre" && (k === "f4" || k === "m75" || k === "ac15")) return;
         if (typ === "num") { const nk = k === "f4" ? "kis" : k === "m75" ? "mk" : k === "ac15" ? "gac" : "acre", isK = nk === "kis" || nk === "mk", v = nk === "kis" ? kisN() : nk === "mk" ? mkN() : nk === "gac" ? gacN() : acre();
           const pc = nk === "mk" ? '<b class="pct' + (mPct() === null ? "" : mPct() >= 50 ? " ok" : " no") + '" id="mkpct">' + (mPct() === null ? "" : mPct() + "%") + "</b>" : "";
           h += '<label class="tk nb' + (v !== null ? " on" : "") + '"><span>' + t(lab) + "<small>" + t(sub) + '</small><span class="nrow"><input type="number" inputmode="' + (isK ? "numeric" : "decimal") + '" min="0" step="' + (isK ? 1 : 0.1) + '" data-n="' + nk + '" value="' + (v !== null ? v : "") + '"' + (listOn() && nk !== "acre" ? " disabled" : "") + '" placeholder="' + (isK ? "0" : "0.0") + '"> ' + t(isK ? X("kisaan", "farmers", "किसान") : X("acre", "acres", "एकड़")) + pc + "</span></span></label>"; return; }
         h += '<label class="tk' + (on(k) ? " on" : "") + '"><input type="checkbox" data-k="' + k + '"' + (on(k) ? " checked" : "") + "><span>" + t(lab) + (sub ? "<small>" + t(sub) + "</small>" : "") + "</span></label>";
       });
       h += "</div>";
+      if (h.endsWith('<div class="ticks"></div>')) { h = h.slice(0, h.lastIndexOf('<div class="step">')); return h + "</div>"; }
       if (fell && (kisN() !== null || mkN() !== null)) h += '<div class="hint warnline">' + t(X("Kisaan 4 se kam hain ya kul acre (neeche hisaab me) 15 se kam hai, isliye har kisaan ko akela maana gaya. Akela kisaan wali shartein bhi upar aa gayi hain.", "Fewer than 4 farmers or under 15 acres in all (in the costs below), so each farmer counts as single. The single-farmer conditions now show above.", "किसान 4 से कम हैं या कुल एकड़ (नीचे हिसाब में) 15 से कम है, इसलिए हर किसान को अकेला माना गया। अकेले किसान वाली शर्तें भी ऊपर आ गई हैं।")) + "</div>";
     }
     return h + "</div></div></div>";
@@ -744,9 +770,11 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (!chosen) h += '<span class="hint">' + t(X("Upar chunte hi sahi model yahan chamkega.", "The fitting model lights up here as you choose.", "ऊपर चुनते ही सही मॉडल यहाँ चमकेगा।")) + "</span>";
     else if (r.stop) h += '<span class="msg red">' + t(X("Zameen wali shart tick nahi: iske bina kisi model me kaam shuru nahi.", "Land condition not ticked: no model can start without it.", "ज़मीन वाली शर्त टिक नहीं: इसके बिना किसी मॉडल में काम शुरू नहीं।")) + "</span>";
     else if (r.noRopa) h += '<span class="msg amber">' + t(X("Samanya kshetra me aam (Ropa) nahi lagta, isliye sirf baans (2B).", "No mango (Ropa) in a general area, so bamboo only (2B).", "सामान्य क्षेत्र में आम (रोपा) नहीं लगता, इसलिए सिर्फ़ बांस (2B)।")) + "</span>";
-    h += '</div><div class="mgrid">';
-    ["m1", "m2a", "m2b", "m3"].forEach((k) => {
+    const hasSel = r && !r.stop && r.m;
+    h += '</div><div class="mgrid' + (hasSel ? " has" : "") + '">';
+    (hasSel ? [r.m].concat(["m1", "m2a", "m2b", "m3"].filter((x) => x !== r.m)) : ["m1", "m2a", "m2b", "m3"]).forEach((k, ki) => {
       const m = M[k], sel = r && !r.stop && r.m === k, cs = conds(k), done = cs.filter((c) => c[1] === true).length, tot = cs.filter((c) => c[1] !== null).length, bad = cs.some((c) => c[1] === false);
+      if (hasSel && !sel) { h += (ki === 1 ? '<div class="mminis"><div class="mmh">' + t(X("Baaki model", "Other models", "बाकी मॉडल")) + "</div>" : "") + '<div class="mc mini m-' + k + '"><span class="code">' + m.code + '</span><span class="mname">' + t(m.name).replace(/^[^:]*:\s*/, "") + '</span><span class="mcount">' + done + "/" + tot + "</span></div>" + (ki === 3 ? "</div>" : ""); return; }
       h += '<div class="mc m-' + k + (sel ? " sel" : "") + (r && !sel ? " dimc" : "") + '"><div class="mtop"><span class="code">' + m.code + "</span>" + (sel ? '<span class="pick">✓ ' + t(X("Yahi model", "This model", "यही मॉडल")) + "</span>" : "") + "</div>" +
         '<div class="mname">' + t(m.name).replace(/^[^:]*:\s*/, "") + '</div><div class="mline">' + t(m.line) + "</div>" +
         (chosen ? '<div class="meter"><i style="width:' + (tot ? Math.round((done / tot) * 100) : 0) + '%"></i></div><div class="mcount">' + done + "/" + tot + " " + t(X("shartein poori", "conditions met", "शर्तें पूरी")) + "</div>" : "") +
@@ -1031,8 +1059,9 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
   }
   function fShareHtml(c) {
     const S = fShare(c), n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
-    let h = "<h3>" + t(X("Har kisaan ka hissa (3 saal)", "Each farmer's share (3 years)", "हर किसान का हिस्सा (3 साल)")) + "</h3>" +
+    let h = '<details class="inote"><summary><h3>' + t(X("Har kisaan ka hissa (3 saal)", "Each farmer's share (3 years)", "हर किसान का हिस्सा (3 साल)")) + ' <span class="ib">i</span></h3></summary>' +
       '<p class="hint" style="margin-top:0">' + t(X("Poore samooh ka kharcha list se baanta hai: fencing, taiyaari, aag, captain jaise kharche zameen (acre) ke hisaab se; baans wale baans acre se; aam, haldi aur drip aam acre se; nayi gaay sirf jinke paas gaay nahi; napier har aam wale kisaan ko; shed sudhar jinke paas gaay hai. Naam par click karke har kharche ka hissa dekhein.", "The group's cost is split using the list: fencing, land prep, fire and captain by acres; bamboo costs by bamboo acres; mango, haldi and drip by mango acres; new cows only to farmers without one; napier to every mango farmer; shed repair to farmers who have a cow. Click a name to see each cost line.", "पूरे समूह का खर्च सूची से बँटता है: फेंसिंग, तैयारी, आग, कैप्टन जैसे खर्च ज़मीन (एकड़) के हिसाब से; बांस वाले बांस एकड़ से; आम, हल्दी और ड्रिप आम एकड़ से; नई गाय सिर्फ़ जिनके पास गाय नहीं; नेपियर हर आम वाले किसान को; शेड सुधार जिनके पास गाय है। नाम पर क्लिक करके हर खर्च का हिस्सा देखें।")) + "</p>" +
+      '</details>' +
       '<div class="fsh"><div class="fsr fsh-h"><span>' + [X("Kisaan", "Farmer", "किसान"), X("Zameen", "Land", "ज़मीन"), X("Aam", "Mango", "आम"), X("EFF dega", "EFF pays", "EFF देगा"), X("Kisaan dega", "Farmer pays", "किसान देगा"), X("RG lautayega", "RG repaid", "RG लौटाएगा"), X("Kul", "Total", "कुल")].map((x) => t(x)).join("</span><span>") + "</span></div>";
     let se = 0, sk = 0, sg = 0;
     const pc = (v, tot) => '<small class="pc">' + (tot ? Math.round(v / tot * 100) : 0) + "%</small>";
@@ -1100,6 +1129,13 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (listOn()) h += fShareHtml(c);
     return h;
   }
+  let wdO = false;
+  document.addEventListener("toggle", (e) => { if (e.target && e.target.classList && e.target.classList.contains("wdet")) wdO = e.target.open; }, true);
+  function wdOpen(I) {
+    const L0 = [["wpond", X("Nayi dabri", "New dabri", "नई डबरी")], ["wpump", X("Naya pump", "New pump", "नया पंप")], ["wfixP", X("Dabri marammat", "Dabri repair", "डबरी मरम्मत")], ["wfixU", X("Pump marammat", "Pump repair", "पंप मरम्मत")], ["wlin", X("Talab lining", "Pond lining", "तालाब लाइनिंग")], ["wtw", X("Tubewell", "Tubewell", "ट्यूबवेल")], ["wsol", X("Solar pump", "Solar pump", "सोलर पंप")], ["ic", X("Dusri fasal", "Intercrop", "दूसरी फसल")]];
+    const on2 = L0.filter((q) => I[q[0]]).map((q) => t(q[1]));
+    return '<details class="wdet"' + (wdO ? " open" : "") + '><summary>' + t(X("Paani aur aur kaam", "Water and other works", "पानी और और काम")) + ' <span class="wsel">' + (on2.length ? on2.join(", ") : t(X("kuch nahi chuna", "none chosen", "कुछ नहीं चुना"))) + '</span></summary><div class="srow">';
+  }
   function hsHtml() {
     const r = (A.group === true || A.group === false) ? pickModel() : null;
     if (!r || r.stop) return "";
@@ -1107,10 +1143,10 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const fld = (key, lab, v, dis) => '<label class="fld sm"><span>' + t(lab) + '</span><input type="number" inputmode="decimal" min="0" step="0.1" data-h="' + key + '" value="' + v + '"' + (dis ? " disabled" : "") + "></label>";
     const chk = (key, lab, v) => '<label class="hck"><input type="checkbox" data-hc="' + key + '"' + (v ? " checked" : "") + "> " + t(lab) + "</label>";
     let h = '<div class="hbox m-' + k + '"><h2>' + t(m.name) + ": " + t(X("pehle 3 saal ka kharcha", "cost for the first 3 years", "पहले 3 साल का खर्च")) + "</h2>" +
-      '<div class="srow">' + fld("acre", X("Kul acre", "Total acres", "कुल एकड़"), I.ac, listOn()) + fld("aam", X("Aam acre", "Mango acres", "आम एकड़"), I.aam, true) +
-      (A.group ? fld("kis", X("Kisaan kitne", "Farmers", "किसान कितने"), I.kis, listOn()) : "") + fld("des", X("Desi paudhe", "Native plants", "देसी पौधे"), I.des, listOn()) + (k === "m1" ? fld("ak", X("Aam wale kisaan", "Farmers with mango", "आम वाले किसान"), I.ak, listOn()) + fld("have", X("Jinke paas gaay hai", "Already have a cow", "जिनके पास गाय है"), num((A.h || {}).have, 0), listOn()) : "") + "</div>" +
-      '<div class="srow">' + chk("sbm", X("Baans ke paudhe sarkar (SBM) se", "Bamboo saplings from government (SBM)", "बांस के पौधे सरकार (SBM) से"), I.sbm) + (k === "m3" ? chk("haveC", X("Kisaan ke paas pehle se gaay hai (to nayi gaay nahi, shed sudhar + napier)", "The farmer already has a cow (no new cow; shed repair + napier)", "किसान के पास पहले से गाय है (तो नई गाय नहीं, शेड सुधार + नेपियर)"), !!(A.h || {}).haveC) : "") + chk("wpond", X("Nayi dabri / talab khudai", "New dabri / pond digging", "नई डबरी / तालाब खुदाई"), I.wpond) + chk("wpump", X("Naya pump, pipe, saamaan", "New pump, pipes, materials", "नया पंप, पाइप, सामान"), I.wpump) + chk("wfixP", X("Purani dabri ki marammat / gahrikaran", "Repair / deepening of existing dabri", "पुरानी डबरी की मरम्मत / गहरीकरण"), I.wfixP) + chk("wfixU", X("Purane pump ki marammat", "Repair of existing pump", "पुराने पंप की मरम्मत"), I.wfixU) + chk("wlin", X("Talab lining", "Pond lining", "तालाब लाइनिंग"), I.wlin) + chk("wtw", X("Tubewell", "Tubewell", "ट्यूबवेल"), I.wtw) + chk("wsol", X("Solar pump", "Solar pump", "सोलर पंप"), I.wsol) + "</div>" +
-      '<div class="srow">' + chk("ic", X("Dusri fasal (intercrop) lagegi", "Other intercrop will be grown", "दूसरी फसल (इंटरक्रॉप) लगेगी"), I.ic) + fld("icAc", X("Dusri fasal kitne acre", "Intercrop acres", "दूसरी फसल कितने एकड़"), (A.h || {}).icAc || "", false) + "</div>" +
+      (listOn() ? "" : '<div class="srow">' + fld("acre", X("Kul acre", "Total acres", "कुल एकड़"), I.ac, listOn()) + fld("aam", X("Aam acre", "Mango acres", "आम एकड़"), I.aam, true) +
+      (A.group ? fld("kis", X("Kisaan kitne", "Farmers", "किसान कितने"), I.kis, listOn()) : "") + fld("des", X("Desi paudhe", "Native plants", "देसी पौधे"), I.des, listOn()) + (k === "m1" ? fld("ak", X("Aam wale kisaan", "Farmers with mango", "आम वाले किसान"), I.ak, listOn()) + fld("have", X("Jinke paas gaay hai", "Already have a cow", "जिनके पास गाय है"), num((A.h || {}).have, 0), listOn()) : "") + "</div>") +
+      '<div class="srow">' + chk("sbm", X("Baans ke paudhe sarkar (SBM) se", "Bamboo saplings from government (SBM)", "बांस के पौधे सरकार (SBM) से"), I.sbm) + (k === "m3" ? chk("haveC", X("Kisaan ke paas pehle se gaay hai (to nayi gaay nahi, shed sudhar + napier)", "The farmer already has a cow (no new cow; shed repair + napier)", "किसान के पास पहले से गाय है (तो नई गाय नहीं, शेड सुधार + नेपियर)"), !!(A.h || {}).haveC) : "") + "</div>" + wdOpen(I) + chk("wpond", X("Nayi dabri / talab khudai", "New dabri / pond digging", "नई डबरी / तालाब खुदाई"), I.wpond) + chk("wpump", X("Naya pump, pipe, saamaan", "New pump, pipes, materials", "नया पंप, पाइप, सामान"), I.wpump) + chk("wfixP", X("Purani dabri ki marammat / gahrikaran", "Repair / deepening of existing dabri", "पुरानी डबरी की मरम्मत / गहरीकरण"), I.wfixP) + chk("wfixU", X("Purane pump ki marammat", "Repair of existing pump", "पुराने पंप की मरम्मत"), I.wfixU) + chk("wlin", X("Talab lining", "Pond lining", "तालाब लाइनिंग"), I.wlin) + chk("wtw", X("Tubewell", "Tubewell", "ट्यूबवेल"), I.wtw) + chk("wsol", X("Solar pump", "Solar pump", "सोलर पंप"), I.wsol) + "</div>" +
+      '<div class="srow">' + chk("ic", X("Dusri fasal (intercrop) lagegi", "Other intercrop will be grown", "दूसरी फसल (इंटरक्रॉप) लगेगी"), I.ic) + fld("icAc", X("Dusri fasal kitne acre", "Intercrop acres", "दूसरी फसल कितने एकड़"), (A.h || {}).icAc || "", false) + "</div></details>" +
       '<div id="hsout">' + hOut(k) + "</div>" +
       '<details class="rates"><summary>' + t(X("Rate dekhein / badlein", "See / change rates", "रेट देखें / बदलें")) + '</summary><p class="hint">' + t(X("Rate Vibhor ji ke NBL tool ke Common assumptions (29 Dec 2026, 13:48) se. Badla hua rate peela dikhega aur isi browser me yaad rahega.", "Rates from the Common assumptions of Vibhor ji's NBL tool (29 Dec 2026, 13:48). A changed rate shows yellow and is remembered in this browser.", "रेट विभोर जी के NBL टूल के Common assumptions (29 दिसंबर 2026, 13:48) से। बदला हुआ रेट पीला दिखेगा और इसी ब्राउज़र में याद रहेगा।")) + (rDis() ? "" : ' <button type="button" class="lnk" id="rreset">' + t(X("Sab rate wapas", "Reset all rates", "सब रेट वापस")) + "</button>") + "</p>" + rNote() + '<div class="rgrid">' +
       R.map(([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"' + rDis() + "></label>").join("") + "</div></details></div>";
@@ -1220,12 +1256,12 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
         const c = map.getCanvas(), sc = c.width / CWp, cv = document.createElement("canvas"); cv.width = c.width; cv.height = c.height; const g = cv.getContext("2d"); g.drawImage(c, 0, 0);
         (P.marks || []).forEach((q) => { const p = map.project(q.ll), px = p.x * sc, py = p.y * sc, r = (q.k === "n" ? 13 : 15) * sc; g.font = "700 " + Math.round((q.k === "n" ? 15 : 17) * sc) + "px Poppins, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
           if (q.k === "n") { const w = g.measureText(q.t).width + 14 * sc; g.fillStyle = "rgba(29,59,34,.88)"; g.strokeStyle = "#fff"; g.lineWidth = 1.5 * sc; g.beginPath(); g.roundRect ? g.roundRect(px - w / 2, py - r, w, 2 * r, r) : g.rect(px - w / 2, py - r, w, 2 * r); g.fill(); g.stroke(); g.fillStyle = "#fff"; }
-          else if (q.k === "d") { g.fillStyle = "#2e86c1"; g.strokeStyle = "#fff"; g.lineWidth = 3 * sc; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#fff"; }
+          else if (q.k === "d" || q.k === "w") { g.fillStyle = q.k === "w" ? "#1565c0" : "#2e86c1"; g.strokeStyle = "#fff"; g.lineWidth = 3 * sc; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#fff"; }
           else { g.fillStyle = "#fff"; g.strokeStyle = "#c0392b"; g.lineWidth = 3 * sc; g.fillRect(px - r, py - r, 2 * r, 2 * r); g.strokeRect(px - r, py - r, 2 * r, 2 * r); g.fillStyle = "#c0392b"; }
           g.fillText(q.t, px, py + sc); });
         g.font = Math.round(13 * sc) + "px Arial, sans-serif"; g.textAlign = "right"; g.textBaseline = "bottom"; g.fillStyle = "rgba(255,255,255,.85)"; g.fillText("Imagery © Esri", cv.width - 10 * sc, cv.height - 8 * sc);
         const src = cv.toDataURL("image/jpeg", 0.9);
-        if (src.length > 20000) out.push({ src, w: cv.width, h: cv.height, cap: t(X("Satellite par 3D plan: hara = baans, narangi = aam (1 acre), baingani = desi (0.25 acre), safed khambe = fencing, G = gate, D = dabri, number = kisaan.", "3D plan on satellite: green = bamboo, orange = mango (1 acre), purple = natives (0.25 acre), white posts = fencing, G = gate, D = dabri, number = farmer.", "सैटेलाइट पर 3D प्लान: हरा = बांस, नारंगी = आम (1 एकड़), बैंगनी = देसी (0.25 एकड़), सफ़ेद खंभे = फेंसिंग, G = गेट, D = डबरी, नंबर = किसान।")) });
+        if (src.length > 20000) out.push({ src, w: cv.width, h: cv.height, cap: t(X("Satellite par 3D plan: hara = baans, narangi = aam (1 acre), baingani = desi (0.25 acre), safed khambe = fencing, G = gate, D = dabri, T = talab (aapne lagaya), number = kisaan.", "3D plan on satellite: green = bamboo, orange = mango (1 acre), purple = natives (0.25 acre), white posts = fencing, G = gate, D = dabri, T = pond (marked by you), number = farmer.", "सैटेलाइट पर 3D प्लान: हरा = बांस, नारंगी = आम (1 एकड़), बैंगनी = देसी (0.25 एकड़), सफ़ेद खंभे = फेंसिंग, G = गेट, D = डबरी, T = तालाब (आपने लगाया), नंबर = किसान।")) });
       } catch (e) { console.error(e); }
       finally { el.setAttribute("style", st); try { map.resize(); map.jumpTo(cam); } catch (e) {} }
     }
@@ -1296,9 +1332,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       const rr = []; det.querySelectorAll(".ru .rg").forEach((g) => { const hd = rtx(g.querySelector(".rh")).replace(/^\d+/, "").trim(); g.querySelectorAll("li").forEach((li, i) => rr.push([i ? "" : hd, rtx(li)])); });
       if (rr.length) B.push({ t: "table", sheet: t(X("Model ke niyam", "Model rules", "मॉडल के नियम")), head: [t(X("Vishay", "Topic", "विषय")), t(X("Niyam", "Rule", "नियम"))], rows: rr, foot: [] });
     }
-    B.push({ t: "h", text: t(X("Istemal hue rate", "Rates used", "इस्तेमाल हुए रेट")) });
-    B.push({ t: "table", sheet: t(X("Rate", "Rates", "रेट")), head: [t(X("Rate", "Rate", "रेट")), t(X("Maan", "Value", "मान")), t(X("Ikai", "Unit", "इकाई"))], rows: R.map(([key, lab, , u]) => [t(lab), rv(key), t(u)]), foot: [] });
-    B.push({ t: "p", text: t(X("Rate Vibhor ji ke NBL Planning tool (29 Dec 2026) se; badle hue rate is report me shaamil hain.", "Rates from Vibhor ji's NBL Planning tool (29 Dec 2026); any changed rates are included in this report.", "रेट विभोर जी के NBL प्लानिंग टूल (29 Dec 2026) से; बदले हुए रेट इस रिपोर्ट में शामिल हैं।")) });
+    // rate report me nahi (Rajesh, 29 Dec 22:00)
     return { B, dt, file: ("NBL-plan-" + (A.nm || m.code) + "-" + d.toISOString().slice(0, 10)).replace(/[^A-Za-z0-9\u0900-\u097F._-]+/g, "-") };
   }
   function rDown(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
@@ -1603,8 +1637,11 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (tab === "rates") document.getElementById("v-rates").innerHTML = ratesTabHtml();
     if (tab === "old" && !document.querySelector("#v-old iframe")) document.getElementById("v-old").innerHTML = oldHtml();
   }
+  try { if (window.parent !== window) window.parent.document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-lang]"); if (!b) return; setTimeout(() => { const nl = pLang() || b.dataset.lang; if (/^(hl|en|hi)$/.test(nl) && nl !== L) { L = nl; render(); } }, 50); }); } catch (e) {}
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("#fladd,#kmlx,#gisgo,#kml3d,#v3x,[data-fd],#rreset,[data-l],[data-t],[data-g],#rst,#svbtn,#svnew,#svcsv,#repx,#repw,#repp,[data-o],[data-d]"); if (!el) return;
+    const el = e.target.closest("#fladd,#kmlx,#gisgo,#kml3d,#v3x,[data-fd],#rreset,[data-l],[data-t],[data-g],#rst,#svbtn,#svnew,#svcsv,#repx,#repw,#repp,#wadd,#wclr,[data-o],[data-d]"); if (!el) { if (wmode) { const sv = e.target.closest("#kmap svg"); if (sv && A.kml && A.kml.g) { const p = sv.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(sv.getScreenCTM().inverse()); wAdd(wGeo().ll(q.x, q.y)); } } return; }
+    if (el.id === "wadd") { wSet(!wmode); return; }
+    if (el.id === "wclr") { if (A.kml) delete A.kml.wm; save(); renderPick(); return; }
     if (el.dataset.l) { L = el.dataset.l; try { localStorage.setItem("nbl-lang", L); } catch (x) {} render(); return; }
     if (el.id === "gisgo") { gisRun(); return; }
     if (el.id === "kml3d") { open3d(); return; }
