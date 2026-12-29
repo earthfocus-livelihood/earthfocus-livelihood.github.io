@@ -417,6 +417,8 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
   // desi paudhe 25 decimal (0.25 acre) par: aam wale kisaan ke liye fix (aam + desi = 1.25), baaki kisaan desi lagayein to 0.25. Pehle: sirf aam wale (0.25 acre) zameen par; aam + desi = 1.25 acre, baaki baans
   const dacOf = (r) => { const x = parseFloat(r.ac), z = isFinite(x) && x > 0 ? x : 1; const d = parseFloat(r.des); return (r.aam || (isFinite(d) && d > 0)) ? Math.min(0.25, Math.max(z - aacOf(r), 0)) : 0; };
   const listOn = () => !!(A.group && Array.isArray(A.fl) && A.fl.length);
+  // baans na lagane wale kisaan (r.nob): unki baaki zameen fencing/saajhe kharche me, baans me nahi (Rajesh, 29 Dec)
+  const nbAc = (wA) => listOn() ? A.fl.filter((r) => r.nob).reduce((a, r) => { const x = parseFloat(r.ac); return a + Math.max((isFinite(x) && x > 0 ? x : 0) - (wA ? aacOf(r) : 0) - dacOf(r), 0); }, 0) : 0;
   function applyList() {
     if (!listOn()) return;
     const f = A.fl, n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; }, rd = (x) => Math.round(x * 100) / 100;
@@ -598,7 +600,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     farm.forEach((sh) => sh.r.forEach((rg) => {
       plots.push({ type: "Feature", properties: { n: String(sh.i) }, geometry: { type: "Polygon", coordinates: [rg.map((q) => ll(q[0], q[1]))] } });
       const bx = boxes[sh.i] && boxes[sh.i].rg === rg ? boxes[sh.i] : null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; rg.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
-      for (let x = x0 + bS / 2; x < x1; x += bS) for (let y = y0 + bS / 2; y < y1; y += bS) { if (!inP(x, y, rg) || (bx && (inB(bx.m, x, y) || inB(bx.d, x, y)))) continue; trees.push(oct(x, y, 0.7, { c: "#2e7d32", h: 6 })); }
+      for (let x = x0 + bS / 2; x < x1; x += bS) for (let y = y0 + bS / 2; y < y1; y += bS) { if (!inP(x, y, rg) || (f[sh.i - 1] && f[sh.i - 1].nob) || (bx && (inB(bx.m, x, y) || inB(bx.d, x, y)))) continue; trees.push(oct(x, y, 0.7, { c: "#2e7d32", h: 6 })); }
       if (bx && bx.m) { for (let x = bx.m[0] + mS / 2; x < bx.m[2]; x += mS) for (let y = bx.m[1] + mS / 2; y < bx.m[3]; y += mS) if (inP(x, y, rg)) zones.push(sq(x, y, mS / 2, { c: "#f5b041" })), trees.push(oct(x, y, 1.4, { c: "#ff8f00", h: 3 })); }
       if (bx && bx.d) { const nd = Math.max(parseInt(f[sh.i - 1].des) || 100, 1), dS = Math.sqrt(((bx.d[2] - bx.d[0]) * (bx.d[3] - bx.d[1])) / nd); for (let x = bx.d[0] + dS / 2; x < bx.d[2]; x += dS) for (let y = bx.d[1] + dS / 2; y < bx.d[3]; y += dS) if (inP(x, y, rg)) zones.push(sq(x, y, dS / 2, { c: "#8e7cc3" })), trees.push(oct(x, y, 1.1, { c: "#9575cd", h: 3.5 })); }
     }));
@@ -682,7 +684,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     let defs = "", body = "", labels = "";
     const farm = k.shapes.filter((sh) => !sh.p), patch = k.shapes.filter((sh) => sh.p);
     // baans = poora plot hara
-    farm.forEach((sh) => sh.r.forEach((rg) => (body += '<polygon points="' + pol(rg) + '" fill="#cfe5c7" stroke="#2f5d34" stroke-width="' + 1.1 * sw + '"/>')));
+    farm.forEach((sh) => sh.r.forEach((rg) => (body += '<polygon points="' + pol(rg) + '" fill="' + (f[sh.i - 1] && f[sh.i - 1].nob ? "#ece6d6" : "#cfe5c7") + '" stroke="#2f5d34" stroke-width="' + 1.1 * sw + '"/>')));
     // aam aur desi: har kisaan ke sabse bade plot me, plot ke andar kaatkar
     const byF = {}; farm.forEach((sh) => sh.r.forEach((rg) => { const a = area(rg); if (!byF[sh.i] || a > byF[sh.i].a) byF[sh.i] = { a, rg }; }));
     Object.keys(byF).forEach((fi) => { const r0 = f[fi - 1]; if (!r0) return; const { rg } = byF[fi]; const [cx, cy] = cen(rg); const id = "kc" + fi;
@@ -702,7 +704,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     farm.forEach((sh) => { const b = byF[sh.i]; if (!b || sh.r.indexOf(b.rg) < 0) return; const [cx, cy] = cen(b.rg); labels += '<text x="' + cx + '" y="' + (cy - Math.sqrt((hasM && f[sh.i - 1] && f[sh.i - 1].aam ? aacOf(f[sh.i - 1]) : 0) * 4046.86) / 2 - 4 * sw) + '" font-size="' + 11 * sw + '" text-anchor="middle" fill="#1d3b22" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="' + 3 * sw + '">' + sh.i + "</text>"; });
     const svg = '<svg class="kmlmap" viewBox="' + -pad + " " + -pad + " " + W + " " + H + '" preserveAspectRatio="xMidYMid meet"><defs>' + defs + "</defs>" + body + labels + "</svg>";
     const lg = (c, b, txt) => '<span class="lgi"><i style="background:' + c + ";border-color:" + b + '"></i>' + t(txt) + "</span>";
-    const legend = '<div class="kmllg">' + lg("#cfe5c7", "#2f5d34", X("Baans", "Bamboo", "बांस")) + (hasM ? lg("#f5b041", "#b9770e", X("Aam 1 acre", "Mango 1 acre", "आम 1 एकड़")) : "") + lg("#b39ddb", "#6a4fa0", X("Desi 0.25 acre", "Natives 0.25 acre", "देसी 0.25 एकड़")) + '<span class="lgi"><i style="background:none;border:2px dashed #c0392b"></i>' + t(X("Fencing", "Fencing", "फेंसिंग")) + '</span><span class="lgi"><b style="color:#c0392b">G</b> ' + t(X("Gate", "Gate", "गेट")) + '</span><span class="lgi"><b style="color:#1b4f72">D</b> ' + t(X("Dabri", "Dabri", "डबरी")) + "</span>" + ((k.wm || []).length ? '<span class="lgi"><b style="color:#1565c0">T</b> ' + t(X("Talab", "Pond", "तालाब")) + "</span>" : "") + "</div>" +
+    const legend = '<div class="kmllg">' + lg("#cfe5c7", "#2f5d34", X("Baans", "Bamboo", "बांस")) + ((A.fl || []).some((r) => r.nob) ? lg("#ece6d6", "#2f5d34", X("Bina baans", "No bamboo", "बिना बांस")) : "") + (hasM ? lg("#f5b041", "#b9770e", X("Aam 1 acre", "Mango 1 acre", "आम 1 एकड़")) : "") + lg("#b39ddb", "#6a4fa0", X("Desi 0.25 acre", "Natives 0.25 acre", "देसी 0.25 एकड़")) + '<span class="lgi"><i style="background:none;border:2px dashed #c0392b"></i>' + t(X("Fencing", "Fencing", "फेंसिंग")) + '</span><span class="lgi"><b style="color:#c0392b">G</b> ' + t(X("Gate", "Gate", "गेट")) + '</span><span class="lgi"><b style="color:#1b4f72">D</b> ' + t(X("Dabri", "Dabri", "डबरी")) + "</span>" + ((k.wm || []).length ? '<span class="lgi"><b style="color:#1565c0">T</b> ' + t(X("Talab", "Pond", "तालाब")) + "</span>" : "") + "</div>" +
       (k.g ? "" : '<div class="hint">' + t(X("Satellite 3D ke liye KML dobara daalein.", "Re-load the KML for the satellite 3D view.", "सैटेलाइट 3D के लिए KML दोबारा डालें।")) + "</div>") +
       '<div class="hint">' + t(X("Aam/desi ke dabbe sirf andaaze ki jagah hain (plot ke beech me); asli jagah zameen dekhkar tay karein.", "Mango/native boxes are indicative (placed at the plot centre); fix actual spots on site.", "आम/देसी के डिब्बे सिर्फ़ अंदाज़े की जगह हैं (प्लॉट के बीच में); असली जगह ज़मीन देखकर तय करें।")) + "</div>";
     return '<div class="kmlbox"><div class="kmlleft"><div class="kmlmap3" id="kmap">' + svg + "</div>" + legend + "</div>" + '<div class="kmlinfo"><b>' + t(X("KML se bhara", "Filled from KML", "KML से भरा")) + "</b>" + (k.name ? ": " + esc(k.name) : "") + "<br>" +
@@ -714,14 +716,14 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const f = A.fl || [];
     let h = '<div class="step"><span class="sn">2</span><div class="sb"><div class="st">' + t(X("Kisaanon ki list", "List of farmers", "किसानों की सूची")) + ' <span class="hint">' + t(X("(zaroori nahi; bharne par neeche ke number isi se banenge)", "(optional; once filled, the numbers below come from it)", "(ज़रूरी नहीं; भरने पर नीचे के नंबर इसी से बनेंगे)")) + "</span></div>";
     if (f.length) {
-      h += '<div class="tw"><table class="flt"><thead><tr><th>#</th><th>' + [X("Kisaan ka naam", "Farmer name", "किसान का नाम"), X("Zameen (acre)", "Land (acres)", "ज़मीन (एकड़)"), X("Aam lagayega", "Will plant mango", "आम लगाएगा"), X("Aam (1 acre)", "Mango (1 acre)", "आम (1 एकड़)"), X("Gaay pehle se hai", "Already has a cow", "गाय पहले से है"), X("Desi paudhe (0.25 acre)", "Native plants (0.25 acre)", "देसी पौधे (0.25 एकड़)"), ""].map((x) => t(x)).join("</th><th>") + "</th></tr></thead><tbody>";
+      h += '<div class="tw"><table class="flt"><thead><tr><th>#</th><th>' + [X("Kisaan ka naam", "Farmer name", "किसान का नाम"), X("Zameen (acre)", "Land (acres)", "ज़मीन (एकड़)"), X("Aam lagayega", "Will plant mango", "आम लगाएगा"), X("Gaay pehle se hai", "Already has a cow", "गाय पहले से है"), X("Desi paudhe (0.25 acre)", "Native plants (0.25 acre)", "देसी पौधे (0.25 एकड़)"), X("Baans lagayega", "Will plant bamboo", "बांस लगाएगा"), ""].map((x) => t(x)).join("</th><th>") + "</th></tr></thead><tbody>";
       f.forEach((r, i) => {
         h += "<tr><td>" + (i + 1) + '</td><td><input type="text" data-fl="' + i + '" data-f="n" value="' + esc(r.n || "") + '"></td><td><input type="number" min="0" step="0.1" data-fl="' + i + '" data-f="ac" value="' + esc(r.ac || "") + '"></td>' +
-          '<td class="c"><input type="checkbox" data-fl="' + i + '" data-f="aam"' + (r.aam ? " checked" : "") + '></td><td class="c">' + (r.aam ? aacOf(r) + " ac" : "—") + '</td>' +
-          '<td class="c"><input type="checkbox" data-fl="' + i + '" data-f="gaay"' + (r.gaay ? " checked" : "") + (r.aam ? "" : " disabled") + '></td><td><input type="number" min="0" step="1" data-fl="' + i + '" data-f="des" value="' + esc(r.des || "") + '"></td><td><button type="button" class="del" data-fd="' + i + '" aria-label="remove">✕</button></td></tr>';
+          '<td class="c"><input type="checkbox" data-fl="' + i + '" data-f="aam"' + (r.aam ? " checked" : "") + '></td>' +
+          '<td class="c"><input type="checkbox" data-fl="' + i + '" data-f="gaay"' + (r.gaay ? " checked" : "") + (r.aam ? "" : " disabled") + '></td><td><input type="number" min="0" step="1" data-fl="' + i + '" data-f="des" value="' + esc(r.des || "") + '"></td><td class="c"><input type="checkbox" data-fl="' + i + '" data-f="bans"' + (r.nob ? "" : " checked") + '></td><td><button type="button" class="del" data-fd="' + i + '" aria-label="remove">✕</button></td></tr>';
       });
       const n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; };
-      h += '</tbody><tfoot><tr><td></td><td>' + t(X("Kul", "Total", "कुल")) + " " + f.length + "</td><td>" + Math.round(f.reduce((a, r) => a + n2(r.ac), 0) * 100) / 100 + '</td><td class="c">' + f.filter((r) => r.aam).length + "</td><td>" + Math.round(f.reduce((a, r) => a + aacOf(r), 0) * 100) / 100 + '</td><td class="c">' + f.filter((r) => r.aam && r.gaay).length + "</td><td>" + f.reduce((a, r) => a + Math.round(n2(r.des)), 0) + "</td><td></td></tr></tfoot></table></div>";
+      h += '</tbody><tfoot><tr><td></td><td>' + t(X("Kul", "Total", "कुल")) + " " + f.length + "</td><td>" + Math.round(f.reduce((a, r) => a + n2(r.ac), 0) * 100) / 100 + '</td><td class="c">' + f.filter((r) => r.aam).length + '</td><td class="c">' + f.filter((r) => r.aam && r.gaay).length + "</td><td>" + f.reduce((a, r) => a + Math.round(n2(r.des)), 0) + '</td><td class="c">' + f.filter((r) => !r.nob).length + "</td><td></td></tr></tfoot></table></div>";
     }
     h += '<div class="flbar"><button type="button" class="btn ghost" id="fladd">+ ' + t(X("Kisaan jodein", "Add farmer", "किसान जोड़ें")) + '</button><label class="btn ghost kmlbtn">' + ICU + ' ' + t(X("KML/KMZ se bharein", "Fill from KML/KMZ", "KML/KMZ से भरें")) + '<input type="file" accept=".kml,.kmz" id="kmlin" hidden></label><span id="flchips" class="flbar">' + flChips() + "</span></div>" + (kmlMsg ? '<div class="hint warnline">' + esc(kmlMsg) + "</div>" : "") + kmlHtml() + "</div></div>";
     return h;
@@ -730,7 +732,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const f = A.fl || []; let chips = "";
     if (f.length) {
       const pm = pickModel() || {}, ha = pm.m === "m1" || pm.m === "m3", n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; }, rd = (x) => Math.round(x * 100) / 100;
-      const aAc = ha ? f.reduce((x, r) => x + aacOf(r), 0) : 0, dAc = f.reduce((x, r) => x + dacOf(r), 0), bAc = Math.max(f.reduce((x, r) => x + n2(r.ac), 0) - aAc - dAc, 0);
+      const aAc = ha ? f.reduce((x, r) => x + aacOf(r), 0) : 0, dAc = f.reduce((x, r) => x + dacOf(r), 0), bAc = Math.max(f.reduce((x, r) => x + n2(r.ac), 0) - aAc - dAc - nbAc(ha), 0);
       const dPl = f.reduce((x, r) => x + Math.round(n2(r.des)), 0), chip = (cls, lab, ac, pl) => '<span class="flc ' + cls + '"><b>' + t(lab) + "</b> " + rd(ac) + " " + t(X("acre", "acres", "एकड़")) + " · " + pl.toLocaleString("en-IN") + " " + t(X("paudhe", "plants", "पौधे")) + "</span>";
       chips = chip("fa", X("Aam", "Mango", "आम"), aAc, Math.round(aAc * rv("mDen"))) + chip("fb", X("Baans", "Bamboo", "बांस"), bAc, Math.round(bAc * rv("bDen"))) + chip("fd", X("Desi", "Native", "देसी"), dAc, dPl);
     }
@@ -901,7 +903,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const I = hIn(k);
     const H0 = A.h || {}; I.have = k === "m3" ? (H0.haveC ? 1 : 0) : Math.min(num(H0.have, 0), I.ak); I.cows = Math.max(I.ak - I.have, 0);
     I.desAc = listOn() ? num(H0.desAc, 0) : Math.min(I.hasAam ? 0.25 * Math.max(I.ak, 1) : I.des ? 0.25 : 0, Math.max(I.ac - I.aam, 0));
-    const b = Math.max(I.ac - I.aam - I.desAc, 0), L = [], F = [];
+    I.nbAc = nbAc(I.aam > 0); const b = Math.max(I.ac - I.aam - I.desAc - I.nbAc, 0), L = [], F = [];
     const add = (arr, lab, how, y1, y2, y3) => { if (y1 || y2 || y3) arr.push([lab, how, y1 || 0, y2 || 0, y3 || 0]); };
     const AC = " " + t(X("acre", "acres", "एकड़")), PL = " " + t(X("paudhe", "plants", "पौधे"));
     const bPl = Math.round(b * rv("bDen")), mPl = Math.round(I.aam * rv("mDen")), bRep = Math.round(bPl * (1 - rv("bSurv") / 100)), mRep = Math.round(mPl * (1 - rv("mSurv") / 100));
@@ -1036,7 +1038,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const f = A.fl || [], n2 = (v) => { const x = parseFloat(v); return isFinite(x) && x > 0 ? x : 0; }, noAam = !c.I.aam;
     const BS = {
       acre: [X("acre ke hisaab se", "by acres", "एकड़ के हिसाब से"), (r) => n2(r.ac)],
-      baans: [X("baans acre se", "by bamboo acres", "बांस एकड़ से"), (r) => Math.max(n2(r.ac) - (noAam ? 0 : aacOf(r) + dacOf(r)), 0)],
+      baans: [X("baans acre se", "by bamboo acres", "बांस एकड़ से"), (r) => r.nob ? 0 : Math.max(n2(r.ac) - (noAam ? 0 : aacOf(r) + dacOf(r)), 0)],
       aam: [X("aam acre se", "by mango acres", "आम एकड़ से"), (r) => aacOf(r)],
       desi: [X("desi paudhon se", "by native plants", "देसी पौधों से"), (r) => n2(r.des)],
       cow: [X("nayi gaay wale", "farmers getting a cow", "नई गाय वाले"), (r) => (r.aam && !r.gaay ? 1 : 0)],
@@ -1081,13 +1083,13 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
   }
   function cropHtml(c) {
     const cat = (hl) => /^Baans/.test(hl) ? "b" : /^Aam |^Drip|^Haldi/.test(hl) ? "m" : /^Desi/.test(hl) ? "d" : /Nayi gaay|^Teeka|Napier|shed sudhar/.test(hl) ? "g" : "s";
-    const T = { b: [0, 0], m: [0, 0], d: [0, 0], g: [0, 0], s: [0, 0] };
+    const T = { b: [0, 0], m: [0, 0], d: [0, 0], g: [0, 0], s: [0, 0], o: [0, 0] };
     c.L.forEach((l) => { T[cat(l[0].hl)][0] += l[2] + l[3] + l[4]; });
     c.F.forEach((l) => { T[cat(l[0].hl)][1] += l[2] + l[3] + l[4]; });
-    const bAc = Math.max(c.I.ac - c.I.aam - c.I.desAc, 0), area = { b: bAc, m: c.I.aam, d: c.I.desAc }, pl = { b: c.bPl, m: c.mPl, d: c.I.des };
+    const bAc = Math.max(c.I.ac - c.I.aam - c.I.desAc - (c.I.nbAc || 0), 0), area = { b: bAc, m: c.I.aam, d: c.I.desAc, o: c.I.nbAc || 0 }, pl = { b: c.bPl, m: c.mPl, d: c.I.des, o: 0 };
     const tot = c.I.ac || 1, sh = (k) => k === "g" ? 0 : (T.s[0] + T.s[1]) * (area[k] || 0) / tot;
-    const rgOf = (k) => k === "d" ? 0 : (c.RG || []).filter((x) => (k === "m" ? /^Aam/ : /^Baans/).test(x[0].hl)).reduce((a, x) => a + x[4], 0);
-    const rows = [["b", X("Baans", "Bamboo", "बांस")], ["m", X("Aam (haldi, drip ke saath)", "Mango (with haldi, drip)", "आम (हल्दी, ड्रिप के साथ)")], ["d", X("Desi", "Native", "देसी")]].filter(([k]) => area[k] > 0 || T[k][0] + T[k][1] > 0);
+    const rgOf = (k) => k === "d" || k === "o" ? 0 : (c.RG || []).filter((x) => (k === "m" ? /^Aam/ : /^Baans/).test(x[0].hl)).reduce((a, x) => a + x[4], 0);
+    const rows = [["b", X("Baans", "Bamboo", "बांस")], ["m", X("Aam (haldi, drip ke saath)", "Mango (with haldi, drip)", "आम (हल्दी, ड्रिप के साथ)")], ["d", X("Desi", "Native", "देसी")], ["o", X("Bina baans (sirf suraksha)", "No bamboo (protection only)", "बिना बांस (सिर्फ सुरक्षा)")]].filter(([k]) => area[k] > 0 || T[k][0] + T[k][1] > 0);
     const td = (v) => '<td class="r">' + (v ? inr(v) : "—") + "</td>";
     let h = '<details class="hsec"><summary><span class="hst">' + t(X("Baans, aam aur desi ka alag kharcha", "Cost by crop: bamboo, mango, native", "बांस, आम और देसी का अलग खर्च")) + '</span><span class="hsv"></span></summary><div class="tw"><table class="ht"><thead><tr><th>' +
       [X("Fasal", "Crop", "फ़सल"), X("Zameen", "Land", "ज़मीन"), X("Paudhe", "Plants", "पौधे"), X("Seedha EFF", "Direct EFF", "सीधा EFF"), X("Seedha kisaan", "Direct farmer", "सीधा किसान"), X("Saajha hissa", "Shared share", "साझा हिस्सा"), X("Kul", "Total", "कुल"), X("Prati acre", "Per acre", "प्रति एकड़"), X("Prati paudha", "Per plant", "प्रति पौधा"), X("RG wapas", "RG back", "RG वापस")].map((x, i) => i ? '<th class="r">' + t(x) + "</th>" : t(x) + "</th>").join("") + "</tr></thead><tbody>";
@@ -1299,8 +1301,8 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (listOn()) {
       B.push({ t: "h", text: t(X("Kisaan list", "Farmer list", "किसान सूची")) });
       const n2 = (v) => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
-      B.push({ t: "table", sheet: t(X("Kisaan", "Farmers", "किसान")), head: ["#", t(X("Kisaan", "Farmer", "किसान")), t(X("Acre", "Acres", "एकड़")), t(X("Aam lagayega", "Plants mango", "आम लगाएगा")), t(X("Aam acre", "Mango acres", "आम एकड़")), t(X("Desi paudhe", "Native plants", "देसी पौधे")), t(X("Gaay pehle se", "Has a cow", "गाय पहले से"))],
-        rows: A.fl.map((f, i) => [String(i + 1), f.n || "—", n2(f.ac), f.aam ? yes : no, f.aam ? aacOf(f) : 0, n2(f.des), f.gaay ? yes : no]), foot: [] });
+      B.push({ t: "table", sheet: t(X("Kisaan", "Farmers", "किसान")), head: ["#", t(X("Kisaan", "Farmer", "किसान")), t(X("Acre", "Acres", "एकड़")), t(X("Aam lagayega", "Plants mango", "आम लगाएगा")), t(X("Aam acre", "Mango acres", "आम एकड़")), t(X("Desi paudhe", "Native plants", "देसी पौधे")), t(X("Gaay pehle se", "Has a cow", "गाय पहले से")), t(X("Baans lagayega", "Plants bamboo", "बांस लगाएगा"))],
+        rows: A.fl.map((f, i) => [String(i + 1), f.n || "—", n2(f.ac), f.aam ? yes : no, f.aam ? aacOf(f) : 0, n2(f.des), f.gaay ? yes : no, f.nob ? no : yes]), foot: [] });
     }
     const gb = Array.from(document.querySelectorAll("#gisbox .ka"));
     if (gb.length) {
@@ -1672,7 +1674,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     catch (x) { kmlMsg = t(X("Ye file padh nahi paaye. KML ya KMZ file chunein jisme plot ki seema (polygon) ho.", "Could not read this file. Choose a KML or KMZ with plot boundaries (polygons).", "ये फ़ाइल पढ़ नहीं पाए। KML या KMZ फ़ाइल चुनें जिसमें प्लॉट की सीमा (पॉलीगॉन) हो।")); renderPick(); }
   });
   document.addEventListener("change", (e) => {
-    if (e.target.dataset && e.target.dataset.fl !== undefined) { const r = A.fl[+e.target.dataset.fl]; if (e.target.type === "checkbox") { r[e.target.dataset.f] = e.target.checked; if (e.target.dataset.f === "aam" && !r.aam) r.gaay = false; } applyList(); save(); renderPick(); return; }
+    if (e.target.dataset && e.target.dataset.fl !== undefined) { const r = A.fl[+e.target.dataset.fl]; if (e.target.type === "checkbox") { r[e.target.dataset.f] = e.target.checked; if (e.target.dataset.f === "aam" && !r.aam) r.gaay = false; if (e.target.dataset.f === "bans") { r.nob = !r.bans; delete r.bans; if (!r.nob) delete r.nob; } } applyList(); save(); renderPick(); return; }
     if (e.target.dataset && e.target.dataset.h === "acre" && A.group) { document.getElementById("hs").innerHTML = hsHtml(); return; }
     if (e.target.dataset && e.target.dataset.hc) { A.h = A.h || {}; A.h[e.target.dataset.hc] = e.target.checked; save(); hsRefresh(); return; } const el = e.target; if (!el.dataset || !el.dataset.k) return; A[el.dataset.k] = el.checked; svMsg = ""; save(); renderPick(); });
   render();
