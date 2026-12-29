@@ -134,10 +134,11 @@
     var o = []; Object.keys(docs).forEach(function (k) { if (!/^daily\//.test(k)) return; try { var v = docs[k]; (v.j ? JSON.parse(v.j) : v).rows.forEach(function (r) { if (r[5] === 'शाम की रिपोर्ट') o.push(r); }); } catch (e) {} });
     if (o.length) DROWS = o; return o;
   }
+  function itvaar(d) { return new Date(d).getUTCDay() === 0; }      // Sunday team ki chhutti: us din ki ginti nahi, Saturday ki dikhe
   function padhaDin(a, rep) {
     var R = dailyRows(), d = ''; if (!R.length) return null;
-    if (String(a.tak || '').slice(0, 10) === a.today && +a.tak.slice(11, 13) >= 19) d = a.today;
-    else R.forEach(function (r) { if (r[0] < a.today && r[0] > d) d = r[0]; });
+    if (String(a.tak || '').slice(0, 10) === a.today && +a.tak.slice(11, 13) >= 19 && !itvaar(a.today)) d = a.today;
+    else R.forEach(function (r) { if (r[0] < a.today && r[0] > d && !itvaar(r[0])) d = r[0]; });
     if (!d || d === a.today) return d ? Object.assign({}, a, { din: d }) : null;
     var all = a.due.concat(a.filled.map(function (f) { return f.p; })).sort(), got = {}, back = {};
     R.forEach(function (r) { if (r[0] === d) (String(r[3] || '').toUpperCase().match(/[A-Z]{1,3}\d{0,2}/g) || []).forEach(function (p) { if (all.indexOf(p) >= 0 && !got[p]) got[p] = { p: p, at: '', by: String(r[4] || ''), st: 'Theek hai', wa: 1 }; }); });
@@ -154,7 +155,7 @@
     if (!page) {           // app par sirf ek patli patti
       var mc = mk('section', 'lh-st mini' + (done ? ' done' : back ? ' back' : '')), mt = mk('div', 'lh-top'), mi = done ? tick() : mk('span', 'lh-ic', '!'), mx = mk('div', 'lh-tx'), aaj = !a.din || a.din === a.today, mg = mk('a', 'lh-go', t(boss || done || !aaj ? 'mv' : 'mf'));
       mc.setAttribute('data-notr', ''); mi.setAttribute('aria-hidden', 'true'); mg.href = ROOT + 'report.html' + (boss || done || !aaj ? '#list' : '');
-      mx.append(mk('b', '', boss ? t(done ? 'all' : 'came', [n, y, dinKa(a)]) : done ? t('m2', [dinKa(a)]) : t(back ? 'm1' : 'm0', [(back ? a.back : a.due).join(', '), dinKa(a)])));
+      mx.append(mk('b', '', (a.lbl ? a.lbl + ' · ' : '') + (boss ? t(done ? 'all' : 'came', [n, y, dinKa(a)]) : done ? t('m2', [dinKa(a)]) : t(back ? 'm1' : 'm0', [(back ? a.back : a.due).join(', '), dinKa(a)]))));
       if (!done && tak(a)) mx.append(mk('span', 'lh-in', tak(a)));
       if (boss && !done) {      // kis kis patch ki report nahi aayi, cluster ke hisaab se
         var L = {}; a.due.forEach(function (p) { var k = a.cl[p] || ''; (L[k] = L[k] || []).push(p); });
@@ -212,9 +213,19 @@
   }, true);
 
   if (window.top !== window) return;
+  function chuna(a) {      // manager ki patti: sirf filter me chune patch. Patch ki list aane tak null
+    var P = window.__lpr, m = me(); if (!a || !m || !(m.all || Object.keys(a.cl).length)) return a;
+    if (P && !P.ALL) return a;      // purana index.html abhi browser me ho to pehle jaisa
+    if (!P || !P.PATCHES().length) return null;
+    var s = P.state, A = P.ALL, l = [s.donor !== A.d && s.donor, s.cluster !== A.c && (lang() === 'hi' ? s.cluster : CEN[s.cluster] || s.cluster), s.syear && s.syear !== A.y && s.syear, s.patch !== A.p && s.patch].filter(Boolean);
+    if (!l.length) return a;
+    var ok = {}; P.selPatches().forEach(function (p) { ok[p.id] = 1; });
+    return Object.assign({}, a, { lbl: l.join(' · '), due: a.due.filter(function (p) { return ok[p]; }), filled: a.filled.filter(function (f) { return ok[f.p]; }), back: a.back.filter(function (p) { return ok[p]; }) });
+  }
+  addEventListener('lpr-report', function () { bar(); });
   function bar() {         // aaj ki report ki patti: sirf Report tab me, filter ke neeche (chhupana CSS se)
     dispatchEvent(new Event('lh-aaj')); var v = document.getElementById('view'); if (!v || !document.getElementById('sync')) return;
-    var old = document.getElementById('lh-st'), a0 = aajGet(), a = a0 && padhaDin(a0, repGet(a0)), c = a && card(a), g = document.getElementById('lh-rep'); if (old) old.remove(); if (!c) return;
+    var old = document.getElementById('lh-st'), a0 = aajGet(), a = a0 && padhaDin(a0, repGet(a0)), b = chuna(a), c = b && card(b), g = document.getElementById('lh-rep'); if (old) old.remove(); if (!c) return;
     var w = mk('div', 'pad no-print'); w.id = 'lh-st'; w.append(c); v.before(w);
     if (g) g.classList.toggle('dot', !full && (a.late && a.due.length > 0 || a.back.length > 0) && !Object.keys(a.cl).length);      // captain ko har tab par chhota nishan
   }
