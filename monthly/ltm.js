@@ -7,7 +7,8 @@
   if (!A || !window.AUTH) return;
   var st = A.state, esc = A.esc;
   var BOX = {};              // 'LTM|2026-12' -> { load, err, base, doc, rev, by, at, edit, dirty, msg }
-  var PIC = {}, ORIG = {};   // photo: 'id|kaat' -> kati hui photo; id -> poori photo ka wada
+  var PIC = {}, SAM = {}, ORIG = {};      // SAM: Word/PDF ke liye sab photo ek naap (4:3)
+    // photo: 'id|kaat' -> kati hui photo; id -> poori photo ka wada
   var view = 'month', chip = '', purana = false, cur = 0, pick = null;
 
   /* ---------- shabd: [hinglish, english, hindi] ---------- */
@@ -200,13 +201,14 @@
 
   /* ---------- photo: server se poori, yahan patti kaatkar ---------- */
   function full(id, ym) { return ORIG[id] || (ORIG[id] = ask('monthly/img', { id: id, ym: ym }).then(function (d) { if (!d || !d.img) throw new Error('photo'); return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = d.img; }); }).catch(function (e) { delete ORIG[id]; throw e; })); }
+  function same(v) { var W = Math.min(v.width, v.height * 4 / 3), H = W * 3 / 4, o = document.createElement('canvas'); o.width = 960; o.height = 720; o.getContext('2d').drawImage(v, (v.width - W) / 2, (v.height - H) / 2, W, H, 0, 0, 960, 720); return o.toDataURL('image/jpeg', .86); }
   function cutTo(i, c, w) { var W = i.naturalWidth, H = i.naturalHeight, sw = W * (1 - c[0] - c[2]), sh = H * (1 - c[1] - c[3]), k = Math.min(1, w / sw), v = document.createElement('canvas'); v.width = Math.round(sw * k); v.height = Math.round(sh * k); v.getContext('2d').drawImage(i, W * c[0], H * c[1], sw, sh, 0, 0, v.width, v.height); return v; }
   function pics() {
     var b = BOX[key()], r = document.getElementById('ltm'); if (!b || !b.doc || !r) return;
     var ym = key().split('|')[1], left = 0;
     b.doc.ph.forEach(function (q) {
       var k = pk(q); if (PIC[k]) return; left++;
-      full(q.id, ym).then(function (i) { PIC[k] = cutTo(i, q.c, 1400).toDataURL('image/jpeg', .86); }, function () { PIC[k] = 'x'; }).then(function () { document.querySelectorAll('img[data-pk]').forEach(function (e) { if (e.dataset.pk === k && PIC[k] !== 'x') e.src = PIC[k]; }); ready(); });
+      full(q.id, ym).then(function (i) { var v = cutTo(i, q.c, 1400); PIC[k] = v.toDataURL('image/jpeg', .86); SAM[k] = same(v); }, function () { PIC[k] = 'x'; }).then(function () { document.querySelectorAll('img[data-pk]').forEach(function (e) { if (e.dataset.pk === k && PIC[k] !== 'x') e.src = PIC[k]; }); ready(); });
     });
     ready();
   }
@@ -277,15 +279,24 @@
     return o.join('\n');
   }
   function exportEl() {      // app ka Word/PDF banane wala isi ko leta hai
-    var d = BOX[key()].doc, e = document.createElement('div'), tb = function (h, R) { return '<table><tr>' + h.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' + R.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>'; }, ul = function (l) { return l.length ? '<ul>' + l.map(function (q) { return '<li>' + esc(eng(q)) + '</li>'; }).join('') + '</ul>' : '<p>Pending</p>'; };
-    var ok = d.ph.filter(function (q) { return PIC[pk(q)] && PIC[pk(q)] !== 'x'; }), cells = ok.map(function (q) { return '<td style="width:50%;border:0"><img src="' + PIC[pk(q)] + '" width="300" style="width:300px"><br>' + esc(eng(q.t) + ' · ' + q.p + ' · ' + q.d) + '</td>'; }), rows = '';
-    for (var i = 0; i < cells.length; i += 2) rows += '<tr>' + cells[i] + (cells[i + 1] || '<td style="border:0"></td>') + '</tr>';
-    e.innerHTML = '<h2>' + esc(head()) + '</h2><p>Earth Focus Foundation · Nature Based Livelihoods</p><h3>a) Summary</h3><p>' + esc(eng(d.sum)) + '</p>'
-      + '<h3>b) Key Indicators</h3>' + tb(['Indicator', 'Target', 'Achievement', '%'], d.mi.map(function (r) { var p = pct(r.a, r.g); return [eng(r.t), goal(r), f(r.a) + ' ' + eng(r.u), p === null ? '' : p + '%']; }))
-      + '<h3>c) Activities</h3>' + tb(['Activity', 'Status', 'What and how', 'Next'], d.jobs.map(function (j) { return [eng(j.t), T['s' + j.s][1], eng(j.w) + ' ' + eng(j.h), eng(j.n) || 'Pending']; }))
-      + '<h3>d) Qualitative achievements</h3>' + ul(d.q) + '<h3>e) Key highlights</h3>' + ul(d.hi)
-      + '<h3>f) Challenges and mitigation</h3>' + tb(['Challenge', 'Mitigation'], d.ch.map(function (c) { return [eng(c.c), eng(c.m) || 'Pending']; }))
-      + (rows ? '<h3>g) Picture gallery</h3><table style="border:0">' + rows + '</table>' : '');
+    var d = BOX[key()].doc, e = document.createElement('div'), S = 'border:0;', src = function (q) { return SAM[pk(q)] || PIC[pk(q)]; }, has = function (q) { return q && src(q) && src(q) !== 'x'; }, tt = function (k) { return esc(T[k][1]); }, G = '#3f7f22', M = '#666666';
+    var pend = '<span style="background:#fcf1d9;color:#383838">&nbsp;' + esc(T.set[1]) + '&nbsp;</span>', h3 = function (x) { return '<h3 style="color:#222;border:0;font-size:16pt;margin:18pt 0 6pt">' + x + '</h3>'; };
+    var bar = function (p, w, c, b) { return '<div data-bar="' + Math.min(100, Math.max(0, p)) + '" data-c="' + c + '" data-b="' + b + '" style="width:' + w + 'px;height:7px;background:' + b + ';border-radius:4px;margin:5px 0"><div style="width:' + Math.min(100, p) + '%;height:7px;background:' + c + ';border-radius:4px"></div></div>'; };
+    var lab = function (x) { return '<div style="font-size:9pt;color:' + G + '">' + x + '</div>'; }, im = function (q, w) { return '<img src="' + src(q) + '" width="' + w + '" height="' + Math.round(w * .75) + '" style="display:block;width:' + w + 'px;height:' + Math.round(w * .75) + 'px">'; }, capE = function (q) { return esc([eng(q.t), q.p, q.d].filter(Boolean).join(' · ')); };
+    var c0 = 'background:#383838;color:#dfe4da;border:0;', p0 = has(d.ph[0]) ? d.ph[0] : null, nb = Math.max(1, d.big.length), wd = Math.floor(100 / nb), half = Math.max(1, Math.floor(nb / 2)), dark = '<div style="border-radius:12px;overflow:hidden"><table data-pad="200" data-ln="d" style="border:0;border-spacing:0"><tr><td' + (p0 ? ' colspan="' + (nb > 1 ? half : 1) + '"' : ' colspan="' + nb + '"') + ' style="' + c0 + 'padding:18pt 12pt 8pt 18pt;vertical-align:middle"><div style="font-size:9.5pt;color:#cdd4c7">Earth Focus Foundation · Nature Based Livelihoods</div><h2 style="color:#ffffff;font-size:23pt;line-height:1.2;margin:6pt 0 8pt">' + esc(head()) + '</h2><div style="font-size:11pt;color:#dfe4da">' + (esc(eng(d.sum)) || 'Pending') + '</div>' + (p0 && nb < 2 ? '<br>' + im(p0, 320) : '') + '</td>'
+      + (p0 && nb > 1 ? '<td colspan="' + (nb - half) + '" style="' + c0 + 'padding:18pt 18pt 8pt 6pt">' + im(p0, 312) + '<div style="font-size:9pt;color:#dfe4da;margin-top:4px">' + capE(p0) + '</div></td>' : '') + '</tr>'
+      + (d.big.length ? '<tr>' + d.big.map(function (g, i) { var p = pct(g.n, g.m); return '<td style="' + c0 + 'width:' + wd + '%;padding:6pt 10pt 16pt ' + (i ? 6 : 18) + 'pt"><div style="font-size:23pt;line-height:1.15;color:#ffffff"><b>' + esc(g.n) + '</b>' + (g.m ? '<span style="font-size:12pt;color:#cdd4c7"> / ' + esc(g.m) + '</span>' : '') + '</div>' + (p === null ? '' : bar(p, 120, '#8fd14f', '#5f655a')) + '<div style="font-size:9pt;line-height:1.35;color:#dfe4da">' + esc(eng(g.t)) + '</div></td>'; }).join('') + '</tr>' : '') + '</table></div>';
+    var ln = 'border:0;border-bottom:1px solid #dfe5d9;', cl = function (x, w, more) { return '<td style="' + ln + 'width:' + w + '%;padding:7pt 6pt;vertical-align:middle;' + (more || '') + '">' + x + '</td>'; };
+    var ind = '<table data-ln="h" style="border:0"><tr>' + [['ti', 42], ['tt', 18], ['ta', 18]].map(function (a) { return cl(tt(a[0]), a[1], 'color:' + M + ';font-size:9.5pt'); }).join('') + cl('%', 22, 'color:' + M + ';font-size:9.5pt') + '</tr>' + d.mi.map(function (r) { var p = pct(r.a, r.g); return '<tr>' + cl(esc(eng(r.t)), 42) + cl(n(r.g) ? esc(f(r.g) + ' ' + eng(r.u)) : pend, 18) + cl('<b style="font-size:13pt">' + esc(f(r.a)) + '</b> ' + esc(eng(r.u)), 18) + cl(p === null ? '' : bar(p, 130, '#7cc242', '#e4eedb') + '<div style="font-size:9.5pt">' + p + '%</div>', 22) + '</tr>'; }).join('') + '</table>';
+    var ST = ['#fcf1d9;color:#383838', '#ebf5e1;color:' + G, '#fbe6e3;color:#b3362b'], jobs = d.jobs.map(function (j) {
+      var q = j.f.map(function (id) { return d.ph.filter(function (x) { return x.id === id; })[0]; }).filter(has)[0], w = q ? 25.5 : 33.3, one = function (k, o) { return '<td style="border:0;width:' + w + '%;padding:0 6pt 10pt;font-size:10pt">' + lab(tt(k)) + '<div>' + (eng(o) ? esc(eng(o)) : pend) + '</div></td>'; };
+      return '<table class="glance" data-saath="1" data-ln="t" style="border:0;border-top:1px solid #dfe5d9;margin-top:3px"><tr>' + (q ? '<td rowspan="2" style="border:0;width:23.5%;padding:10pt 8pt 10pt 0">' + im(q, 152) + '</td>' : '') + '<td colspan="3" style="border:0;padding:9pt 6pt 5pt"><h4 style="margin:0;font-size:13pt;color:#222">' + esc(eng(j.t)) + ' <span style="font-size:9pt;font-weight:400;background:' + ST[j.s] + '">&nbsp;' + tt('s' + j.s) + '&nbsp;</span></h4></td></tr><tr>' + one('w', j.w) + one('h', j.h) + one('nx', j.n) + '</tr></table>';
+    });
+    var saath = function (a, b) { return '<div class="sec" style="border:0;padding:0">' + a + b + '</div>'; };      // heading akeli page ke neeche na rahe
+    var ul = function (l) { return l.length ? '<ul style="margin:0;padding-left:16px">' + l.map(function (q) { return '<li style="font-size:10.5pt;margin:0 0 4pt">' + esc(eng(q)) + '</li>'; }).join('') + '</ul>' : '<p>' + pend + '</p>'; }, two = function (k, l) { return '<td style="border:0;width:50%;padding:0 12pt 0 0">' + h3(tt(k)) + ul(l) + '</td>'; };
+    var chT = function (l, jud) { return l.length ? '<table data-ln="h" data-saath="' + (d.ch.length < 9 ? 1 : '') + '"' + (jud ? ' data-jud="1"' : '') + ' style="border:0">' + l.map(function (c) { return '<tr>' + [['ch', c.c], ['mi', c.m]].map(function (a) { return '<td style="' + ln + 'width:50%;padding:7pt 10pt 7pt 0;font-size:10.5pt">' + lab(tt(a[0])) + '<div>' + (eng(a[1]) ? esc(eng(a[1])) : '<span style="background:#fcf1d9">&nbsp;Pending&nbsp;</span>') + '</div></td>'; }).join('') + '</tr>'; }).join('') + '</table>' : ''; };
+    var ok = d.ph.filter(has), rows = ''; for (var i = 0; i < ok.length; i += 3) rows += '<tr>' + [0, 1, 2].map(function (k) { var q = ok[i + k]; return '<td style="border:0;width:33.3%;padding:0 10px 8pt 0">' + (q ? im(q, 224) + '<div style="font-size:9pt;color:' + M + ';margin-top:3px">' + capE(q) + '</div>' : '') + '</td>'; }).join('') + '</tr>';
+    e.innerHTML = '<div data-app="1">' + dark + h3(tt('hb')) + ind + saath(h3(tt('hc')), jobs[0] || '') + jobs.slice(1).join('') + '<table class="glance" style="border:0"><tr>' + two('hd', d.q) + two('he', d.hi) + '</tr></table>' + saath(h3(tt('hf')), chT(d.ch.slice(0, 1)) || '<p>' + tt('none') + '</p>') + chT(d.ch.slice(1), 1) + (rows ? '<div class="sec" style="border:0;padding:0">' + h3(tt('hp')) + '<table style="border:0">' + rows + '</table></div>' : '') + '</div>';
     return e;
   }
 
