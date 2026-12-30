@@ -952,6 +952,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     ["fFeed", X("Kisaan: gaay ka chaara", "Farmer: cow feed", "किसान: गाय का चारा"), 8000, U("Rs prati gaay, saal 2 se", "Rs per cow, from Year 2", "रु. प्रति गाय, साल 2 से")],
     ["fNap", X("Kisaan: napier ka kharcha", "Farmer: napier cost", "किसान: नेपियर का खर्च"), 3500, U("Rs prati acre, sirf saal 1", "Rs per acre, Year 1 only", "रु. प्रति एकड़, सिर्फ़ साल 1")],
     ["fVacc", X("Kisaan: pashu dawa aur beema (saal 2 se)", "Farmer: vet care and insurance (from Year 2)", "किसान: पशु दवा और बीमा (साल 2 से)"), 1000, U("Rs prati gaay, har saal", "Rs per cow a year", "रु. प्रति गाय, हर साल")],
+    ["rgShed", X("RG: pashu shed wapas (EFF gaay de to)", "RG: cattle shed returned (when EFF gives the cow)", "RG: पशु शेड वापस (EFF गाय दे तो)"), 100, U("% shed ka (NBL tool, Vipul ji 30 Dec)", "% of the shed (NBL tool, Vipul ji 30 Dec)", "% शेड का (NBL टूल, विपुल जी 30 दिसंबर)")],
     ["rgTrB", X("RG: baans transport wapas", "RG: bamboo transport returned", "RG: बांस ट्रांसपोर्ट वापस"), 100, U("% (Rs 5 prati paudha par)", "% (of Rs 5 a plant)", "% (₹5 प्रति पौधा पर)")],
     ["rgPitB", X("RG: baans gaddha + bharai wapas", "RG: bamboo pit + filling returned", "RG: बांस गड्ढा + भराई वापस"), 100, U("% (Rs 3 prati paudha par)", "% (of Rs 3 a plant)", "% (₹3 प्रति पौधा पर)")],
     ["rgPitM", X("RG: aam gaddha + bharai wapas", "RG: mango pit + filling returned", "RG: आम गड्ढा + भराई वापस"), 100, U("% (Rs 55 prati paudha par)", "% (of Rs 55 a plant)", "% (₹55 प्रति पौधा पर)")]
@@ -1042,6 +1043,8 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       g(X("Baans paudhon ka transport", "Bamboo sapling transport", "बांस पौधों का ट्रांसपोर्ट"), bPl.toLocaleString("en-IN") + PL + " × Rs 5", bPl * 5, "rgTrB");
       g(X("Baans gaddha + bharai", "Bamboo pits + filling", "बांस गड्ढा + भराई"), bPl.toLocaleString("en-IN") + PL + " × Rs 3", bPl * 3, "rgPitB");
       g(X("Aam gaddha + bharai", "Mango pits + filling", "आम गड्ढा + भराई"), mPl + PL + " × Rs 55", mPl * 55, "rgPitM");
+      // NBL tool (Vipul ji, 30 Dec): EFF gaay de to kisaan shed ka paisa saal 2 me lautata hai; apni gaay wale ke shed sudhar par RG nahi
+      if (!I.shedGov) g(X("Pashu shed (EFF ki gaay ke saath)", "Cattle shed (with EFF's cow)", "पशु शेड (EFF की गाय के साथ)"), I.cows + " × " + inr(rv("shed")), I.cows * rv("shed"), "rgShed");
     }
     const rgBack = RG.reduce((a, x) => a + x[4], 0);
     return { I, L, F, RG, rgBack, plants: bPl + mPl + I.des, bPl, mPl };
@@ -1806,7 +1809,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     [X("Katai machine", "Harvest machines", "कटाई मशीन"), ["mThr", "mCh"], []],
     [X("Captain, office aur safar", "Captain, office and travel", "कैप्टन, ऑफ़िस और सफ़र"), ["captain", "capAc"], ["captain", "capAcres", "admin", "travel", "fieldYears", "hoYears"]],
     [X("Kisaan ka kharcha", "Farmer's own cost", "किसान का खर्च"), ["fMango", "fDrip", "fHaldi", "fFeed", "fNap", "fVacc"], ["fDrip", "fHaldi", "fVet", "fOther"]],
-    [X("RG (wapas milne wala)", "RG (repaid)", "RG (वापस मिलने वाला)"), ["rgTrB", "rgPitB", "rgPitM"], []]];
+    [X("RG (wapas milne wala)", "RG (repaid)", "RG (वापस मिलने वाला)"), ["rgTrB", "rgPitB", "rgPitM", "rgShed"], []]];
   function ratesTabHtml() {
     const RBy = {}; R.forEach((x) => (RBy[x[0]] = x));
     const rtCell = ([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"' + rDis() + "></label>";
@@ -1817,6 +1820,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       [X("Baans paudhon ka transport", "Bamboo sapling transport", "बांस पौधों का ट्रांसपोर्ट"), "Rs 5 / paudha", X("Haan", "Yes", "हाँ"), "81%", "rgTrB"],
       [X("Baans gaddha + bharai", "Bamboo pits + filling", "बांस गड्ढा + भराई"), "Rs 2 + Rs 1 / paudha", X("Haan", "Yes", "हाँ"), "68%", "rgPitB"],
       [X("Aam gaddha + bharai", "Mango pits + filling", "आम गड्ढा + भराई"), "Rs 47 + Rs 8 / paudha", X("Haan", "Yes", "हाँ"), "83%", "rgPitM"],
+      [X("Pashu shed (EFF gaay de to)", "Cattle shed (when EFF gives the cow)", "पशु शेड (EFF गाय दे तो)"), "Rs " + rv("shed").toLocaleString("en-IN") + " / shed", X("Haan", "Yes", "हाँ"), "—", "rgShed"],
       [X("Aam ropai aur dobara", "Mango planting and replacement", "आम रोपाई और दोबारा"), "—", X("Band", "Off", "बंद"), "48.9%", ""],
       [X("Fencing pole badalna + pole fencing majdoori", "Fencing pole replacement + labour", "फेंसिंग पोल बदलना + मज़दूरी"), "—", X("Band", "Off", "बंद"), "41.4%", ""],
       [X("Drip", "Drip", "ड्रिप"), "—", X("Band", "Off", "बंद"), "—", ""],
