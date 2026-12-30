@@ -173,7 +173,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
 #lang[hidden]{display:none!important}
 .wmb{margin-top:5px;font-size:12px}.wmb .lnk{font-size:12px}#wadd{font-weight:600}.kmlmap3.wpick,.kmlmap3.wpick svg{cursor:crosshair}.mk3.w{width:22px;height:22px;background:#1565c0;color:#fff}
 .ic{width:14px;height:14px;vertical-align:-2px;display:inline-block}.kmllg{gap:3px 10px!important;font-size:11.5px!important;flex-wrap:nowrap!important;white-space:nowrap}.mk3{font:700 11px/1 Poppins,Arial,sans-serif;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}.mk3.d{width:22px;height:22px;background:#2e86c1;color:#fff}.mk3.g{width:18px;height:18px;border-radius:4px;background:#fff;color:#c0392b;border-color:#c0392b}.mk3.n{width:auto;height:auto;padding:2px 6px;border-radius:9px;background:rgba(29,59,34,.85);color:#fff;border-width:1px}
-</style>
+.knm{width:100%;max-width:220px}</style>
 </head>
 <body>
 <div class="wrap">
@@ -417,6 +417,8 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
   // desi paudhe 25 decimal (0.25 acre) par: aam wale kisaan ke liye fix (aam + desi = 1.25), baaki kisaan desi lagayein to 0.25. Pehle: sirf aam wale (0.25 acre) zameen par; aam + desi = 1.25 acre, baaki baans
   const dacOf = (r) => { const x = parseFloat(r.ac), z = isFinite(x) && x > 0 ? x : 1; const d = parseFloat(r.des); return (r.aam || (isFinite(d) && d > 0)) ? Math.min(0.25, Math.max(z - aacOf(r), 0)) : 0; };
   const listOn = () => !!(A.group && Array.isArray(A.fl) && A.fl.length);
+  // naqshe ke liye kisaan: samooh me list, akela kisaan me ek line (zameen, desi upar ke khano se)
+  const kRows = () => listOn() ? A.fl : A.kml && A.group === false ? [{ n: A.kn || "", ac: String(parseFloat((A.h || {}).acre) > 0 ? parseFloat(A.h.acre) : acre() || 0), aam: true, des: (A.h && A.h.des) || "" }] : A.fl || [];
   // baans na lagane wale kisaan (r.nob): unki baaki zameen fencing/saajhe kharche me, baans me nahi (Rajesh, 29 Dec)
   const nbAc = (wA) => listOn() ? A.fl.filter((r) => r.nob).reduce((a, r) => { const x = parseFloat(r.ac); return a + Math.max((isFinite(x) && x > 0 ? x : 0) - (wA ? aacOf(r) : 0) - dacOf(r), 0); }, 0) : 0;
   function applyList() {
@@ -486,7 +488,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const sp = []; const cosl = Math.cos(lat0 * Math.PI / 180);
     for (let gx = 0; gx < 7; gx++) for (let gy = 0; gy < 7; gy++) { const px = mnx + (mxx - mnx) * (gx + 0.5) / 7, py = mny + (mxy - mny) * (gy + 0.5) / 7; if (zone.some((rg) => inPoly(px, py, rg))) sp.push([Math.round((py / R) * 180 / Math.PI * 1e6) / 1e6, Math.round((px / (R * cosl)) * 180 / Math.PI * 1e6) / 1e6, Math.round(px - mnx), Math.round(mxy - py)]); }
     let clat = 0, clon = 0, cn = 0; pms.length && [...doc.getElementsByTagName("coordinates")].slice(0, 50).forEach((c) => c.textContent.trim().split(/\s+/).forEach((q) => { const [lo, la] = q.split(",").map(Number); if (isFinite(lo) && isFinite(la)) { clat += la; clon += lo; cn++; } }));
-    return { g: [mnx, mxy, lat0], sp, c: cn ? [Math.round(clat / cn * 1e5) / 1e5, Math.round(clon / cn * 1e5) / 1e5] : null, name: "", fl: names.map((k) => ({ n: fname[k], ac: String(Math.round(farmers[k] * 100) / 100), aam: false, aac: "", gaay: false, des: "" })), per: patch.length ? Math.round(patch.reduce((a, b) => a + b.per, 0)) : 0, pac: patch.length ? Math.round(patch.reduce((a, b) => a + b.ac, 0) * 100) / 100 : 0, w: Math.round(mxx - mnx), hgt: Math.round(mxy - mny), shapes };
+    return { g: [mnx, mxy, lat0], sp, c: cn ? [Math.round(clat / cn * 1e5) / 1e5, Math.round(clon / cn * 1e5) / 1e5] : null, name: "", fl: names.map((k) => ({ n: fname[k], ac: String(Math.round(farmers[k] * 100) / 100), aam: false, aac: "", gaay: false, des: "" })), per: patch.length ? Math.round(patch.reduce((a, b) => a + b.per, 0)) : 0, pac: patch.length ? Math.round(patch.reduce((a, b) => a + b.ac, 0) * 100) / 100 : 0, w: Math.round(mxx - mnx), hgt: Math.round(mxy - mny), shapes, fper: Math.round(items.filter((x) => !x.patch).reduce((a, b) => a + b.per, 0)) };
   }
   // ---- GIS: dhalaan, baarish, paas ka paani, mitti (muft public data, sirf lat/long jaata hai) ----
   const GIS_R = 500;
@@ -589,7 +591,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const sq = (x, y, w, props) => ({ type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [[ll(x - w, y - w), ll(x + w, y - w), ll(x + w, y + w), ll(x - w, y + w), ll(x - w, y - w)]] } });
     const oct = (x, y, rr, props) => { const c = []; for (let i = 0; i <= 8; i++) { const a = (i % 8) * Math.PI / 4; c.push(ll(x + rr * Math.cos(a), y + rr * Math.sin(a))); } return { type: "Feature", properties: props, geometry: { type: "Polygon", coordinates: [c] } }; };
     const md = (() => { try { const r0 = pickModel(); return r0 && !r0.stop ? r0.m : null; } catch (x) { return null; } })(), hasM = md === "m1" || md === "m3";
-    const f = A.fl || [], farm = k.shapes.filter((sh) => !sh.p), patch = k.shapes.filter((sh) => sh.p);
+    const f = kRows(), farm = k.shapes.filter((sh) => !sh.p), patch = k.shapes.filter((sh) => sh.p);
     const trees = [], zones = [], plots = [], fence = [];
     const byF = {}; farm.forEach((sh) => sh.r.forEach((rg) => { const a = area(rg); if (!byF[sh.i] || a > byF[sh.i].a) byF[sh.i] = { a, rg }; }));
     const boxes = {}; Object.keys(byF).forEach((fi) => { const r0 = f[fi - 1]; if (!r0) return; const [cx, cy] = cen(byF[fi].rg);
@@ -678,7 +680,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const k = A.kml; if (!k) return "";
     const pad = 10, W = k.w + pad * 2, H = k.hgt + pad * 2, sw = Math.max(W, H) / 300;
     const md = (() => { try { const r0 = pickModel(); return r0 && !r0.stop ? r0.m : null; } catch (x) { return null; } })(), hasM = md === "m1" || md === "m3";
-    const f = A.fl || [], area = (rg) => { let a = 0; for (let i = 0; i < rg.length - 1; i++) a += rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; return Math.abs(a) / 2; };
+    const f = kRows(), area = (rg) => { let a = 0; for (let i = 0; i < rg.length - 1; i++) a += rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; return Math.abs(a) / 2; };
     const cen = (rg) => { let a = 0, cx = 0, cy = 0; for (let i = 0; i < rg.length - 1; i++) { const c = rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; a += c; cx += (rg[i][0] + rg[i + 1][0]) * c; cy += (rg[i][1] + rg[i + 1][1]) * c; } return a ? [cx / (3 * a), cy / (3 * a)] : [rg[0][0], rg[0][1]]; };
     const pol = (rg) => rg.map((q) => q.join(",")).join(" ");
     let defs = "", body = "", labels = "";
@@ -709,7 +711,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       '<div class="hint">' + t(X("Aam/desi ke dabbe sirf andaaze ki jagah hain (plot ke beech me); asli jagah zameen dekhkar tay karein.", "Mango/native boxes are indicative (placed at the plot centre); fix actual spots on site.", "आम/देसी के डिब्बे सिर्फ़ अंदाज़े की जगह हैं (प्लॉट के बीच में); असली जगह ज़मीन देखकर तय करें।")) + "</div>";
     return '<div class="kmlbox"><div class="kmlleft"><div class="kmlmap3" id="kmap">' + svg + "</div>" + legend + "</div>" + '<div class="kmlinfo"><b>' + t(X("KML se bhara", "Filled from KML", "KML से भरा")) + "</b>" + (k.name ? ": " + esc(k.name) : "") + "<br>" +
       (k.per ? t(X("Patch seema", "Patch boundary", "पैच सीमा")) + ": " + k.pac + " acre, " + k.per.toLocaleString("en-IN") + " m " + t(X("(fencing isi lambai se)", "(fencing uses this length)", "(फेंसिंग इसी लंबाई से)")) + "<br>" : t(X("Patch ki seema KML me nahi mili, fencing chaukor maankar.", "No patch boundary in the KML; fencing assumes a square.", "पैच की सीमा KML में नहीं मिली, फेंसिंग चौकोर मानकर।")) + "<br>") +
-      t(X("Kisaan plot", "Farmer plots", "किसान प्लॉट")) + ": " + (A.fl || []).length + ". " + ((A.fl || []).some((r) => !/[A-Za-z\u0900-\u097F]{3,}\s/.test(String(r.n || "").replace(/^[^-]*-\s*/, "") + " ")) ? t(X("Ab list me naam, aam aur gaay tick karein.", "Now fill names and tick mango and cow in the list.", "अब लिस्ट में नाम, आम और गाय टिक करें।")) : "") +
+      (A.group === false ? t(X("Zameen", "Land", "ज़मीन")) + ": " + f[0].ac + " acre" + (k.fn > 1 ? " (" + k.fn + " " + t(X("plot/kisaan jode", "plots/farmers added", "प्लॉट/किसान जोड़े")) + ")" : "") : t(X("Kisaan plot", "Farmer plots", "किसान प्लॉट")) + ": " + (A.fl || []).length + ". " + ((A.fl || []).some((r) => !/[A-Za-z\u0900-\u097F]{3,}\s/.test(String(r.n || "").replace(/^[^-]*-\s*/, "") + " ")) ? t(X("Ab list me naam, aam aur gaay tick karein.", "Now fill names and tick mango and cow in the list.", "अब लिस्ट में नाम, आम और गाय टिक करें।")) : "")) +
       '<br><button type="button" class="lnk" id="kmlx">' + t(X("KML hatayein", "Remove KML", "KML हटाएं")) + "</button>" + gisHtml() + "</div></div>";
   }
   function flHtml() {
@@ -749,6 +751,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (!chosen) h += '<div class="hint">' + t(X("Pehle upar chuniye: akela kisaan ya samooh.", "First choose above: single farmer or group.", "पहले ऊपर चुनें: अकेला किसान या समूह।")) + "</div>";
     else {
       const fell = g && !(on("ac15") && on("f4"));
+      if (!g) h += '<div class="flbar"><label class="btn ghost kmlbtn">' + ICU + ' ' + t(X("KML/KMZ se bharein", "Fill from KML/KMZ", "KML/KMZ से भरें")) + '<input type="file" accept=".kml,.kmz" id="kmlin" hidden></label></div>' + (kmlMsg ? '<div class="hint warnline">' + esc(kmlMsg) + "</div>" : "") + kmlHtml();
       h += '<div class="ticks">';
       T.forEach(([k, lab, sc, sub, typ]) => {
         if (k === "core") return;
@@ -757,7 +760,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
         if (typ === "num" && g && listOn() && k !== "acre" && (k === "f4" || k === "m75" || k === "ac15")) return;
         if (typ === "num") { const nk = k === "f4" ? "kis" : k === "m75" ? "mk" : k === "ac15" ? "gac" : "acre", isK = nk === "kis" || nk === "mk", v = nk === "kis" ? kisN() : nk === "mk" ? mkN() : nk === "gac" ? gacN() : acre();
           const pc = nk === "mk" ? '<b class="pct' + (mPct() === null ? "" : mPct() >= 50 ? " ok" : " no") + '" id="mkpct">' + (mPct() === null ? "" : mPct() + "%") + "</b>" : "";
-          h += '<label class="tk nb' + (v !== null ? " on" : "") + '"><span>' + t(lab) + "<small>" + t(sub) + '</small><span class="nrow"><input type="number" inputmode="' + (isK ? "numeric" : "decimal") + '" min="0" step="' + (isK ? 1 : 0.1) + '" data-n="' + nk + '" value="' + (v !== null ? v : "") + '"' + (listOn() && nk !== "acre" ? " disabled" : "") + '" placeholder="' + (isK ? "0" : "0.0") + '"> ' + t(isK ? X("kisaan", "farmers", "किसान") : X("acre", "acres", "एकड़")) + pc + "</span></span></label>"; return; }
+          h += '<label class="tk nb' + (v !== null ? " on" : "") + '"><span>' + t(lab) + "<small>" + t(sub) + '</small><span class="nrow"><input type="number" inputmode="' + (isK ? "numeric" : "decimal") + '" min="0" step="' + (isK ? 1 : 0.1) + '" data-n="' + nk + '" value="' + (v !== null ? v : "") + '"' + (listOn() && nk !== "acre" ? " disabled" : "") + '" placeholder="' + (isK ? "0" : "0.0") + '"> ' + t(isK ? X("kisaan", "farmers", "किसान") : X("acre", "acres", "एकड़")) + pc + "</span></span></label>"; if (!g && nk === "acre") h += '<label class="tk nb' + ((A.kn || "").trim() ? " on" : "") + '"><span>' + t(X("Kisaan ka naam", "Farmer name", "किसान का नाम")) + '<small></small><span class="nrow"><input type="text" class="knm" data-n="kn" value="' + esc(A.kn || "") + '" placeholder="' + t(X("Naam likhein", "Type the name", "नाम लिखें")) + '"></span></span></label>'; return; }
         h += '<label class="tk' + (on(k) ? " on" : "") + '"><input type="checkbox" data-k="' + k + '"' + (on(k) ? " checked" : "") + "><span>" + t(lab) + (sub ? "<small>" + t(sub) + "</small>" : "") + "</span></label>";
       });
       h += "</div>";
@@ -1286,7 +1289,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const yes = t(X("Haan", "Yes", "हाँ")), no = t(X("Nahi", "No", "नहीं"));
     const dt = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     B.push({ t: "title", text: t(X("NBL Planning report", "NBL Planning report", "NBL प्लानिंग रिपोर्ट")) + (A.nm ? ": " + A.nm : "") });
-    B.push({ t: "kv", info: 1, sheet: "Saaraansh", rows: [[t(X("Patch ka naam", "Patch name", "पैच का नाम")), A.nm || "—"], [t(X("Gaon", "Village", "गाँव")), A.gaon || "—"], [t(X("Tareekh", "Date", "तारीख")), dt], [t(X("Kisaan", "Farmer", "किसान")), t(A.group ? X("Samooh", "Group", "समूह") : X("Akela", "Single", "अकेला"))], [t(X("Core / Buffer kshetra", "Core / buffer area", "कोर / बफर क्षेत्र")), on("core") ? yes : no], [t(X("Chuna model", "Chosen model", "चुना मॉडल")), m.code + " · " + t(m.name)]] });
+    B.push({ t: "kv", info: 1, sheet: "Saaraansh", rows: [[t(X("Patch ka naam", "Patch name", "पैच का नाम")), A.nm || "—"], ...(!A.group && (A.kn || "").trim() ? [[t(X("Kisaan ka naam", "Farmer name", "किसान का नाम")), A.kn.trim()]] : []), [t(X("Gaon", "Village", "गाँव")), A.gaon || "—"], [t(X("Tareekh", "Date", "तारीख")), dt], [t(X("Kisaan", "Farmer", "किसान")), t(A.group ? X("Samooh", "Group", "समूह") : X("Akela", "Single", "अकेला"))], [t(X("Core / Buffer kshetra", "Core / buffer area", "कोर / बफर क्षेत्र")), on("core") ? yes : no], [t(X("Chuna model", "Chosen model", "चुना मॉडल")), m.code + " · " + t(m.name)]] });
     const kp = Array.from(hs.querySelectorAll(".kpi")).map((e) => [rtx(e.querySelector(".kl")), rtx(e.querySelector(".kv")) + (e.querySelector(".ks") ? " (" + rtx(e.querySelector(".ks")) + ")" : "")]);
     if (kp.length) { B.push({ t: "h", text: t(X("Mukhya ginti", "Key numbers", "मुख्य गिनती")) }); B.push({ t: "kv", kpi: 1, sheet: "Saaraansh", rows: kp }); }
     B.push({ t: "h", text: t(X("Shartein", "Conditions", "शर्तें")) });
@@ -1666,11 +1669,13 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     if (el.dataset && el.dataset.fl !== undefined && el.type !== "checkbox") { const r = A.fl[+el.dataset.fl]; r[el.dataset.f] = el.value; applyList(); save(); document.getElementById("res").innerHTML = modelsHtml(); document.getElementById("hs").innerHTML = hsHtml(); const fc = document.getElementById("flchips"); if (fc) fc.innerHTML = flChips(); return; }
     if (el.dataset && el.dataset.n === "gac") { A.h = A.h || {}; A.h.acre = el.value; save(); el.closest(".tk").classList.toggle("on", gacN() !== null); document.getElementById("res").innerHTML = modelsHtml(); document.getElementById("hs").innerHTML = hsHtml(); return; }
     if (el.dataset && el.dataset.h) { A.h = A.h || {}; A.h[el.dataset.h] = el.value; if (el.dataset.h === "acre" && !A.group) A.acre = el.value; save(); if (A.group && el.dataset.h === "acre") { document.getElementById("qs").innerHTML = qHtml(); document.getElementById("res").innerHTML = modelsHtml(); } hsRefresh(); const I = hIn(pickModel().m); document.querySelectorAll("[data-h]").forEach((x) => { if (x !== el && A.h[x.dataset.h] === undefined && I[x.dataset.h] !== undefined && x.dataset.h !== "have") x.value = I[x.dataset.h]; }); return; }
-    if (el.dataset && el.dataset.r) { if (rDis()) return; RO[el.dataset.r] = el.value; try { localStorage.setItem(RK, JSON.stringify(RO)); } catch (x) {} srvRatesSave(); el.closest(".rt").classList.toggle("chg", parseFloat(el.value) !== R.find((q) => q[0] === el.dataset.r)[2]); hsRefresh(); return; } if (!el.dataset || !el.dataset.n) return; A[el.dataset.n] = el.value; save(); if (!["acre", "kis", "mk"].includes(el.dataset.n)) return; el.closest(".tk").classList.toggle("on", (el.dataset.n === "kis" ? kisN() : el.dataset.n === "mk" ? mkN() : acre()) !== null); const pe = document.getElementById("mkpct"); if (pe) { const p = mPct(); pe.textContent = p === null ? "" : p + "%"; pe.className = "pct" + (p === null ? "" : p >= 50 ? " ok" : " no"); } document.getElementById("res").innerHTML = modelsHtml(); if (A.h) { delete A.h[el.dataset.n]; if (el.dataset.n === "mk") delete A.h.ak; } document.getElementById("hs").innerHTML = hsHtml(); const b = document.getElementById("svbtn"); if (b) b.disabled = !((A.group === true || A.group === false) && !pickModel().stop); });
+    if (el.dataset && el.dataset.r) { if (rDis()) return; RO[el.dataset.r] = el.value; try { localStorage.setItem(RK, JSON.stringify(RO)); } catch (x) {} srvRatesSave(); el.closest(".rt").classList.toggle("chg", parseFloat(el.value) !== R.find((q) => q[0] === el.dataset.r)[2]); hsRefresh(); return; } if (!el.dataset || !el.dataset.n) return; A[el.dataset.n] = el.value; save(); if (el.dataset.n === "kn") { el.closest(".tk").classList.toggle("on", !!el.value.trim()); return; } if (!["acre", "kis", "mk"].includes(el.dataset.n)) return; el.closest(".tk").classList.toggle("on", (el.dataset.n === "kis" ? kisN() : el.dataset.n === "mk" ? mkN() : acre()) !== null); const pe = document.getElementById("mkpct"); if (pe) { const p = mPct(); pe.textContent = p === null ? "" : p + "%"; pe.className = "pct" + (p === null ? "" : p >= 50 ? " ok" : " no"); } document.getElementById("res").innerHTML = modelsHtml(); if (A.h) { delete A.h[el.dataset.n]; if (el.dataset.n === "mk") delete A.h.ak; } document.getElementById("hs").innerHTML = hsHtml(); const b = document.getElementById("svbtn"); if (b) b.disabled = !((A.group === true || A.group === false) && !pickModel().stop); });
   document.addEventListener("change", async (e) => {
     if (!e.target || e.target.id !== "kmlin" || !e.target.files || !e.target.files[0]) return;
     const f = e.target.files[0];
-    try { const k = kmlParse(await kmlText(f)); k.name = f.name; A.kml = { name: k.name, per: k.per, pac: k.pac, w: k.w, hgt: k.hgt, c: k.c, sp: k.sp, g: k.g, shapes: k.shapes }; setTimeout(gisRun, 50); A.fl = k.fl; if (A.group !== true) A.group = true; kmlMsg = ""; applyList(); save(); render(); }
+    try { const k = kmlParse(await kmlText(f)); k.name = f.name; A.kml = { name: k.name, per: k.per, pac: k.pac, w: k.w, hgt: k.hgt, c: k.c, sp: k.sp, g: k.g, shapes: k.shapes }; setTimeout(gisRun, 50); kmlMsg = "";
+      if (A.group === false) { const sum = Math.round(k.fl.reduce((a, r) => a + (parseFloat(r.ac) || 0), 0) * 100) / 100; if (!A.kml.per) { A.kml.per = k.fper; A.kml.pac = sum; } A.kml.fn = k.fl.length; A.acre = String(sum); A.h = A.h || {}; A.h.acre = String(sum); if (k.fl.length === 1 && k.fl[0].n && !/^Plot \d+$/.test(k.fl[0].n)) A.kn = k.fl[0].n; }
+      else { A.fl = k.fl; A.group = true; } applyList(); save(); render(); }
     catch (x) { kmlMsg = t(X("Ye file padh nahi paaye. KML ya KMZ file chunein jisme plot ki seema (polygon) ho.", "Could not read this file. Choose a KML or KMZ with plot boundaries (polygons).", "ये फ़ाइल पढ़ नहीं पाए। KML या KMZ फ़ाइल चुनें जिसमें प्लॉट की सीमा (पॉलीगॉन) हो।")); renderPick(); }
   });
   document.addEventListener("change", (e) => {
