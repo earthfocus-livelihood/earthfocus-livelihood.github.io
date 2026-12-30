@@ -173,7 +173,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
 #lang[hidden]{display:none!important}
 .wmb{margin-top:5px;font-size:12px}.wmb .lnk{font-size:12px}#wadd{font-weight:600}.kmlmap3.wpick,.kmlmap3.wpick svg{cursor:crosshair}.mk3.w{width:22px;height:22px;background:#1565c0;color:#fff}
 .ic{width:14px;height:14px;vertical-align:-2px;display:inline-block}.kmllg{gap:3px 10px!important;font-size:11.5px!important;flex-wrap:nowrap!important;white-space:nowrap}.mk3{font:700 11px/1 Poppins,Arial,sans-serif;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}.mk3.d{width:22px;height:22px;background:#2e86c1;color:#fff}.mk3.g{width:18px;height:18px;border-radius:4px;background:#fff;color:#c0392b;border-color:#c0392b}.mk3.n{width:auto;height:auto;padding:2px 6px;border-radius:9px;background:rgba(29,59,34,.85);color:#fff;border-width:1px}
-.knm{width:100%;max-width:220px}</style>
+.knm{width:100%;max-width:220px}.zwhy summary{cursor:pointer;color:#2f5d34;font-weight:600}.zwhy ul{margin:4px 0 0;padding-left:18px}.zwhy li{margin:2px 0}</style>
 </head>
 <body>
 <div class="wrap">
@@ -498,6 +498,15 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     done();
     const jget = async (u, opt) => { const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000); try { const r = await fetch(u, Object.assign({ signal: ctl.signal }, opt || {})); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); } finally { clearTimeout(tm); } };
     const jobs = [
+      // ghana grid (lagbhag 15 m, max 300 bindu): har hisse ki dhalaan, jagah chunne ke liye (Rajesh 30 Dec)
+      (async () => { try { if (!k.g || !k.shapes) return; const G = wGeo(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const rgs = k.shapes.flatMap((sh) => sh.r); rgs.forEach((rg) => rg.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }));
+        const inR = (x, y, rg) => { let c = false; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+        let st = 15, P = []; for (let it = 0; it < 6; it++) { P = []; for (let x = x0 + st / 2; x < x1; x += st) for (let y = y0 + st / 2; y < y1; y += st) if (rgs.some((rg) => inR(x, y, rg))) P.push([Math.round(x), Math.round(y)]); if (P.length <= 300) break; st *= 1.3; }
+        if (P.length < 4) return; const Z = [];
+        for (let i = 0; i < P.length; i += 100) { const ch = P.slice(i, i + 100).map(([x, y]) => G.ll(x, y)); const d = await jget("https://api.open-meteo.com/v1/elevation?latitude=" + ch.map((q) => q[1].toFixed(6)).join(",") + "&longitude=" + ch.map((q) => q[0].toFixed(6)).join(",")); (d.elevation || []).forEach((v) => Z.push(v)); }
+        if (Z.length !== P.length) throw 0; g.eg = { s: Math.round(st * 10) / 10, p: P.map((q, i) => [q[0], q[1], Math.round(Z[i] * 10) / 10]) }; delete zG.c;
+        let lo = 0; g.eg.p.forEach((q, i) => { if (q[2] < g.eg.p[lo][2]) lo = i; }); if (g.el && !g.el.err) { g.el.lx = g.eg.p[lo][0]; g.el.ly = g.eg.p[lo][1]; }
+      } catch (x) { g.eg = { err: 1 }; } save(); renderPick(); })(),
       (async () => { try { const pts = (k.sp && k.sp.length ? k.sp : [[lat, lon, 0, 0]]).slice(0, 80); const d = await jget("https://api.open-meteo.com/v1/elevation?latitude=" + pts.map((p) => p[0]).join(",") + "&longitude=" + pts.map((p) => p[1]).join(","));
         const el = d.elevation || []; let lo = 0, hi = 0; el.forEach((v, i) => { if (v < el[lo]) lo = i; if (v > el[hi]) hi = i; });
         const dist = Math.hypot(pts[hi][2] - pts[lo][2], pts[hi][3] - pts[lo][3]) || 1;
@@ -594,9 +603,8 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const f = kRows(), farm = k.shapes.filter((sh) => !sh.p), patch = k.shapes.filter((sh) => sh.p);
     const trees = [], zones = [], plots = [], fence = [];
     const byF = {}; farm.forEach((sh) => sh.r.forEach((rg) => { const a = area(rg); if (!byF[sh.i] || a > byF[sh.i].a) byF[sh.i] = { a, rg }; }));
-    const boxes = {}; Object.keys(byF).forEach((fi) => { const r0 = f[fi - 1]; if (!r0) return; const [cx, cy] = cen(byF[fi].rg);
-      const mA = hasM && r0.aam ? aacOf(r0) : 0, dA = (r0.aam && hasM) || parseFloat(r0.des) > 0 ? dacOf(r0) : 0, ms = Math.sqrt(mA * 4046.86), ds = Math.sqrt(dA * 4046.86);
-      boxes[fi] = { m: mA ? [cx - ms / 2, cy - ms / 2, cx + ms / 2, cy + ms / 2] : null, d: dA ? (mA ? [cx + ms / 2, cy + ms / 2 - ds, cx + ms / 2 + ds, cy + ms / 2] : [cx - ds / 2, cy - ds / 2, cx + ds / 2, cy + ds / 2]) : null, rg: byF[fi].rg }; });
+    zSrc = "c"; zA = []; const ZW = zWater(); const boxes = {}; Object.keys(byF).forEach((fi) => { const r0 = f[fi - 1]; if (!r0) return;
+      const mA = hasM && r0.aam ? aacOf(r0) : 0, dA = (r0.aam && hasM) || parseFloat(r0.des) > 0 ? dacOf(r0) : 0; const zb = zBox(byF[fi].rg, mA, dA, ZW); boxes[fi] = { m: zb.m, d: zb.d, rg: byF[fi].rg }; });
     const inB = (b, x, y) => b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
     const bS = Math.sqrt(4046.86 / Math.max(rv("bDen"), 1)), mS = Math.sqrt(4046.86 / Math.max(rv("mDen"), 1));
     farm.forEach((sh) => sh.r.forEach((rg) => {
@@ -606,6 +614,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       if (bx && bx.m) { for (let x = bx.m[0] + mS / 2; x < bx.m[2]; x += mS) for (let y = bx.m[1] + mS / 2; y < bx.m[3]; y += mS) if (inP(x, y, rg)) zones.push(sq(x, y, mS / 2, { c: "#f5b041" })), trees.push(oct(x, y, 1.4, { c: "#ff8f00", h: 3 })); }
       if (bx && bx.d) { const nd = Math.max(parseInt(f[sh.i - 1].des) || 100, 1), dS = Math.sqrt(((bx.d[2] - bx.d[0]) * (bx.d[3] - bx.d[1])) / nd); for (let x = bx.d[0] + dS / 2; x < bx.d[2]; x += dS) for (let y = bx.d[1] + dS / 2; y < bx.d[3]; y += dS) if (inP(x, y, rg)) zones.push(sq(x, y, dS / 2, { c: "#8e7cc3" })), trees.push(oct(x, y, 1.1, { c: "#9575cd", h: 3.5 })); }
     }));
+    { const GR = zGrid(); if (GR) GR.pts.forEach((q) => { if (q.sl > 5) zones.push(sq(q.x, q.y, GR.s / 2 * 0.9, { c: "#e57373" })); }); }
     const gap = Math.max(rv("fGap"), 0.5);
     patch.forEach((sh) => sh.r.forEach((rg) => { for (let i = 0; i < rg.length - 1; i++) { const [ax, ay] = rg[i], [bx2, by2] = rg[i + 1], L = Math.hypot(bx2 - ax, by2 - ay); for (let d = 0; d < L; d += gap) { const tt = d / L; fence.push(sq(ax + (bx2 - ax) * tt, ay + (by2 - ay) * tt, 0.12, { c: "#eeeeee", h: 1.8 })); } const nx = -(by2 - ay) / (L || 1) * 0.05, ny = (bx2 - ax) / (L || 1) * 0.05; fence.push({ type: "Feature", properties: { c: "#b0bec5", h: 1.5, o: 1 }, geometry: { type: "Polygon", coordinates: [[ll(ax + nx, ay + ny), ll(bx2 + nx, by2 + ny), ll(bx2 - nx, by2 - ny), ll(ax - nx, ay - ny), ll(ax + nx, ay + ny)]] } }); } }));
     const el = k.gis && k.gis.el, dab = el && !el.err && el.lx !== undefined ? [sq(el.lx, el.ly, 12, { c: "#2e86c1" })] : [];
@@ -676,6 +685,54 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       });
     }).catch(() => { kfail = true; });
   }
+
+  // naqshe par aam/desi ki jagah (Rajesh 30 Dec: "reason bhi ki wahi kyo"): aam paani ke sabse paas (aapka T nishaan, warna sabse neecha bindu D jahan dabri), desi aam ke bagal paani se door wali taraf, baaki baans
+  let zSrc = "c", zA = [];
+  // grid se har bindu ki dhalaan (%) : padosi bindu se
+  const zG = {};
+  function zGrid() { const g = A.kml && A.kml.gis && A.kml.gis.eg; if (!g || g.err || !g.p) return null; if (zG.c && zG.c.src === g) return zG.c.v;
+    const m = {}, s = g.s; g.p.forEach((q) => (m[q[0] + "," + q[1]] = q[2])); const near = (x, y) => { let b = null, bd = 1e9; for (const q of g.p) { const d = Math.abs(q[0] - x) + Math.abs(q[1] - y); if (d < bd) { bd = d; b = q; } } return bd <= s * 0.6 ? b : null; };
+    const pts = g.p.map((q) => { const e = near(q[0] + s, q[1]), w = near(q[0] - s, q[1]), n = near(q[0], q[1] - s), so = near(q[0], q[1] + s);
+      const gx = e && w ? (e[2] - w[2]) / (2 * s) : e ? (e[2] - q[2]) / s : w ? (q[2] - w[2]) / s : 0, gy = n && so ? (so[2] - n[2]) / (2 * s) : so ? (so[2] - q[2]) / s : n ? (q[2] - n[2]) / s : 0;
+      return { x: q[0], y: q[1], z: q[2], sl: Math.round(Math.hypot(gx, gy) * 1000) / 10 }; });
+    const zs = pts.map((q) => q.z), v = { s, pts, zmin: Math.min(...zs), zmax: Math.max(...zs), steep: Math.round(pts.filter((q) => q.sl > 5).length / pts.length * 100), flat: Math.round(pts.filter((q) => q.sl < 2).length / pts.length * 100) };
+    zG.c = { src: g, v }; return v; }
+  function zWater() { const k = A.kml, P = []; if (!k) return P; try { const G = wGeo(); (k.wm || []).forEach((q) => P.push({ k: "t", p: G.loc(q) })); } catch (x) {} const el = k.gis && k.gis.el; if (el && !el.err && el.lx !== undefined) P.push({ k: "d", p: [el.lx, el.ly] }); return P; }
+  function zBox(rg, mA, dA, W) {
+    const inP = (x, y) => { let c = false; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    let a = 0, cx = 0, cy = 0; for (let i = 0; i < rg.length - 1; i++) { const c = rg[i][0] * rg[i + 1][1] - rg[i + 1][0] * rg[i][1]; a += c; cx += (rg[i][0] + rg[i + 1][0]) * c; cy += (rg[i][1] + rg[i + 1][1]) * c; } if (a) { cx /= 3 * a; cy /= 3 * a; } else { cx = rg[0][0]; cy = rg[0][1]; }
+    const ms = Math.sqrt(mA * 4046.86), ds = Math.sqrt(dA * 4046.86);
+    let P = null, bd = 1e18; (W || []).forEach((w) => { const d = Math.hypot(w.p[0] - cx, w.p[1] - cy); const pr = w.k === "t" ? 0 : 1; if (!P || pr < P.pr || (pr === P.pr && d < bd)) { P = { p: w.p, k: w.k, pr }; bd = d; } });
+    let mx = cx, my = cy, src = "c"; const GR = zGrid();
+    if (GR && mA) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; rg.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+      const st = Math.max(ms / 6, 4), h = ms * 0.35, zr = Math.max(GR.zmax - GR.zmin, 1); let best = 1e18, bs = null;
+      for (let x = x0; x <= x1; x += st) for (let y = y0; y <= y1; y += st) { if (!inP(x, y) || !inP(x - h, y - h) || !inP(x + h, y - h) || !inP(x - h, y + h) || !inP(x + h, y + h)) continue;
+        let n = 0, sS = 0, sZ = 0; GR.pts.forEach((q) => { if (Math.abs(q.x - x) <= ms / 2 + GR.s / 2 && Math.abs(q.y - y) <= ms / 2 + GR.s / 2) { n++; sS += q.sl; sZ += q.z; } });
+        if (!n) { let b = null, bd = 1e18; GR.pts.forEach((q) => { const d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; b = q; } }); n = 1; sS = b.sl; sZ = b.z; }
+        const sc = (P ? Math.hypot(x - P.p[0], y - P.p[1]) / ms : 0) + (sS / n) / 2 + (sZ / n - GR.zmin) / zr; if (sc < best) { best = sc; mx = x; my = y; bs = { sl: Math.round(sS / n * 10) / 10 }; } }
+      if (bs) { src = "g"; zA.push(bs.sl); } }
+    if (P && mA && src === "c") { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; rg.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+      const st = Math.max(ms / 6, 4), h = ms * 0.35; let best = 1e18;
+      for (let x = x0; x <= x1; x += st) for (let y = y0; y <= y1; y += st) { if (!inP(x, y) || !inP(x - h, y - h) || !inP(x + h, y - h) || !inP(x - h, y + h) || !inP(x + h, y + h)) continue; const d = Math.hypot(x - P.p[0], y - P.p[1]); if (d < best) { best = d; mx = x; my = y; } }
+      if (best < 1e18) src = P.k; }
+    const m = mA ? [mx - ms / 2, my - ms / 2, mx + ms / 2, my + ms / 2] : null; let d = null;
+    if (dA) { if (!mA) d = [cx - ds / 2, cy - ds / 2, cx + ds / 2, cy + ds / 2];
+      else if (src === "c") d = [mx + ms / 2, my + ms / 2 - ds, mx + ms / 2 + ds, my + ms / 2];
+      else { const ux = mx - P.p[0], uy = my - P.p[1]; if (Math.abs(ux) >= Math.abs(uy)) d = ux >= 0 ? [mx + ms / 2, my - ds / 2, mx + ms / 2 + ds, my + ds / 2] : [mx - ms / 2 - ds, my - ds / 2, mx - ms / 2, my + ds / 2]; else d = uy >= 0 ? [mx - ds / 2, my + ms / 2, mx + ds / 2, my + ms / 2 + ds] : [mx - ds / 2, my - ms / 2 - ds, mx + ds / 2, my - ms / 2]; } }
+    if (mA && src !== "c" && zSrc !== "g") zSrc = src === "g" ? "g" : src === "t" || zSrc !== "t" ? src : zSrc; if (src === "g") zSrc = "g"; if (src === "g" && P) zA.pk = P.k;
+    return { m, d };
+  }
+  function zWhy() {
+    const GR = zGrid(), aS = zA.length ? Math.round(zA.reduce((a, b) => a + b, 0) / zA.length * 10) / 10 : null;
+    if (zSrc === "g" && GR) return [[X("Aam", "Mango", "आम"), t(X("GIS se: plot ka sabse samtal aur neeche wala hissa chuna", "From GIS: the flattest, lowest part of the plot", "GIS से: प्लॉट का सबसे समतल और नीचे वाला हिस्सा चुना")) + (aS !== null ? " (" + t(X("dhalaan lagbhag", "slope about", "ढलान लगभग")) + " " + aS + "%)" : "") + (zA.pk ? ", " + t(zA.pk === "t" ? X("aapke paani ke nishaan (T) ke paas", "near your water mark (T)", "आपके पानी के निशान (T) के पास") : X("neeche bindu D (dabri) ki taraf", "towards the low point D (pond)", "नीचे बिंदु D (डबरी) की तरफ़")) : "") + ". " + t(X("Samtal zameen par paani aur mitti tikti hai, aam ke thale aur drip theek chalte hain; neeche hisse me nami zyada. Aam ko pehle 3 saal niyamit sinchai chahiye.", "Flat land holds water and soil, so basins and drip work well; the low part stays moister. Mango needs regular watering for 3 years.", "समतल ज़मीन पर पानी और मिट्टी टिकती है, आम के थाले और ड्रिप ठीक चलते हैं; नीचे हिस्से में नमी ज़्यादा। आम को पहले 3 साल नियमित सिंचाई चाहिए।"))],
+      [X("Desi", "Native", "देसी"), t(X("Aam ke bagal, paani se door wali taraf. Desi paudhe sthaniya hain aur kam paani me chal jaate hain.", "Beside the mango, away from water. Native species are local and manage on little water.", "आम के बगल, पानी से दूर वाली तरफ़। देसी पौधे स्थानीय हैं और कम पानी में चल जाते हैं।"))],
+      [X("Baans", "Bamboo", "बांस"), t(X("Baaki zameen, jisme tez dhalaan (5% se zyada) wale hisse bhi aate hain: patch ka " + GR.steep + "% hissa tez dhalaan, " + GR.flat + "% samtal (2% se kam). Baans ki ghani jaden dhalaan par mitti ka katav aur baarish ka behaav rokti hain.", "The rest, including steep parts (over 5%): " + GR.steep + "% of the patch is steep, " + GR.flat + "% flat (under 2%). Bamboo's dense roots hold soil and slow runoff on slopes.", "बाकी ज़मीन, जिसमें तेज़ ढलान (5% से ज़्यादा) वाले हिस्से भी आते हैं: पैच का " + GR.steep + "% हिस्सा तेज़ ढलान, " + GR.flat + "% समतल (2% से कम)। बांस की घनी जड़ें ढलान पर मिट्टी का कटाव और बारिश का बहाव रोकती हैं।"))],
+      [X("Data", "Data", "डेटा"), t(X("Oonchai Open-Meteo (Copernicus 90 m DEM) se, " + GR.pts.length + " bindu har " + Math.round(GR.s) + " m par. 90 m data me chhote plot ke andar ka fark mota andaza hai.", "Elevation from Open-Meteo (Copernicus 90 m DEM), " + GR.pts.length + " points every " + Math.round(GR.s) + " m. With 90 m data, differences inside a small plot are rough.", "ऊंचाई Open-Meteo (Copernicus 90 m DEM) से, " + GR.pts.length + " बिंदु हर " + Math.round(GR.s) + " m पर। 90 m डेटा में छोटे प्लॉट के अंदर का फ़र्क मोटा अंदाज़ा है।"))]];
+    const ws = zSrc === "t" ? X("aapke lagaye paani ke nishaan (T) ke sabse paas", "nearest to your water mark (T)", "आपके लगाए पानी के निशान (T) के सबसे पास") : zSrc === "d" ? X("zameen ke sabse neeche bindu (D) ki taraf, jahan dabri banegi aur nami sabse zyada rehti hai", "towards the lowest point (D), where the pond goes and soil stays moistest", "ज़मीन के सबसे नीचे बिंदु (D) की तरफ़, जहाँ डबरी बनेगी और नमी सबसे ज़्यादा रहती है") : X("plot ke beech me, kyonki paani ka bindu abhi nahi mila (GIS jaanch ya T nishaan ke baad jagah badlegi)", "at the plot centre, as no water point is known yet (it moves after the GIS check or a T mark)", "प्लॉट के बीच में, क्योंकि पानी का बिंदु अभी नहीं मिला (GIS जाँच या T निशान के बाद जगह बदलेगी)");
+    return [[X("Aam", "Mango", "आम"), t(ws) + ". " + t(X("Aam ko pehle 3 saal niyamit sinchai (drip) chahiye: paani paas ho to pipe chhoti, kharcha kam, aur garmi me paudhe bachte hain.", "Mango needs regular (drip) watering for the first 3 years: water close by means shorter pipes, lower cost and better summer survival.", "आम को पहले 3 साल नियमित सिंचाई (ड्रिप) चाहिए: पानी पास हो तो पाइप छोटी, खर्च कम, और गर्मी में पौधे बचते हैं।"))],
+      [X("Desi", "Native", "देसी"), t(X("Aam ke bagal, paani se door wali taraf. Desi paudhe sthaniya hain aur kam paani me chal jaate hain, isliye paani ki jagah aam ke liye bachti hai.", "Beside the mango, on the side away from water. Native species are local and manage on little water, so the water-side stays for mango.", "आम के बगल, पानी से दूर वाली तरफ़। देसी पौधे स्थानीय हैं और कम पानी में चल जाते हैं, इसलिए पानी की जगह आम के लिए बचती है।"))],
+      [X("Baans", "Bamboo", "बांस"), t(X("Baaki zameen, khaaskar dhalaan aur seema ki taraf. Baans ki ghani jaden mitti ka katav aur baarish ka behaav rokti hain, kam upjaau zameen me bhi chalta hai, aur seema par hawa rokta hai.", "The rest of the land, especially slopes and edges. Bamboo's dense roots hold soil and slow runoff, it grows on poorer land, and on the edge it acts as a windbreak.", "बाकी ज़मीन, ख़ासकर ढलान और सीमा की तरफ़। बांस की घनी जड़ें मिट्टी का कटाव और बारिश का बहाव रोकती हैं, कम उपजाऊ ज़मीन में भी चलता है, और सीमा पर हवा रोकता है।"))]];
+  }
   function kmlHtml() {
     const k = A.kml; if (!k) return "";
     const pad = 10, W = k.w + pad * 2, H = k.hgt + pad * 2, sw = Math.max(W, H) / 300;
@@ -687,15 +744,17 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     const farm = k.shapes.filter((sh) => !sh.p), patch = k.shapes.filter((sh) => sh.p);
     // baans = poora plot hara
     farm.forEach((sh) => sh.r.forEach((rg) => (body += '<polygon points="' + pol(rg) + '" fill="' + (f[sh.i - 1] && f[sh.i - 1].nob ? "#ece6d6" : "#cfe5c7") + '" stroke="#2f5d34" stroke-width="' + 1.1 * sw + '"/>')));
-    // aam aur desi: har kisaan ke sabse bade plot me, plot ke andar kaatkar
+    // aam aur desi: zBox se (paani ke paas), plot ke andar kaatkar
+    zSrc = "c"; zA = []; const ZW = zWater();
     const byF = {}; farm.forEach((sh) => sh.r.forEach((rg) => { const a = area(rg); if (!byF[sh.i] || a > byF[sh.i].a) byF[sh.i] = { a, rg }; }));
     Object.keys(byF).forEach((fi) => { const r0 = f[fi - 1]; if (!r0) return; const { rg } = byF[fi]; const [cx, cy] = cen(rg); const id = "kc" + fi;
       const mA = hasM && r0.aam ? aacOf(r0) : 0, dA = (r0.aam && hasM) || parseFloat(r0.des) > 0 ? dacOf(r0) : 0;
       if (!mA && !dA) return;
       defs += '<clipPath id="' + id + '"><polygon points="' + pol(rg) + '"/></clipPath>';
-      const ms = Math.sqrt(mA * 4046.86), ds = Math.sqrt(dA * 4046.86);
-      if (mA) body += '<rect clip-path="url(#' + id + ')" x="' + (cx - ms / 2) + '" y="' + (cy - ms / 2) + '" width="' + ms + '" height="' + ms + '" fill="#f5b041" stroke="#b9770e" stroke-width="' + 0.8 * sw + '"/>';
-      if (dA) body += '<rect clip-path="url(#' + id + ')" x="' + (mA ? cx + ms / 2 : cx - ds / 2) + '" y="' + (mA ? cy + ms / 2 - ds : cy - ds / 2) + '" width="' + ds + '" height="' + ds + '" fill="#b39ddb" stroke="#6a4fa0" stroke-width="' + 0.8 * sw + '"/>'; });
+      const zb = zBox(rg, mA, dA, ZW), ms = Math.sqrt(mA * 4046.86), ds = Math.sqrt(dA * 4046.86);
+      if (mA) body += '<rect clip-path="url(#' + id + ')" x="' + zb.m[0] + '" y="' + zb.m[1] + '" width="' + ms + '" height="' + ms + '" fill="#f5b041" stroke="#b9770e" stroke-width="' + 0.8 * sw + '"/>';
+      if (dA) body += '<rect clip-path="url(#' + id + ')" x="' + zb.d[0] + '" y="' + zb.d[1] + '" width="' + ds + '" height="' + ds + '" fill="#b39ddb" stroke="#6a4fa0" stroke-width="' + 0.8 * sw + '"/>'; });
+    { const GR = zGrid(); if (GR) GR.pts.forEach((q) => { if (q.sl > 5) body += '<rect x="' + (q.x - GR.s / 2) + '" y="' + (q.y - GR.s / 2) + '" width="' + GR.s + '" height="' + GR.s + '" fill="#c0392b" fill-opacity="0.22"/>'; }); }
     // fencing + gate
     patch.forEach((sh) => sh.r.forEach((rg) => (body += '<polygon points="' + pol(rg) + '" fill="none" stroke="#c0392b" stroke-width="' + 2.4 * sw + '" stroke-dasharray="' + 6 * sw + " " + 2.5 * sw + '"/>')));
     const ring = patch.length ? patch[0].r.reduce((a, b) => (area(b) > area(a) ? b : a)) : null;
@@ -706,9 +765,9 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     farm.forEach((sh) => { const b = byF[sh.i]; if (!b || sh.r.indexOf(b.rg) < 0) return; const [cx, cy] = cen(b.rg); labels += '<text x="' + cx + '" y="' + (cy - Math.sqrt((hasM && f[sh.i - 1] && f[sh.i - 1].aam ? aacOf(f[sh.i - 1]) : 0) * 4046.86) / 2 - 4 * sw) + '" font-size="' + 11 * sw + '" text-anchor="middle" fill="#1d3b22" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="' + 3 * sw + '">' + sh.i + "</text>"; });
     const svg = '<svg class="kmlmap" viewBox="' + -pad + " " + -pad + " " + W + " " + H + '" preserveAspectRatio="xMidYMid meet"><defs>' + defs + "</defs>" + body + labels + "</svg>";
     const lg = (c, b, txt) => '<span class="lgi"><i style="background:' + c + ";border-color:" + b + '"></i>' + t(txt) + "</span>";
-    const legend = '<div class="kmllg">' + lg("#cfe5c7", "#2f5d34", X("Baans", "Bamboo", "बांस")) + ((A.fl || []).some((r) => r.nob) ? lg("#ece6d6", "#2f5d34", X("Bina baans", "No bamboo", "बिना बांस")) : "") + (hasM ? lg("#f5b041", "#b9770e", X("Aam 1 acre", "Mango 1 acre", "आम 1 एकड़")) : "") + lg("#b39ddb", "#6a4fa0", X("Desi 0.25 acre", "Natives 0.25 acre", "देसी 0.25 एकड़")) + '<span class="lgi"><i style="background:none;border:2px dashed #c0392b"></i>' + t(X("Fencing", "Fencing", "फेंसिंग")) + '</span><span class="lgi"><b style="color:#c0392b">G</b> ' + t(X("Gate", "Gate", "गेट")) + '</span><span class="lgi"><b style="color:#1b4f72">D</b> ' + t(X("Dabri", "Dabri", "डबरी")) + "</span>" + ((k.wm || []).length ? '<span class="lgi"><b style="color:#1565c0">T</b> ' + t(X("Talab", "Pond", "तालाब")) + "</span>" : "") + "</div>" +
+    const legend = '<div class="kmllg">' + lg("#cfe5c7", "#2f5d34", X("Baans", "Bamboo", "बांस")) + ((A.fl || []).some((r) => r.nob) ? lg("#ece6d6", "#2f5d34", X("Bina baans", "No bamboo", "बिना बांस")) : "") + (hasM ? lg("#f5b041", "#b9770e", X("Aam 1 acre", "Mango 1 acre", "आम 1 एकड़")) : "") + lg("#b39ddb", "#6a4fa0", X("Desi 0.25 acre", "Natives 0.25 acre", "देसी 0.25 एकड़")) + (zGrid() && zGrid().steep ? lg("rgba(192,57,43,.3)", "#c0392b", X("Tez dhalaan 5%+", "Steep 5%+", "तेज़ ढलान 5%+")) : "") + '<span class="lgi"><i style="background:none;border:2px dashed #c0392b"></i>' + t(X("Fencing", "Fencing", "फेंसिंग")) + '</span><span class="lgi"><b style="color:#c0392b">G</b> ' + t(X("Gate", "Gate", "गेट")) + '</span><span class="lgi"><b style="color:#1b4f72">D</b> ' + t(X("Dabri", "Dabri", "डबरी")) + "</span>" + ((k.wm || []).length ? '<span class="lgi"><b style="color:#1565c0">T</b> ' + t(X("Talab", "Pond", "तालाब")) + "</span>" : "") + "</div>" +
       (k.g ? "" : '<div class="hint">' + t(X("Satellite 3D ke liye KML dobara daalein.", "Re-load the KML for the satellite 3D view.", "सैटेलाइट 3D के लिए KML दोबारा डालें।")) + "</div>") +
-      '<div class="hint">' + t(X("Aam/desi ke dabbe sirf andaaze ki jagah hain (plot ke beech me); asli jagah zameen dekhkar tay karein.", "Mango/native boxes are indicative (placed at the plot centre); fix actual spots on site.", "आम/देसी के डिब्बे सिर्फ़ अंदाज़े की जगह हैं (प्लॉट के बीच में); असली जगह ज़मीन देखकर तय करें।")) + "</div>";
+      '<details class="hint zwhy"><summary>' + t(X("Ye jagah kyon? (aadhaar)", "Why these spots? (basis)", "ये जगह क्यों? (आधार)")) + '</summary><ul>' + zWhy().map(([a, b]) => '<li><b>' + t(a) + ':</b> ' + esc(b) + '</li>').join('') + '<li>' + t(X("Ye naqsha yojana ka sujhav hai; asli jagah kisaan se baat karke aur zameen dekhkar tay karein.", "This map is a planning suggestion; fix actual spots with the farmer, on site.", "ये नक्शा योजना का सुझाव है; असली जगह किसान से बात करके और ज़मीन देखकर तय करें।")) + '</li></ul></details>';
     return '<div class="kmlbox"><div class="kmlleft"><div class="kmlmap3" id="kmap">' + svg + "</div>" + legend + "</div>" + '<div class="kmlinfo"><b>' + t(X("KML se bhara", "Filled from KML", "KML से भरा")) + "</b>" + (k.name ? ": " + esc(k.name) : "") + "<br>" +
       (k.per ? t(X("Patch seema", "Patch boundary", "पैच सीमा")) + ": " + k.pac + " acre, " + k.per.toLocaleString("en-IN") + " m " + t(X("(fencing isi lambai se)", "(fencing uses this length)", "(फेंसिंग इसी लंबाई से)")) + "<br>" : t(X("Patch ki seema KML me nahi mili, fencing chaukor maankar.", "No patch boundary in the KML; fencing assumes a square.", "पैच की सीमा KML में नहीं मिली, फेंसिंग चौकोर मानकर।")) + "<br>") +
       (A.group === false ? t(X("Zameen", "Land", "ज़मीन")) + ": " + f[0].ac + " acre" + (k.fn > 1 ? " (" + k.fn + " " + t(X("plot/kisaan jode", "plots/farmers added", "प्लॉट/किसान जोड़े")) + ")" : "") : t(X("Kisaan plot", "Farmer plots", "किसान प्लॉट")) + ": " + (A.fl || []).length + ". " + ((A.fl || []).some((r) => !/[A-Za-z\u0900-\u097F]{3,}\s/.test(String(r.n || "").replace(/^[^-]*-\s*/, "") + " ")) ? t(X("Ab list me naam, aam aur gaay tick karein.", "Now fill names and tick mango and cow in the list.", "अब लिस्ट में नाम, आम और गाय टिक करें।")) : "")) +
@@ -1299,6 +1358,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       const kk = A.kml, plots = (kk.shapes || []).length;
       B.push({ t: "kv", sheet: "Saaraansh", rows: [[t(X("KML file", "KML file", "KML फ़ाइल")), kk.name || "—"], [t(X("Patch seema", "Patch boundary", "पैच सीमा")), (kk.pac || "—") + " acre · " + (kk.per ? Math.round(kk.per).toLocaleString("en-IN") + " m" : "—")], [t(X("Kisaan plot", "Farmer plots", "किसान प्लॉट")), String(plots)]] });
       (await rMaps()).forEach((im) => B.push({ t: "img", src: im.src, w: im.w, h: im.h, el: im.el, cap: im.cap }));
+      B.push({ t: "kv", sheet: "Naqsha aadhaar", rows: zWhy().map(([a, b]) => [t(a), b]) });
       // rang ki jaankari naqshe ke caption me
     }
     if (listOn()) {
