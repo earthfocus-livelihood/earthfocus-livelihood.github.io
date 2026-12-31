@@ -238,12 +238,12 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     m2a: { code: "2A", name: X("Model 2A: Sirf baans, bada tukda", "Model 2A: Bamboo only, large plot", "मॉडल 2A: केवल बांस, बड़ा टुकड़ा"),
       line: X("Samooh, aam ke liye taiyaar ya upyukt nahi", "Group not ready for or suited to mango", "समूह, आम के लिए तैयार या उपयुक्त नहीं"),
       pre: X("Samooh; koi bhi kshetra; kisaan aam ke liye taiyaar ya upyukt nahi; paani wale tukde ko prathmikta", "Group; any area; farmers not ready for or suited to mango; plots with water come first", "समूह; कोई भी क्षेत्र; किसान आम के लिए तैयार या उपयुक्त नहीं; पानी वाले टुकड़े को प्राथमिकता"),
-      plant: X("Baans, fencing", "Bamboo, fencing", "बांस, फेंसिंग"), water: X("Paani ka koi kaam nahi", "No water works", "पानी का कोई काम नहीं"), cow: X("Nahi", "No", "नहीं"), rg: X("0 (kuch nahi)", "0 (none)", "0 (कुछ नहीं)"),
+      plant: X("Baans, fencing", "Bamboo, fencing", "बांस, फेंसिंग"), water: X("Paani ka koi kaam nahi", "No water works", "पानी का कोई काम नहीं"), cow: X("Nahi", "No", "नहीं"), rg: X("Baans aur desi ka transport + gaddhe 100% (NBL tool)", "Bamboo and native transport + pits 100% (NBL tool)", "बांस और देसी का ट्रांसपोर्ट + गड्ढे 100% (NBL टूल)"),
       rules: [X("Sirf baans lagayein; aam nahi.", "Plant bamboo only; no mango.", "केवल बांस लगाएँ; आम नहीं।")] },
     m2b: { code: "2B", name: X("Model 2B: Sirf baans, akela kisaan", "Model 2B: Bamboo only, single farmer", "मॉडल 2B: केवल बांस, अकेला किसान"),
       line: X("Akela kisaan, 1–3 acre, sirf baans", "Single farmer, 1–3 acres, bamboo only", "अकेला किसान, 1–3 एकड़, सिर्फ़ बांस"),
       pre: X("Akela kisaan; 1–3 acre; sirf baans (aam nahi)", "Single farmer; 1–3 acres; bamboo only (no mango)", "अकेला किसान; 1–3 एकड़; सिर्फ़ बांस (आम नहीं)"),
-      plant: X("Baans, fencing", "Bamboo, fencing", "बांस, फेंसिंग"), water: X("Paani ka koi kaam nahi", "No water works", "पानी का कोई काम नहीं"), cow: X("Nahi", "No", "नहीं"), rg: X("Haan, pole ke liye (raashi abhi tay nahi)", "Yes, for the poles (amount not fixed yet)", "हाँ, पोल के लिए (राशि अभी तय नहीं)"),
+      plant: X("Baans, fencing", "Bamboo, fencing", "बांस, फेंसिंग"), water: X("Paani ka koi kaam nahi", "No water works", "पानी का कोई काम नहीं"), cow: X("Nahi", "No", "नहीं"), rg: X("Pole 25%, baans transport aur desi 100% (NBL tool)", "Poles 25%, bamboo transport and natives 100% (NBL tool)", "पोल 25%, बांस ट्रांसपोर्ट और देसी 100% (NBL टूल)"),
       rules: [X("Baans State Bamboo Mission yojana se; sirf SBM ke bataaye kshetron me.", "Bamboo from the State Bamboo Mission scheme; only in areas SBM names.", "बांस राज्य बांस मिशन योजना से; केवल SBM के बताए क्षेत्रों में।"),
         X("Site pahunch ke bheetar ho; baaki input kisaan dega.", "The site must be within reach; the farmer gives the other inputs.", "साइट पहुँच के भीतर हो; बाकी इनपुट किसान देगा।"),
         X("1–2 acre ke plot par baans ke saath ghaas ka beej, taaki model dikhe.", "Grass seed with the bamboo on a 1–2 acre plot, so the model shows.", "1–2 एकड़ के प्लॉट पर बांस के साथ घास का बीज, ताकि मॉडल दिखे।"),
@@ -955,6 +955,12 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     ["rgShed", X("RG: pashu shed wapas (EFF gaay de to)", "RG: cattle shed returned (when EFF gives the cow)", "RG: पशु शेड वापस (EFF गाय दे तो)"), 100, U("% shed ka (NBL tool, Vipul ji 30 Dec)", "% of the shed (NBL tool, Vipul ji 30 Dec)", "% शेड का (NBL टूल, विपुल जी 30 दिसंबर)")],
     ["rgTrB", X("RG: baans transport wapas", "RG: bamboo transport returned", "RG: बांस ट्रांसपोर्ट वापस"), 100, U("% (Rs 5 prati paudha par)", "% (of Rs 5 a plant)", "% (₹5 प्रति पौधा पर)")],
     ["rgPitB", X("RG: baans gaddha + bharai wapas", "RG: bamboo pit + filling returned", "RG: बांस गड्ढा + भराई वापस"), 100, U("% (Rs 3 prati paudha par)", "% (of Rs 3 a plant)", "% (₹3 प्रति पौधा पर)")],
+    ["rgTrM", X("RG: aam transport wapas", "RG: mango transport returned", "RG: आम ट्रांसपोर्ट वापस"), 100, U("% (Rs 11 prati paudha par; Model 1, 3)", "% (of Rs 11 a plant; Model 1, 3)", "% (₹11 प्रति पौधा पर; मॉडल 1, 3)")],
+    ["rgTrN", X("RG: desi transport wapas", "RG: native transport returned", "RG: देसी ट्रांसपोर्ट वापस"), 100, U("% (Rs 5 prati paudha par)", "% (of Rs 5 a plant)", "% (₹5 प्रति पौधा पर)")],
+    ["rgPitN", X("RG: desi gaddha + bharai wapas", "RG: native pit + filling returned", "RG: देसी गड्ढा + भराई वापस"), 100, U("% (Rs 55 prati paudha par)", "% (of Rs 55 a plant)", "% (₹55 प्रति पौधा पर)")],
+    ["rgDrip", X("RG: drip set wapas", "RG: drip set returned", "RG: ड्रिप सेट वापस"), 90, U("% drip set ka (Model 1, 3)", "% of the drip set (Model 1, 3)", "% ड्रिप सेट का (मॉडल 1, 3)")],
+    ["rgIc", X("RG: kodo beej wapas", "RG: kodo seed returned", "RG: कोदो बीज वापस"), 100, U("% beej ka (Model 1, 3)", "% of the seed (Model 1, 3)", "% बीज का (मॉडल 1, 3)")],
+    ["rgPole", X("RG: fencing pole wapas (Model 2B)", "RG: fence poles returned (Model 2B)", "RG: फेंसिंग पोल वापस (मॉडल 2B)"), 25, U("% pole ka", "% of the poles", "% पोल का")],
     ["rgPitM", X("RG: aam gaddha + bharai wapas", "RG: mango pit + filling returned", "RG: आम गड्ढा + भराई वापस"), 100, U("% (Rs 55 prati paudha par)", "% (of Rs 55 a plant)", "% (₹55 प्रति पौधा पर)")]
   ];
   let RO = {};
@@ -1036,15 +1042,22 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     add(L, X("Patch captain (hissa)", "Patch captain (share)", "पैच कैप्टन (हिस्सा)"), I.ac + "/" + rv("capAc") + " × " + inr(rv("captain")) + " × 12", caps * rv("captain") * 12, caps * rv("captain") * 12, caps * rv("captain") * 12);
     add(F, X("Aam ki dekhbhaal (saal 3 se)", "Mango inputs (from Year 3)", "आम की देखभाल (साल 3 से)"), I.aam + AC + " × " + inr(rv("fMango")), 0, 0, I.aam * rv("fMango"));
     add(F, X("Drip marammat", "Drip upkeep", "ड्रिप मरम्मत"), sets + " × " + inr(rv("fDrip")), 0, 0, sets * rv("fDrip"));
-    // RG (NBL tool: tr_b 5, pd_b 2 + pf_b 1, pd_m 47 + pf_m 8; saal 1 ka kharcha saal 2 me wapas). SOP: sirf Model 1 aur 3.
+    // RG (NBL tool: tr_b 5, pd_b 2 + pf_b 1, pd_m 47 + pf_m 8; saal 1 ka kharcha saal 2 me wapas). Model-wise % NBL tool se (30 Dec).
     const RG = [];
-    if (k === "m1" || k === "m3") {
-      const g = (lab, how, base, pk) => { const pc = Math.min(Math.max(rv(pk), 0), 100); if (base > 0 && pc > 0) RG.push([lab, how, base, pc, base * pc / 100]); };
-      g(X("Baans paudhon ka transport", "Bamboo sapling transport", "बांस पौधों का ट्रांसपोर्ट"), bPl.toLocaleString("en-IN") + PL + " × Rs 5", bPl * 5, "rgTrB");
-      g(X("Baans gaddha + bharai", "Bamboo pits + filling", "बांस गड्ढा + भराई"), bPl.toLocaleString("en-IN") + PL + " × Rs 3", bPl * 3, "rgPitB");
-      g(X("Aam gaddha + bharai", "Mango pits + filling", "आम गड्ढा + भराई"), mPl + PL + " × Rs 55", mPl * 55, "rgPitM");
-      // NBL tool (Vipul ji, 30 Dec): EFF gaay de to kisaan shed ka paisa saal 2 me lautata hai; apni gaay wale ke shed sudhar par RG nahi
-      if (!I.shedGov) g(X("Pashu shed (EFF ki gaay ke saath)", "Cattle shed (with EFF's cow)", "पशु शेड (EFF की गाय के साथ)"), I.cows + " × " + inr(rv("shed")), I.cows * rv("shed"), "rgShed");
+    { const g = (lab, how, base, pk) => { const pc = Math.min(Math.max(rv(pk), 0), 100); if (base > 0 && pc > 0) RG.push([lab, how, base, pc, base * pc / 100]); };
+      const full = k === "m1" || k === "m3", bOk = full || k === "m2a" || k === "m2b";
+      // NBL tool, Models aur rules > RG (Vibhor ji, 30 Dec): 1/3 = baans, aam, desi transport + gaddhe 100%, drip 90%, kodo beej 100%; 2A = baans + desi 100%; 2B = baans transport, desi 100%, pole 25%
+      if (k === "m2b") { const sup = rv("fSup") > 0 ? Math.floor(poles / rv("fSup")) : 0; g(X("Fencing pole (cement + support)", "Fence poles (cement + support)", "फेंसिंग पोल (सीमेंट + सपोर्ट)"), (poles + sup) + " × " + inr(rv("fPoleP")), (poles + sup) * rv("fPoleP"), "rgPole"); }
+      if (bOk) g(X("Baans paudhon ka transport", "Bamboo sapling transport", "बांस पौधों का ट्रांसपोर्ट"), bPl.toLocaleString("en-IN") + PL + " × Rs 5", bPl * 5, "rgTrB");
+      if (full || k === "m2a") g(X("Baans gaddha + bharai", "Bamboo pits + filling", "बांस गड्ढा + भराई"), bPl.toLocaleString("en-IN") + PL + " × Rs 3", bPl * 3, "rgPitB");
+      if (full) { g(X("Aam paudhon ka transport", "Mango sapling transport", "आम पौधों का ट्रांसपोर्ट"), mPl + PL + " × Rs 11", mPl * 11, "rgTrM");
+        g(X("Aam gaddha + bharai", "Mango pits + filling", "आम गड्ढा + भराई"), mPl + PL + " × Rs 55", mPl * 55, "rgPitM"); }
+      if (bOk) { g(X("Desi paudhon ka transport", "Native sapling transport", "देसी पौधों का ट्रांसपोर्ट"), I.des + PL + " × Rs 5", I.des * 5, "rgTrN");
+        g(X("Desi gaddha + bharai", "Native pits + filling", "देसी गड्ढा + भराई"), I.des + PL + " × Rs 55", I.des * 55, "rgPitN"); }
+      if (full) { g(X("Drip set", "Drip sets", "ड्रिप सेट"), sets + " × " + inr(rv("drip")), sets * rv("drip"), "rgDrip");
+        if (I.ic) g(X("Kodo beej", "Kodo seed", "कोदो बीज"), I.icAc + AC + " × " + inr(rv("oSeed")), I.icAc * rv("oSeed"), "rgIc");
+        // NBL tool (Vipul ji, 30 Dec): EFF gaay de to kisaan shed ka paisa saal 2 me lautata hai; apni gaay wale ke shed sudhar par RG nahi
+        if (!I.shedGov) g(X("Pashu shed (EFF ki gaay ke saath)", "Cattle shed (with EFF's cow)", "पशु शेड (EFF की गाय के साथ)"), I.cows + " × " + inr(rv("shed")), I.cows * rv("shed"), "rgShed"); }
     }
     const rgBack = RG.reduce((a, x) => a + x[4], 0);
     return { I, L, F, RG, rgBack, plants: bPl + mPl + I.des, bPl, mPl };
@@ -1809,7 +1822,7 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
     [X("Katai machine", "Harvest machines", "कटाई मशीन"), ["mThr", "mCh"], []],
     [X("Captain, office aur safar", "Captain, office and travel", "कैप्टन, ऑफ़िस और सफ़र"), ["captain", "capAc"], ["captain", "capAcres", "admin", "travel", "fieldYears", "hoYears"]],
     [X("Kisaan ka kharcha", "Farmer's own cost", "किसान का खर्च"), ["fMango", "fDrip", "fHaldi", "fFeed", "fNap", "fVacc"], ["fDrip", "fHaldi", "fVet", "fOther"]],
-    [X("RG (wapas milne wala)", "RG (repaid)", "RG (वापस मिलने वाला)"), ["rgTrB", "rgPitB", "rgPitM", "rgShed"], []]];
+    [X("RG (wapas milne wala)", "RG (repaid)", "RG (वापस मिलने वाला)"), ["rgTrB", "rgPitB", "rgTrM", "rgPitM", "rgTrN", "rgPitN", "rgDrip", "rgIc", "rgShed", "rgPole"], []]];
   function ratesTabHtml() {
     const RBy = {}; R.forEach((x) => (RBy[x[0]] = x));
     const rtCell = ([key, lab, d, u]) => '<label class="rt' + (RO[key] !== undefined && parseFloat(RO[key]) !== d ? " chg" : "") + '"><span>' + t(lab) + "<small>" + t(u) + '</small></span><input type="number" min="0" step="any" data-r="' + key + '" value="' + rv(key) + '"' + rDis() + "></label>";
@@ -1822,15 +1835,18 @@ ul.ck li.n:before{content:"•";color:#B5BCAE}
       [X("Aam gaddha + bharai", "Mango pits + filling", "आम गड्ढा + भराई"), "Rs 47 + Rs 8 / paudha", X("Haan", "Yes", "हाँ"), "83%", "rgPitM"],
       [X("Pashu shed (EFF gaay de to)", "Cattle shed (when EFF gives the cow)", "पशु शेड (EFF गाय दे तो)"), "Rs " + rv("shed").toLocaleString("en-IN") + " / shed", X("Haan", "Yes", "हाँ"), "—", "rgShed"],
       [X("Aam ropai aur dobara", "Mango planting and replacement", "आम रोपाई और दोबारा"), "—", X("Band", "Off", "बंद"), "48.9%", ""],
-      [X("Fencing pole badalna + pole fencing majdoori", "Fencing pole replacement + labour", "फेंसिंग पोल बदलना + मज़दूरी"), "—", X("Band", "Off", "बंद"), "41.4%", ""],
-      [X("Drip", "Drip", "ड्रिप"), "—", X("Band", "Off", "बंद"), "—", ""],
-      [X("Desi gaddha + bharai", "Native pits + filling", "देसी गड्ढा + भराई"), "Rs 47 + Rs 8 / paudha", X("Band", "Off", "बंद"), "—", ""],
+      [X("Drip set", "Drip set", "ड्रिप सेट"), "Rs " + rv("drip").toLocaleString("en-IN") + " / set", X("Haan (1, 3)", "Yes (1, 3)", "हाँ (1, 3)"), "—", "rgDrip"],
+      [X("Aam paudhon ka transport", "Mango sapling transport", "आम पौधों का ट्रांसपोर्ट"), "Rs 11 / paudha", X("Haan (1, 3)", "Yes (1, 3)", "हाँ (1, 3)"), "—", "rgTrM"],
+      [X("Desi transport", "Native transport", "देसी ट्रांसपोर्ट"), "Rs 5 / paudha", X("Haan", "Yes", "हाँ"), "—", "rgTrN"],
+      [X("Kodo beej", "Kodo seed", "कोदो बीज"), "Rs " + rv("oSeed").toLocaleString("en-IN") + " / acre", X("Haan (1, 3)", "Yes (1, 3)", "हाँ (1, 3)"), "—", "rgIc"],
+      [X("Fencing pole (sirf Model 2B)", "Fence poles (Model 2B only)", "फेंसिंग पोल (सिर्फ़ मॉडल 2B)"), "Rs " + rv("fPoleP").toLocaleString("en-IN") + " / pole", X("Haan (2B)", "Yes (2B)", "हाँ (2B)"), "41.4%", "rgPole"],
+      [X("Desi gaddha + bharai", "Native pits + filling", "देसी गड्ढा + भराई"), "Rs 47 + Rs 8 / paudha", X("Haan", "Yes", "हाँ"), "—", "rgPitN"],
       [X("Baaki sab kharche (fencing saamaan, paudhe, gaay, paani, captain...)", "All other costs (fence material, saplings, cows, water, captain...)", "बाकी सब खर्च (फेंसिंग सामान, पौधे, गाय, पानी, कैप्टन...)"), "—", X("RG nahi", "Not RG", "RG नहीं"), "—", ""]];
     let h = '<div class="card"><h2>' + t(X("Is page ke rate (badal sakte hain)", "Rates used on this page (editable)", "इस पेज के रेट (बदल सकते हैं)")) + '</h2><p class="hint">' + t(X("Sab rate NBL tool (29 Dec 2026, 13:48) se. Badla hua rate peela dikhega, isi browser me yaad rahega aur Model chuno ke hisaab me turant lagega.", "All rates from the NBL tool (29 Dec 2026, 13:48). A changed rate shows yellow, is remembered in this browser and applies to the costs at once.", "सब रेट NBL टूल (29 दिसंबर 2026, 13:48) से। बदला हुआ रेट पीला दिखेगा, इसी ब्राउज़र में याद रहेगा और हिसाब में तुरंत लगेगा।")) + (rDis() ? "" : ' <button type="button" class="lnk" id="rreset">' + t(X("Sab rate wapas", "Reset all rates", "सब रेट वापस")) + "</button>") + "</p>" + rNote() + rtGrid + "</div>";
     h += '<div class="card"><h2>' + t(X("RG ke assumption", "RG assumptions", "RG के assumption")) + '</h2><p class="hint">' + t(X("NBL tool ke RG mad (sab 9 save patch me yahi). Paisa kharche ke 1 saal baad wapas. Niyam: kisaan poora (100%) lautata hai.", "RG heads in the NBL tool (the same in all 9 saved patches). Repaid 1 year after the cost. Rule: the farmer repays in full (100%).", "NBL टूल के RG मद (सभी 9 सेव पैच में यही)। पैसा खर्च के 1 साल बाद वापस। नियम: किसान पूरा (100%) लौटाता है।")) +
       '</p><div class="tw"><table class="ht"><thead><tr><th>' + t(X("Mad", "Head", "मद")) + "</th><th>" + t(X("Rate", "Rate", "रेट")) + "</th><th class=\"r\">" + t(X("Is page par", "On this page", "इस पेज पर")) + "</th></tr></thead><tbody>" +
       RGH.map((x) => "<tr><td>" + t(x[0]) + '</td><td class="how">' + x[1] + '</td><td class="r b">' + (x[4] ? rv(x[4]) + "%" : t(X("RG nahi", "No RG", "RG नहीं"))) + "</td></tr>").join("") + "</tbody></table></div>" +
-      '<p class="hint">' + t(X("RG sheet 2026-27 me ye mad bhi hain jo abhi is page me nahi: aam gaddha har aam wale kisaan ko Rs 6,500 fix, registration Rs 500, thala mulching, TC connection, fencing pole. Model 2A me RG nahi; 2B me sirf pole ka (raashi tay nahi).", "The 2026-27 RG sheet also has heads not yet on this page: mango pits a fixed Rs 6,500 per mango farmer, registration Rs 500, thala mulching, TC connection, fencing poles. No RG in Model 2A; 2B only for poles (amount not set).", "RG शीट 2026-27 में ये मद भी हैं जो अभी इस पेज में नहीं: आम गड्ढा हर आम वाले किसान को ₹6,500 तय, रजिस्ट्रेशन ₹500, थाला मल्चिंग, TC कनेक्शन, फेंसिंग पोल। मॉडल 2A में RG नहीं; 2B में सिर्फ़ पोल का (राशि तय नहीं)।")) + "</p></div>";
+      '<p class="hint">' + t(X("RG sheet 2026-27 me ye mad bhi hain jo abhi is page me nahi: aam gaddha har aam wale kisaan ko Rs 6,500 fix, registration Rs 500, thala mulching, TC connection, fencing pole. Model-wise RG % NBL tool se (30 Dec).", "The 2026-27 RG sheet also has heads not yet on this page: mango pits a fixed Rs 6,500 per mango farmer, registration Rs 500, thala mulching, TC connection, fencing poles. Model-wise RG % from the NBL tool (30 Dec).", "RG शीट 2026-27 में ये मद भी हैं जो अभी इस पेज में नहीं: आम गड्ढा हर आम वाले किसान को ₹6,500 तय, रजिस्ट्रेशन ₹500, थाला मल्चिंग, TC कनेक्शन, फेंसिंग पोल। मॉडल के हिसाब से RG % NBL टूल से (30 Dec)।")) + "</p></div>";
     h += '<div class="card"><h2>' + t(X("NBL tool ke sabhi rate (sirf dekhne ke liye)", "All rates in the NBL tool (view only)", "NBL टूल के सभी रेट (सिर्फ़ देखने के लिए)")) + '</h2><p class="hint">' + t(X("Tool ke Common assumptions me badle gaye sabhi rate, 29 Dec 2026 18:35 ki copy, tool ke apne naam aur ikai ke saath. Inme se kuch (admin, safar, tubewell, solar, lining, dudh, napier upaj) is page ke hisaab me nahi hain.", "Every rate changed in the tool's Common assumptions, copied on 29 Dec 2026 at 18:35, with the tool's own names and units. Some of them (admin, travel, tubewell, solar, lining, milk, napier yield) are not in this page's costs.", "टूल के Common assumptions में बदले गए सभी रेट, 29 दिसंबर 2026 18:35 की कॉपी, टूल के अपने नाम और इकाई के साथ। इनमें से कुछ (एडमिन, सफ़र, ट्यूबवेल, सोलर, लाइनिंग, दूध, नेपियर उपज) इस पेज के हिसाब में नहीं हैं।")) +
       '</p><div class="tw"><table class="ht"><thead><tr><th>' + t(X("Tool me naam", "Name in tool", "टूल में नाम")) + '</th><th class="r">' + t(X("Rate", "Rate", "रेट")) + "</th><th>" + t(X("Ikai", "Unit", "इकाई")) + "</th></tr></thead><tbody>" +
       (() => { const VBy = {}; VR.forEach((x) => (VBy[x[0]] = x)); const used = {}; const row = (x) => "<tr><td>" + esc(x[1]) + '</td><td class="r">' + (typeof x[2] === "number" ? x[2].toLocaleString("en-IN") : esc(String(x[2]))) + '</td><td class="how">' + esc(x[3]) + "</td></tr>"; const grp = (lab, ks) => { const rows = ks.filter((k) => VBy[k] && !used[k] && !/Surv$/.test(k)); rows.forEach((k) => (used[k] = 1)); return rows.length ? '<tr class="cat"><td colspan="3">' + t(lab) + "</td></tr>" + rows.map((k) => row(VBy[k])).join("") : ""; }; let o = RCAT.map((c) => grp(c[0], c[2])).join(""); o += grp(X("Anya", "Other", "अन्य"), VR.map((x) => x[0])); return o; })() + "</tbody></table></div></div>";
